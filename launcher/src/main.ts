@@ -952,9 +952,6 @@ function updateChrome(): void {
   for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-runtime]')) {
     btn.disabled = isBusyProcess() || runtimeBusy || updateInstalling || btn.dataset.unavailable === 'true'
   }
-  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-action="install-dlss-fg"]')) {
-    btn.disabled = isBusyProcess() || runtimeBusy || updateInstalling || !config.paths.larpExe
-  }
 }
 
 /* ============================================================================
@@ -1282,7 +1279,7 @@ function renderMfgBannerOnPlay(): string {
         </span>
       </div>
       <div class="mfg-inline-actions">
-        <button type="button" class="btn sm primary" data-action="install-dlss-fg">
+        <button type="button" class="btn sm primary" data-action="open-runtimes">
           ${icons.download}<span>${tx('Open Runtimes')}</span>
         </button>
       </div>
@@ -1299,20 +1296,18 @@ function renderXessBannerOnPlay(): string {
   if (!wantsXess) return ''
   const missing = packages.some(pkg => pkg.id === 'xess' && pkg.status === 'Missing')
   if (!missing) return ''
-  const unavailable = !config.paths.larpExe
-  const disabled = unavailable || runtimeBusy || isBusyProcess() || updateInstalling
   return `
     <div class="mfg-inline-bar is-missing">
       <div class="mfg-inline-info">
         <span class="dot warn"></span>
         <span>
           <strong>${tx('Intel XeSS 3.0.2 Runtime Required')}</strong>
-          <span class="mfg-inline-sub">${tx('Download verified Intel XeSS SR + Frame Gen + XeLL DLLs in one click.')}</span>
+          <span class="mfg-inline-sub">${tx('Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.')}</span>
         </span>
       </div>
       <div class="mfg-inline-actions">
-        <button type="button" class="btn sm primary" data-runtime="xess" data-unavailable="${unavailable}"${disabled ? ' disabled' : ''}>
-          ${icons.download}<span>${tx('Install XeSS')}</span>
+        <button type="button" class="btn sm primary" data-action="open-runtimes">
+          ${icons.download}<span>${tx('Open Runtimes')}</span>
         </button>
       </div>
     </div>`
@@ -1584,7 +1579,7 @@ function renderLaunchFieldRow(field: LaunchFieldMeta): string {
     if (stack.checked) {
       if (!stack.streamlineReady || !stack.mfgReady) {
         desc = t('Requires Streamline and the frame generation unlocker.')
-        extraAction = `<button type="button" class="btn sm primary" data-action="install-dlss-fg">${icons.download}<span>${tx('Install')}</span></button>`
+        extraAction = `<button type="button" class="btn sm primary" data-action="open-runtimes">${icons.download}<span>${tx('Open Runtimes')}</span></button>`
       }
     }
   }
@@ -1751,7 +1746,7 @@ function renderUpscalingCallout(): string {
       <div class="callout-actions">
         ${
           needsInstall
-            ? `<button type="button" class="btn sm primary" data-action="install-dlss-fg">${icons.download}<span>${tx('Open Runtimes')}</span></button>`
+            ? `<button type="button" class="btn sm primary" data-action="open-runtimes">${icons.download}<span>${tx('Open Runtimes')}</span></button>`
             : ''
         }
         <button type="button" class="btn sm ${needsInstall ? '' : 'primary'}" data-action="apply-best-preset">${tx('Apply RTX preset')}</button>
@@ -1770,8 +1765,6 @@ function renderDlssRuntimeCallouts(): string {
     { enabled: dlssAvailable && settingValue('ray_reconstruction') === 'on', id: 'dlss-rr', label: t('DLSS Ray Reconstruction') },
     { enabled: dlssAvailable && config.launch.dlssInt8 !== 'off', id: 'dlss-int8', label: t('DLSS INT8 Accelerator') },
   ]
-  const unavailable = !config.paths.larpExe
-  const disabled = unavailable || runtimeBusy || isBusyProcess() || updateInstalling
   return features
     .filter(({ enabled, id }) => enabled && packages.some(pkg => pkg.id === id && pkg.status === 'Missing'))
     .map(({ id, label }) => `
@@ -1781,8 +1774,8 @@ function renderDlssRuntimeCallouts(): string {
           <p class="callout-text">${tx('Install {0} to use this option.', label)}</p>
         </div>
         <div class="callout-actions">
-          <button type="button" class="btn sm primary" data-runtime="${esc(id)}" data-unavailable="${unavailable}"${disabled ? ' disabled' : ''}>
-            ${icons.download}<span>${tx('Install {0}', label)}</span>
+          <button type="button" class="btn sm primary" data-action="open-runtimes">
+            ${icons.download}<span>${tx('Open Runtimes')}</span>
           </button>
         </div>
       </div>`)
@@ -2713,7 +2706,7 @@ function renderRuntimes(): string {
           </button>
         </div>
       </section>
-      ${pending.length ? `<p class="runtime-files-note">${tx('Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.')}</p>` : ''}
+      ${pending.length ? `<p class="runtime-hint">${icons.info}<span>${tx('Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.')}</span></p>` : ''}
 
       <section class="card" id="runtime-list" aria-label="${tx('Runtime packages')}">
         ${listHtml}
@@ -3945,7 +3938,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'apply-best-preset':
       applyBestPreset()
       break
-    case 'install-dlss-fg':
+    case 'open-runtimes':
       selectTab('Runtimes', true)
       break
     case 'copy-runtime-link': {
