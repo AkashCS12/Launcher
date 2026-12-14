@@ -5,12 +5,17 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 
 usage() {
     echo 'Usage: bash linux/setup.sh [--check | --install-compiler]'
-    echo 'Only --install-compiler downloads files. It adds the verified SDK DLL beside VI.exe.'
+    echo 'Only --install-compiler downloads files. It adds the verified SDK DLL beside vodka.exe.'
 }
 
 [[ $# -le 1 ]] || die 'Pass only one setup option. See --help.'
 case ${1:---check} in
     -h|--help) usage; exit 0 ;;
+    # Private, read-only interface for the native launcher. No compiler required.
+    --print-layout)
+        layout
+        printf '%s\0%s\0' "$bin/vodka.exe" "$shaders"
+        exit 0 ;;
     --check)
         preflight
         printf 'Runner: %s\nPrefix: %s\nSaves: %s\nCache: %s\n' "$command_path" "$WINEPREFIX" "$data" "$cache"

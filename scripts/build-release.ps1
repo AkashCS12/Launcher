@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Builds and packages the portable Windows x64 release (VI.exe and VI-Launcher.exe).
+Builds and packages the portable Windows x64 release (vodka.exe and vodka-launcher.exe).
 .DESCRIPTION
 Both programs are built from the current checkout with a fresh build ID (commit + time) that is
 compiled into them (apps/larp/build.rs, launcher/src-tauri/build.rs). Before and after zipping,
@@ -19,6 +19,13 @@ Builds only portable packages and removes any previous installer from dist.
 .PARAMETER WithLinux
 Also package vodka-linux-x86_64.tar.gz for Wine or Proton using Python 3.10+ on PATH.
 Omitting this switch removes any previous Linux archive from dist.
+.PARAMETER LinuxLauncher
+Path to the native x86-64 Tauri launcher from a trusted Linux build of this commit.
+.PARAMETER LinuxLauncherSha256
+SHA-256 supplied by that build, verified before and after packing.
+.PARAMETER BuildId
+Shared <commit12>-<yyyyMMddHHmmss> identity. Required for a fresh -WithLinux build.
+With -SkipBuild the staged Windows executables provide the identity.
 .PARAMETER AllowDirty
 Packages a checkout with uncommitted changes, including untracked files (test builds only).
 .EXAMPLE
@@ -30,6 +37,9 @@ param(
     [switch]$SkipBuild,
     [switch]$SkipInstaller,
     [switch]$WithLinux,
+    [string]$LinuxLauncher,
+    [string]$LinuxLauncherSha256,
+    [string]$BuildId,
     [switch]$AllowDirty,
     [switch]$Help
 )
@@ -181,14 +191,32 @@ if ($version -notmatch '^\d+\.\d+\.\d+$' -or $mismatches.Count) {
 # Resolve the installer tool before the long build: a missing NSIS should fail now,
 # not after the fat-LTO link and shader pass (the pnpm check below does the same).
 $makensis = if (-not $SkipInstaller) { Find-Makensis } else { $null }
+if ($BuildId -and $BuildId -cnotmatch ('^' + $commit.Substring(0, 12) + '-[0-9]{14}$')) {
+    throw 'BuildId must match the current commit and a 14-digit UTC timestamp.'
+}
 if ($WithLinux) {
+    if (-not $LinuxLauncher -or $LinuxLauncherSha256 -notmatch '^[a-f0-9]{64}$') {
+        throw 'Pass -LinuxLauncher and -LinuxLauncherSha256 from the trusted native build.'
+    }
+    if (-not $SkipBuild -and -not $BuildId) { throw 'Pass the matching Linux -BuildId.' }
+    $LinuxLauncher = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($LinuxLauncher)
+    if (-not (Test-Path -LiteralPath $LinuxLauncher -PathType Leaf)) {
+        throw "Missing Linux Tauri launcher '$LinuxLauncher'. Build it with bash linux/build-native.sh."
+    }
+    $nativeFile = Get-Item -LiteralPath $LinuxLauncher -Force
+    if ($nativeFile.PSIsContainer -or ($nativeFile.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Linux launcher must be a regular file.'
+    }
+    if ((Get-FileHash -LiteralPath $LinuxLauncher -Algorithm SHA256).Hash -ne $LinuxLauncherSha256) {
+        throw 'Linux launcher SHA-256 mismatch.'
+    }
     $python = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $python) { throw 'Packaging with -WithLinux requires Python 3.10+ on PATH.' }
     & $python.Source -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
     if ($LASTEXITCODE -ne 0) { throw 'Packaging with -WithLinux requires Python 3.10+ on PATH.' }
     $linuxPackager = Join-Path $repo 'linux\package.py'
-    foreach ($path in $linuxPackager, (Join-Path $repo 'linux\launcher.py')) {
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing Linux packaging input '$path'." }
+    if (-not (Test-Path -LiteralPath $linuxPackager -PathType Leaf)) {
+        throw "Missing Linux packaging input '$linuxPackager'."
     }
 }
 
@@ -205,9 +233,12 @@ if ($SkipBuild) {
     if ($ids.Count -ne 1 -or -not $ids[0].StartsWith($commit.Substring(0, 12) + '-')) {
         throw "'$exe' was not built by this script from commit $($commit.Substring(0, 12)). Run without -SkipBuild."
     }
+    if ($BuildId -and $BuildId -cne $ids[0]) { throw 'BuildId differs from the staged Windows build.' }
     $buildId = $ids[0]
 } else {
-    $buildId = $commit.Substring(0, 12) + '-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss')
+    if (-not $BuildId) {
+        $buildId = $commit.Substring(0, 12) + '-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss')
+    }
     $dxc = Find-Dxc
     & $dxc -help | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "DXC failed to start at '$dxc'." }
@@ -282,7 +313,7 @@ $latestInclude = Get-ChildItem -LiteralPath (Join-Path $repo 'shaders') -File -R
     Sort-Object LastWriteTimeUtc -Descending |
     Select-Object -First 1
 $sources = @(Get-ChildItem -LiteralPath $shaderSource -File |
-    Where-Object Extension -In '.hlsl', '.views', '.interface' |
+    Where-Object Extension -In '.hlsl', '.views', '.interface', '.cbvs', '.srvs', '.tsrvs', '.tuavs' |
     Where-Object {
         $stem = [IO.Path]::GetFileNameWithoutExtension($_.Name).ToLowerInvariant()
         $retiredShaders -notcontains $stem
@@ -335,12 +366,12 @@ $stage = Join-Path $dist ('.release-' + [guid]::NewGuid().ToString('N') + '.part
 $payload = Join-Path $stage $package
 $backup = Join-Path $stage 'previous'
 
-$rootFiles = @('VI.exe', 'VI-Launcher.exe', 'LICENSE', 'README.md', 'CHANGELOG.md')
+$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CHANGELOG.md')
 $subfolders = @{
     'linux' = '^((setup|run|common)\.sh|README\.md)$'
-    'scripts' = '^(get-runtimes|block-network)\.ps1$'
+    'scripts' = '^get-runtimes\.ps1$'
     'licenses' = '^(D3D12MA-(LICENSE|NOTICES)|VI-Ultrawide-CREDITS)\.txt$'
-    'shader-replace' = '^[0-9a-f]{16}\.(compute|pixel|vertex|mesh)\.(dxil|views|interface)$'
+    'shader-replace' = '^[0-9a-f]{16}\.(compute|pixel|vertex|mesh)\.(dxil|views|interface|cbvs|srvs|tsrvs|tuavs)$'
 }
 $copies = [ordered]@{
     'linux/run.sh' = 'linux\run.sh'
@@ -351,7 +382,6 @@ $copies = [ordered]@{
     'README.md' = 'README.md'
     'CHANGELOG.md' = 'CHANGELOG.md'
     'scripts/get-runtimes.ps1' = 'scripts\get-runtimes.ps1'
-    'scripts/block-network.ps1' = 'scripts\block-network.ps1'
     'licenses/D3D12MA-LICENSE.txt' = 'crates\larp-gpu\d3d12ma\LICENSE.txt'
     'licenses/D3D12MA-NOTICES.txt' = 'crates\larp-gpu\d3d12ma\NOTICES.txt'
     'licenses/VI-Ultrawide-CREDITS.txt' = 'crates\larp-ultrawide\CREDITS.txt'
@@ -396,8 +426,8 @@ try {
     foreach ($folder in $subfolders.Keys) {
         New-Item -ItemType Directory -Path (Join-Path $payload $folder) | Out-Null
     }
-    Copy-Item -LiteralPath $exe -Destination (Join-Path $payload 'VI.exe')
-    Copy-Item -LiteralPath $launcherExe -Destination (Join-Path $payload 'VI-Launcher.exe')
+    Copy-Item -LiteralPath $exe -Destination (Join-Path $payload 'vodka.exe')
+    Copy-Item -LiteralPath $launcherExe -Destination (Join-Path $payload 'vodka-launcher.exe')
     foreach ($name in $copies.Keys) {
         Copy-Item -LiteralPath (Join-Path $repo $copies[$name]) -Destination (Join-Path $payload $name)
     }
@@ -411,7 +441,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = Join-Path $stage $zipName
-    $entryNames = @('VI.exe', 'VI-Launcher.exe') + @($copies.Keys) +
+    $entryNames = @('vodka.exe', 'vodka-launcher.exe') + @($copies.Keys) +
         @($shaderFiles.Keys | ForEach-Object { "shader-replace/$_" })
     $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
     try {
@@ -430,7 +460,7 @@ try {
         foreach ($entry in $archive.Entries) { $entries[$entry.FullName] = $entry }
         $missing = @($entryNames | Where-Object { -not $entries.ContainsKey($_) })
         if ($missing) { throw "The zip is missing: $($missing -join ', ')." }
-        foreach ($name in @('VI.exe', 'VI-Launcher.exe')) {
+        foreach ($name in @('vodka.exe', 'vodka-launcher.exe')) {
             $memory = New-Object IO.MemoryStream
             $stream = $entries[$name].Open()
             try { $stream.CopyTo($memory) } finally { $stream.Dispose() }
@@ -475,7 +505,7 @@ try {
     if ($WithLinux) {
         $linuxArchive = Join-Path $stage $linuxName
         Invoke-Build $repo @{} {
-            & $python.Source -B $linuxPackager $payload $linuxArchive
+            & $python.Source -B $linuxPackager $payload $linuxArchive --native $LinuxLauncher --sha256 $LinuxLauncherSha256 --commit $commit --version $version --build-id $buildId
         }
         if (-not (Test-Path -LiteralPath $linuxArchive -PathType Leaf) -or (Get-Item -LiteralPath $linuxArchive).Length -eq 0) {
             throw "Linux archive '$linuxArchive' is missing or empty."

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "VI Launcher",
-  "version": "0.7.1",
-  "identifier": "app.akashcs12.vilauncher",
+  "productName": "VODKA",
+  "version": "0.7.3",
+  "identifier": "app.skuza.vodka",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -13,14 +13,13 @@
     "windows": [{
       "label": "main",
       "create": false,
-      "title": "VI Launcher",
+      "title": "VODKA",
       "decorations": false,
       "width": 1040,
       "height": 700,
       "minWidth": 820,
       "minHeight": 560,
-      "backgroundColor": "#0c0b0a",
-      "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings"
+      "backgroundColor": "#0c0b0a"
     }],
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"

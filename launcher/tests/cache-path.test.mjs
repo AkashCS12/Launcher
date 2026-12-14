@@ -1,20 +1,17 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { setImmediate as tick } from 'node:timers/promises'
 import { Script } from 'node:vm'
 import ts from 'typescript'
+import { launcherScript, statements } from './launcher-source.mjs'
 import { pathFields, gameTabPathKeys } from '../src/controls.ts'
 
 // Run delegated handlers and readiness redraws against deferred IPC, without Tauri.
-const main = ts.createSourceFile('main.ts', readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest)
-const names = ['launchProcess', 'saveConfig', 'wireEvents', 'runAction', 'changePath', 'savePath', 'pickPath',
+const names = ['launchProcess', 'saveConfig', 'wireEvents', 'handleBindingClick', 'handleBindingChange', 'handleBindingRange', 'runAction', 'changePath', 'savePath', 'pickPath', 'setUpdateEditingLocked',
   'refreshReady', 'pathIndicator', 'renderPathSettingRow', 'replaceContent']
-const handlers = main.statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
+const handlers = statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
 assert.equal(handlers.length, names.length)
-const script = new Script(ts.transpileModule(handlers.map(node => node.getText(main)).join('\n'), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-}).outputText, { filename: 'main.ts:cache-path' })
+const script = new Script(launcherScript(handlers.map(node => node.getText()).join('\n')), { filename: 'launcher:cache-path' })
 
 function fixture() {
   const events = {}, capture = {}, checks = [], opened = [], saves = []
@@ -28,10 +25,10 @@ function fixture() {
   const button = Object.assign(new HTMLElement({ action: 'open-cache' }), { id: 'open-cache', isConnected: true })
   const label = {}, dot = {}
   const state = {
-    pathFields, gameTabPathKeys, pathStates: { cacheDir: { state: 'missing', detail: 'Not set' } },
+    requiredSetupFailure: () => undefined, pathFields, gameTabPathKeys, pathStates: { cacheDir: { state: 'missing', detail: 'Not set' } },
     config: { paths: { cacheDir: input.value } }, ready: false, pathsReady: () => true,
     updateInstalling: false, updateRevision: 0, cacheEdit: undefined, capturingBind: null, capturedButton: null,
-    tab: 'Settings', settingsTab: 'game', HTMLElement, icons: {}, t: String, tx: String, esc: String, backendText: String,
+    tab: 'Settings', settingsTab: 'folders', HTMLElement, icons: {}, t: String, tx: String, esc: String, backendText: String,
     el: id => ({ 'path-cacheDir': input, 'open-cache': button, 'path-state-cacheDir': label, 'path-dot-cacheDir': dot })[id],
     app: { addEventListener(type, handler) { events[type] = handler } },
     document: { addEventListener(type, handler) { capture[type] = handler }, querySelectorAll: () => [] },
@@ -39,7 +36,7 @@ function fixture() {
     drawSettingsTabContent() { button.isConnected = false },
     updateChrome() {}, setNotice(message) { state.notice = message },
     started: [], starting: false, runtimeBusy: false, modsBusy: false, telemetry: {},
-    resetLiveMetrics() {}, isBusyProcess: () => state.starting, flushPendingWrites: () => state.configQueue,
+    setPlayWhenDone() {}, resetLiveMetrics() {}, isBusyProcess: () => state.starting, flushPendingWrites: () => state.configQueue,
     cacheWrite: undefined, structuredClone, configQueue: Promise.resolve(), savingCount: 0,
     updateSyncPill() {}, flashSaved() {}, reportSaveFailure(error) { state.notice = error },
     open: () => state.pick,
@@ -166,14 +163,18 @@ test('new input supersedes old validation and its Open, even before the next blu
   }
 })
 
-test('save errors, stale buttons and failed readiness checks cancel a waiting Open', async () => {
-  for (const reason of ['save', 'detached', 'readiness', 'typing']) {
+test('save errors, update locks, stale buttons and failed readiness checks cancel a waiting Open', async () => {
+  for (const reason of ['save', 'update', 'detached', 'readiness', 'typing']) {
     const s = fixture(), write = Promise.withResolvers()
     s.write = write.promise
     s.press('F:/pending')
     const opening = s.click()
     s.checks[0].resolve()
     await tick()
+    if (reason === 'update') {
+      s.setUpdateEditingLocked(true)
+      s.setUpdateEditingLocked(false)
+    }
     if (reason === 'typing') s.type('F:/draft')
     if (reason === 'detached') s.button.isConnected = false
     if (reason === 'save') write.reject('save failed')
@@ -193,8 +194,8 @@ test('save errors, stale buttons and failed readiness checks cancel a waiting Op
   }
 })
 
-test('equivalent edits wait for persistence and cannot commit a failed path', async () => {
-  for (const reason of ['equivalent']) {
+test('equivalent edits wait for persistence and a locked update cannot commit a failed path', async () => {
+  for (const reason of ['equivalent', 'update']) {
     const s = fixture(), write = Promise.withResolvers()
     s.write = write.promise
     s.press('F:/A')
@@ -202,6 +203,10 @@ test('equivalent edits wait for persistence and cannot commit a failed path', as
     s.checks[0].resolve()
     await tick()
     if (reason === 'equivalent') s.press('F:/A ')
+    else {
+      s.setUpdateEditingLocked(true)
+      s.setUpdateEditingLocked(false)
+    }
     const next = s.click()
     await tick()
     assert.deepEqual(s.opened, [])

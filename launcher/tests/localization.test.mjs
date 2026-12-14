@@ -4,12 +4,14 @@ import { registerHooks } from 'node:module'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
+import { launcherScript, modules, statements } from './launcher-source.mjs'
 import {
   launchFields, dualsenseFields, advancedEngineFields, graphicsTabFields, friendlyDescriptions, allowsNative, renderDimensions, segmentedTitleControls,
   advancedGroups, runtimeHighlights, keybindGroups, sprintModeOptions, promptStyleOptions, autoCenterOptions, autoPadLayoutControl, pathsReady,
 } from '../src/controls.ts'
 import { getLanguage, LAUNCHER_LANGUAGES, setLanguage, systemLocale, t } from '../src/i18n.ts'
 import { PALETTE_PRESETS } from '../src/palette.ts'
+import { bindingConflicts } from '../src/pages/settings/bindings.ts'
 import { ShaderStats } from '../src/shaderStats.ts'
 
 // Resolve the extensionless imports that Vite normally handles.
@@ -34,6 +36,9 @@ test('Windows display language, regional aliases and manual overrides', async ()
   assert.deepEqual(document.documentElement, { lang: 'ar', dir: 'rtl' })
   assert.match(t('Play'), /\p{Script=Arabic}/u)
   assert.match(t('Missing: {0}', 'abc.ini'), /\u2068abc.ini\u2069/)
+  assert.ok(t('{0}/{1} Verified', 2, 4).includes('\u2066\u20682\u2069/\u20684\u2069\u2069'))
+  assert.equal(t('{0} / {1}', '٢٤٠', '٤٨٠'), '\u2066\u2068٢٤٠\u2069 / \u2068٤٨٠\u2069\u2069')
+  assert.match(t('{0} MiB', 5.7) + ' / ' + t('{0} MiB', 9.5), /5\.7.*MiB\u2069\u200e \/ \u200e\u2066.*9\.5.*MiB/)
   await setLanguage('en', 'ar-EG')
   assert.deepEqual(document.documentElement, { lang: 'en', dir: 'ltr' })
   assert.equal(t('Play'), 'Play')
@@ -86,10 +91,9 @@ test('PlayStation input uses one localized select and preserves effects while SD
   const field = key => launchFields.find(f => f.key === key)
   assert.equal(field(input).control, 'select')
   assert.deepEqual(field(input).choices.map(([id]) => id), ['auto', 'native', 'sdl'])
-  const main = ts.createSourceFile('main.ts', read('../src/main.ts'), ts.ScriptTarget.Latest, true)
   const names = ['renderLaunchFieldRow', 'getFieldDimState', 'launchChoiceLabel', 'isLaunchModified',
     'handleLaunchInput', 'setLaunchOptionValue']
-  const functions = main.statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
+  const functions = statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
   const prefs = { dsTriggers: true, dsTriggerStrength: 'weak', dsLightbar: 'amber', dsHaptics: false }
   const config = { launch: { dsInput: 'auto', ...prefs } }
   const sdl = { id: 'sdl', missing: [], mismatched: [] }
@@ -101,9 +105,7 @@ test('PlayStation input uses one localized select and preserves effects while SD
     packages: [sdl], runtimesChecked: true, refreshSettingsViewPreservingFocus() {},
     saveConfig: async text => { notice = text },
   }
-  runInNewContext(ts.transpileModule(functions.map(node => node.getText()).join('\n'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText, state)
+  runInNewContext(launcherScript(functions.map(node => node.getText()).join('\n')), state)
   const render = key => state.renderLaunchFieldRow(field(key))
   for (const code of ['en', ...languages]) {
     await setLanguage(code, null)
@@ -152,15 +154,14 @@ test('Graphics groups the F9 size with its switch and translates both the label 
 })
 
 test('the Play page keeps preparation results and cancellation available while the data folder needs setup', () => {
-  const main = ts.createSourceFile('main.ts', read('../src/main.ts'), ts.ScriptTarget.Latest, true)
-  const render = main.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'renderPlay')
+  const render = statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'renderPlay')
   const state = {
     tx: esc, icons: {}, renderFactsBarInner: () => '', renderFirstRunSetup: () => 'SETUP',
+    showFirstRun: () => !state.ready || state.firstRunPending,
     renderQuickGraphicsInner: () => 'QUICK',
   }
-  runInNewContext(ts.transpileModule(render.getText(), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText, state)
+  const bar = statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'actionbar')
+  runInNewContext(launcherScript(render.getText() + '\n' + bar.getText()), state)
   const ok = { state: 'ok' }
   for (const dataDir of [{ state: 'missing' }, ok]) {
     const paths = { gameDir: ok, larpExe: ok, cacheDir: ok, dataDir }
@@ -169,22 +170,27 @@ test('the Play page keeps preparation results and cancellation available while t
     const html = state.renderPlay()
     assert.equal(html.includes('SETUP'), !state.ready)
     assert.equal(html.includes('QUICK'), state.ready)
-    for (const id of ['shader-result', 'shader-drawer', 'shader-compile-limit', 'shader-cancel']) {
+    const footer = state.actionbar()
+    assert.equal(footer.split('data-action="topbar-launch"').length, 2)
+    for (const id of ['shader-progress', 'shader-pct', 'shader-track', 'shader-eta', 'play-after']) {
+      assert.equal(footer.split(`id="${id}"`).length, 2, id)
+    }
+    for (const id of ['shader-result', 'shader-drawer', 'shader-compile-limit']) {
       assert.equal(html.split(`id="${id}"`).length, 2, id)
     }
   }
+  state.firstRunPending = true
+  assert.match(state.renderPlay(), /SETUP/)
+  assert.doesNotMatch(state.renderPlay(), /QUICK|play-facts/)
 })
 
 test('the Prepare drawer localizes memory limits separately from progress and clears them between runs', async () => {
-  const main = ts.createSourceFile('main.ts', read('../src/main.ts'), ts.ScriptTarget.Latest, true)
   const names = ['resetLiveMetrics', 'ingestLogMetrics', 'updateShaderDrawer']
-  const functions = main.statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
+  const functions = statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
   const notice = {}, progress = {}, percent = {}
-  const elements = { 'shader-drawer': {}, 'shader-compile-limit': notice, 'shader-msg': progress, 'shader-pct': percent }
+  const elements = { 'shader-drawer': {}, 'shader-compile-limit': notice, 'shader-msg': progress, 'shader-pct': percent, 'shader-c-translated': {} }
   const state = { process: { active: true, kind: 'shaders' }, ShaderStats, el: id => elements[id], t, getLanguage }
-  runInNewContext(ts.transpileModule(functions.map(fn => fn.getText(main)).join('\n'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText, state)
+  runInNewContext(launcherScript(functions.map(fn => fn.getText()).join('\n')), state)
   state.resetLiveMetrics('shaders')
   const log = text => state.ingestLogMetrics({ source: 'stdout', text })
   log('PROGRESS 2/5')
@@ -195,7 +201,8 @@ test('the Prepare drawer localizes memory limits separately from progress and cl
     assert.equal(notice.textContent, t('Windows is near its commit limit. Worker limit reduced to {0}.', 2), code)
     log('COMPILE_LIMIT ram 1')
     assert.equal(notice.textContent, t('Available RAM is low. Worker limit reduced to {0}.', 1), code)
-    assert.equal(progress.textContent, t('Translating shaders · {0} / {1}', '2', '5'), code)
+    assert.equal(progress.textContent, t('Translating shaders'), code)
+    assert.equal(elements['shader-c-translated'].textContent, t('{0} / {1}', (2).toLocaleString(code), (5).toLocaleString(code)), code)
     assert.equal(percent.textContent, '40%')
     log('COMPILE_LIMIT none 0')
     assert.equal(notice.hidden, true)
@@ -222,7 +229,7 @@ test('shader preparation modes are available in Advanced and use translated labe
     const labels = field.choices.map(([, label]) => catalog[label])
     assert.ok(labels.every(label => label?.trim()), code)
     assert.equal(new Set(labels).size, 3, code)
-    assert.ok(catalog['Balanced requires a newer VI.exe. Update or choose Fast or Full.']?.includes('VI.exe'), code)
+    assert.ok(catalog['Balanced requires a newer VODKA core. Update or choose Fast or Full.']?.includes('VODKA'), code)
   }
 })
 
@@ -263,14 +270,12 @@ test('DLSS choices preserve model letters, precision and sparsity in every langu
 // Run just the launcher's formatter with an identity translator. This gives us
 // the exact catalog keys used in save notices and search, including numeric
 // prefixes such as "1 level down", without booting the launcher.
-function titleChoiceLabels(main, settings) {
-  const declarations = main.statements.filter(node =>
+function titleChoiceLabels(settings) {
+  const declarations = statements.filter(node =>
     (ts.isVariableStatement(node) && node.declarationList.declarations.some(d => d.name.getText() === 'TITLE_CASE')) ||
     (ts.isFunctionDeclaration(node) && node.name?.text === 'formatChoiceLabel'))
   const source = declarations.map(node => node.getText()).join('\n') + '\nformatChoiceLabel'
-  const format = runInNewContext(ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText, { t: text => text })
+  const format = runInNewContext(launcherScript(source), { t: text => text })
   return [...settings.matchAll(/\bc\(\s*"([^"]+)",/g)].map(([, value]) => format(value))
 }
 
@@ -289,9 +294,8 @@ function requiredMessages() {
     }
   }
   const settings = read('../../crates/larp-game/src/settings.rs')
-  for (const file of ['main', 'controls', 'ui', 'palette', 'backend-text', 'mods', 'shaderStats']) {
-    const root = ts.createSourceFile(file + '.ts', read('../src/' + file + '.ts'), ts.ScriptTarget.Latest, true)
-    if (file === 'main') for (const label of titleChoiceLabels(root, settings)) required.add(label)
+  for (const label of titleChoiceLabels(settings)) required.add(label)
+  for (const root of modules) {
     function scan(node) {
       if (ts.isStringLiteralLike(node)) {
         const p = node.parent
@@ -308,7 +312,7 @@ function requiredMessages() {
             ['TITLE_CASE', 'friendlyDescriptions'].includes(prop.parent.parent.name?.getText()))
         const pathError = ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken &&
           p.right === node && ts.isPropertyAccessExpression(p.left) && p.left.name.text === 'reason'
-        if (call || field || pathError || (file === 'backend-text' && ts.isArrayLiteralExpression(p))) required.add(node.text)
+        if (call || field || pathError || (root.fileName === 'backend-text.ts' && ts.isArrayLiteralExpression(p))) required.add(node.text)
       }
       ts.forEachChild(node, scan)
     }
@@ -317,16 +321,20 @@ function requiredMessages() {
   for (const match of settings.matchAll(/(?:label: |untested\("[^"]+", )"([^"]+)"/g)) required.add(match[1])
   for (const match of read('../src-tauri/src/runtimes.rs').matchAll(/detail: "([^"]+)"/g)) required.add(match[1])
   // Native diagnostics and status messages that reach the UI without a frontend literal.
-  const nativeSources = ['main', 'process', 'runtimes', 'pcsetup', 'save_import']
+  const rules = read('../src-tauri/src/process/crash.rs').split('#[cfg(test)]')[0]
+  for (const [, message] of rules.matchAll(/"([A-Z][^"\n]+\.)"/g)) required.add(message)
+  const nativeSources = ['main', 'process', 'process/diagnose', 'runtimes', 'pcsetup', 'pcsetup/shaders',
+    'platform/windows/checks', 'save_import']
     .map(name => read('../src-tauri/src/' + name + '.rs')).join('\n')
   for (const message of [
-    "The driver's shader heap is raised for VI.exe (fewer 0x887A0005 device resets).",
-    "Missing shader-replace folder next to VI.exe. Extract the full VI-Launcher-win64.zip archive (including shader-replace) into one folder.",
+    "The driver's shader heap is raised for vodka.exe (fewer 0x887A0005 device resets).",
+    "Missing shader-replace folder next to vodka.exe. Extract the full vodka-win64.zip archive (including shader-replace) into one folder.",
+    "Downloading official archive",
     "Verifying archive files",
     "Installing verified files",
     "Another launcher operation is in progress",
     "Stop the current operation before importing saves.",
-    "Choose a save folder separate from the current VI saves.",
+    "Choose a save folder separate from the current VODKA saves.",
     "Backup already exists. Please retry the import.",
     "AMD shader compiler crashed (0xC0000005). Update your Radeon driver. If it happens again, share launcher.log.",
     "Crash (0xC0000005 in AMD shader compiler): Update your AMD Radeon driver, try Series S, and share launcher.log if the crash repeats.",
@@ -334,25 +342,24 @@ function requiredMessages() {
     assert.ok(nativeSources.includes(JSON.stringify(message)), 'Native message changed: ' + message)
     required.add(message)
   }
-  const processSource = read('../src-tauri/src/process.rs')
+  const processSource = read('../src-tauri/src/process.rs') + '\n' + read('../src-tauri/src/process/runner.rs')
   for (const [, message] of processSource.matchAll(/output\.message\("([^"]+)"\)/g)) required.add(message)
   // Completion notices also arrive over IPC, assembled from the process kind.
-  const completion = processSource.match(/let message = if active\.cancelled\b(.*?)output\.note\(&message\)/s)[1]
+  const completion = processSource.match(/let message = if output\.status\.cancelled\b(.*?)output\.note\(&message\)/s)[1]
   for (const [, message] of completion.matchAll(/"([^"]+)"\.into\(\)/g)) required.add(message)
   const finished = completion.match(/format!\("([^"]+)", kind\.label\(\)\)/)[1]
   const kindLabels = processSource.match(/fn label\(self\).*?match self \{([^}]+)}/s)[1]
   for (const [, label] of kindLabels.matchAll(/Self::\w+ => "([^"]+)"/g)) required.add(finished.replace('{}', label))
-  const brands = /^(?:Xbox|PlayStation|DLSS|XeSS|FSR|RCAS|CAS|NVIDIA Reflex|VODKA|VI|HDR10|Series [XS]|USB|LS\+RS|[LR][SBT]|[A-Z]|MB|GB|MiB|GiB|vodka\.exe|VI\.exe)$/
+  const brands = /^(?:Xbox|PlayStation|DLSS|XeSS|FSR|RCAS|CAS|NVIDIA Reflex|VODKA|HDR10|Series [XS]|USB|LS\+RS|[LR][SBT]|[A-Z]|MB|GB|MiB|GiB|vodka\.exe)$/
   return [...required].filter(key => /[a-z]/i.test(key) && !brands.test(key))
 }
 
 test('startup recovery renders localized notices and opens only the relevant destination', async () => {
-  const main = ts.createSourceFile('main.ts', read('../src/main.ts'), ts.ScriptTarget.Latest, true)
   const names = [
-    'refineFailureNotice', 'setNotice', 'renderNotice', 'runAction', 'selectTab', 'refreshRuntimes',
-    'pickPath', 'wireEvents', 'createLogRowElement', 'formatPlainLog',
+    'refineFailureNotice', 'setNotice', 'renderNotice', 'renderNoticeActions', 'runAction', 'normalizeTab', 'selectTab', 'refreshRuntimes', 'selectSettingsSection',
+    'pickPath', 'wireEvents', 'handleBindingClick', 'handleBindingChange', 'handleBindingRange', 'createLogRowElement', 'formatPlainLog',
   ]
-  const functions = main.statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
+  const functions = statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
   const calls = []
   const canvas = { scrollTop: 800 }
   let reveals = 0
@@ -368,7 +375,7 @@ test('startup recovery renders localized notices and opens only the relevant des
     }
   }
   const state = {
-    Element, capturedButton: null, drawSettingsTabContent() {}, settingsTab: "keybinds", refreshSetup() {},
+    Element, capturedButton: null, drawSettingsTabContent() {}, settingsTab: "keybinds", async refreshPcChecks() {}, updateSystemBadge() {},
     app: { addEventListener(type, handler) { handlers[type] = handler } },
     document: {
       addEventListener(type, handler) { capture[type] = handler },
@@ -397,9 +404,7 @@ test('startup recovery renders localized notices and opens only the relevant des
     },
     async changePath(key, path) { calls.push([key, path]) },
   }
-  runInNewContext(ts.transpileModule(functions.map(node => node.getText()).join('\n'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText, state)
+  runInNewContext(launcherScript(functions.map(node => node.getText().replace(/^export /, '')).join('\n')), state)
   const show = startupError => {
     const { text, actions } = state.refineFailureNotice({ startupError, message: 'original diagnostic' })
     state.setNotice(text, true, actions)
@@ -429,13 +434,13 @@ test('startup recovery renders localized notices and opens only the relevant des
     assert.equal(skipped.actions[0].action, 'open-logs')
   }
   assert.deepEqual(calls, [])
-  const init = 'VI could not initialize Direct3D 12 ({0}). See launcher.log for details.'
+  const init = 'VODKA could not initialize Direct3D 12 ({0}). See launcher.log for details.'
   for (const code of ['en', ...languages]) {
     await setLanguage(code, null)
     for (const [startupError, expected, hex] of [
       [{ d3d12: 0x8007000E }, init, '0x8007000E'],
       [{ d3d12: 0x887A0004 }, init, '0x887A0004'],
-      ['enhancedBarriers', 'VI requires Direct3D 12 enhanced barriers, which are unavailable on the selected GPU (0x887A0004).', '0x887A0004'],
+      ['enhancedBarriers', 'VODKA requires Direct3D 12 enhanced barriers, which are unavailable on the selected GPU (0x887A0004).', '0x887A0004'],
     ]) {
       const { text, actions } = state.refineFailureNotice({ kind: 'play', startupError, message: 'Play ended with exit code 1' })
       const localized = t(expected, hex)
@@ -486,8 +491,8 @@ test('startup recovery renders localized notices and opens only the relevant des
       assert.equal(state.capturingBind, null)
       assert.equal(state.notice, before)
       if (failure === 'agility') {
-        assert.equal(state.tab, 'Runtimes')
-        assert.deepEqual(calls.splice(0), ['runtime_status', 'tab-Runtimes', 'package-agility'])
+        assert.equal(state.tab, 'System')
+        assert.deepEqual(calls.splice(0), ['runtime_status', 'tab-System', 'package-agility'])
       } else {
         assert.deepEqual(calls.splice(0), ['picker'])
       }
@@ -505,7 +510,7 @@ test('startup recovery renders localized notices and opens only the relevant des
     await handlers.click(event)
     capture.mousedown({ target: new Element(), button: 0, preventDefault: () => assert.fail('hidden capture') })
     assert.equal(state.capturingBind, null)
-    assert.deepEqual(calls.splice(0), action === 'notice-open-setup' ? ['tab-Setup'] : [])
+    assert.deepEqual(calls.splice(0), action === 'notice-open-setup' ? ['runtime_status', 'tab-System'] : [])
   }
   state.selection = 'F:/supported'
   await state.runAction(show('gameBuild'))
@@ -522,15 +527,12 @@ test('startup recovery renders localized notices and opens only the relevant des
 })
 
 test('GPU removal preserves the verified reason and reserves memory advice for VRAM', async () => {
-  const main = ts.createSourceFile('main.ts', read('../src/main.ts'), ts.ScriptTarget.Latest, true)
-  const refine = main.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'refineFailureNotice')
+  const refine = statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'refineFailureNotice')
   const state = {
     t, launchFields, config: { launch: { gpuCrashDiagnostics: false, console: 'series-x' } },
     setupChecks: [{ title: 'Pagefile', fix: true }], isBulkSetupFix: () => true, settingValue: () => 'default',
   }
-  runInNewContext(ts.transpileModule(refine.getText(), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText, state)
+  runInNewContext(launcherScript(refine.getText()), state)
   const notice = (message, kind = 'play') => state.refineFailureNotice({ kind, message, startupError: null })
   const prefix = 'GPU failure (0x887A0005). '
   const hung = 'DXGI_ERROR_DEVICE_HUNG (0x887A0006)'
@@ -555,6 +557,9 @@ test('GPU removal preserves the verified reason and reserves memory advice for V
   }
   assert.equal(notice(prefix + hung + '.', 'shaders').text, 'GPU failure (0x887A0005)')
   assert.equal(notice('Out of VRAM').actions[0].action, 'setup-apply-all')
+  assert.match(notice('Out of VRAM').text, /PC recommendations in System/)
+  assert.equal(notice('Out of VRAM').actions[1].label, 'Open System')
+  assert.equal(notice('Windows ran out of virtual memory / pagefile').actions[0].label, 'Open System')
   state.setupChecks = []
   assert.equal(notice(prefix + hung + '.').text, 'GPU failure (0x887A0005) · ' + hung)
   assert.match(notice('Out of VRAM').text, /To reduce GPU memory pressure: .*Texture Detail/)
@@ -562,17 +567,14 @@ test('GPU removal preserves the verified reason and reserves memory advice for V
 })
 
 test('save import results and option changes render localized, escaped labels', async () => {
-  const main = ts.createSourceFile('main.ts', read('../src/main.ts'), ts.ScriptTarget.Latest, true)
-  const functions = main.statements.filter(node => ts.isFunctionDeclaration(node) &&
-    ['renderSaves', 'setLaunchOptionValue', 'launchChoiceLabel'].includes(node.name?.text))
-  const source = functions.map(node => node.getText()).join('\n') + '\n;({ renderSaves, setLaunchOptionValue })'
+  const functions = statements.filter(node => ts.isFunctionDeclaration(node) &&
+    ['renderSaves', 'saveDate', 'slotCount', 'isBusyProcess', 'saveChangesBlocked', 'setLaunchOptionValue', 'launchChoiceLabel'].includes(node.name?.text))
+  const source = functions.map(node => node.getText().replace(/^export /, '')).join('\n') + '\n;({ renderSaves, setLaunchOptionValue })'
   const path = 'F:/Old & new'
   const setupResults = {}
   const config = { paths: { dataDir: 'F:/Current' }, launch: {} }
   let notice
-  const { renderSaves, setLaunchOptionValue } = runInNewContext(ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText, {
+  const { renderSaves, setLaunchOptionValue } = runInNewContext(launcherScript(source), {
     config, launchFields, getLanguage, t, esc, backendText, tx: (...args) => esc(t(...args)),
     icons: {}, saveSources: [{ label: 'Backup', dataDir: path, slots: 1 }], setupResults, setupBusy: false,
     saveConfig: async text => { notice = text }, refreshSettingsViewPreservingFocus() {},
@@ -587,8 +589,8 @@ test('save import results and option changes render localized, escaped labels', 
     const imported = t('Imported {0} save files.', '3')
     for (const [raw, expected] of [
       ['Imported 3 save files.', imported],
-      ['Imported 3 save files. Your previous VI saves were kept in ' + path + '.',
-        imported + t(' Your previous VI saves were kept in {0}.', path)],
+      ['Imported 3 save files. Your previous VODKA saves were kept in ' + path + '.',
+        imported + t(' Your previous VODKA saves were kept in {0}.', path)],
       ['No story saves in ' + path, t('No story saves in {0}', path)],
       ['Unusable save containers: Player, SARC0000. Choose another backup.',
         t('Unusable save containers: {0}. Choose another backup.', 'Player, SARC0000')],
@@ -614,19 +616,21 @@ test('trigger hints keep the correct pressure shortcuts in every language', asyn
   }
 })
 
-test('on-foot layout is a single localized switch reflecting the saved preference', async () => {
-  const main = ts.createSourceFile('main.ts', read('../src/main.ts'), ts.ScriptTarget.Latest, true)
-  const functions = main.statements.filter(node =>
+function keyboardFixture() {
+  const functions = statements.filter(node =>
     ts.isFunctionDeclaration(node) && ['renderBindingSwitch', 'renderKeybindsTab'].includes(node.name?.text))
   const state = {
     bindingsLoading: false, bindingsSource: undefined, bindingsState: { keys: {}, aimSensitivity: 0.0015, sensitivity: 0.135 },
-    autoPadLayoutControl, keybindGroups, boot: { singleKeyActions: [] }, capturingBind: null, lookKeysOpen: false,
+    bindingConflicts, autoPadLayoutControl, keybindGroups, boot: { singleKeyActions: [] }, capturingBind: null, lookKeysOpen: false,
     promptStyleOptions, autoCenterOptions, sprintModeOptions, icons: {}, dualsenseFields: [], renderFieldByKey: () => '',
     t, tx: (...args) => esc(t(...args)), esc, renderSwitch, renderChoices,
   }
-  runInNewContext(ts.transpileModule(functions.map(node => node.getText()).join('\n'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText, state)
+  runInNewContext(launcherScript(functions.map(node => node.getText()).join('\n')), state)
+  return state
+}
+
+test('on-foot layout is a single localized switch reflecting the saved preference', async () => {
+  const state = keyboardFixture()
   for (const code of ['en', ...languages]) {
     await setLanguage(code, null)
     for (const enabled of [false, true]) {
@@ -640,6 +644,17 @@ test('on-foot layout is a single localized switch reflecting the saved preferenc
       assert.ok(html.includes(esc(t(autoPadLayoutControl.description))), code)
     }
   }
+})
+
+test('conflict buttons name the binding they remove and distinguish multiple keys', async () => {
+  await setLanguage('en', null)
+  const state = keyboardFixture()
+  state.bindingsState.keys = { Headlights: ['H'], Horn: ['H'], B: ['Space', 'Backspace'], X: ['Space'] }
+  state.formatKeyLabel = String
+  const html = state.renderKeybindsTab()
+  assert.match(html, /data-kb-remove="B" data-kb-index="0"\s*aria-label="(Clear [^"]+) · Space">\1<\/button>/)
+  assert.match(html, /Also bound to Horn ·\s*<button [^>]*data-kb-remove="Headlights" data-kb-index="0"\s*>Clear Headlights<\/button>/)
+  assert.match(html, /Also bound to Headlights ·\s*<button [^>]*data-kb-remove="Horn" data-kb-index="0"\s*>Clear Horn<\/button>/)
 })
 
 test('aircraft bindings match F10 defaults and have translated controls', async () => {
@@ -687,17 +702,23 @@ test('catalogs cover launcher controls, messages and runtime descriptions', asyn
     assert.notEqual(backendText('The cache folder does not exist yet. Prepare shaders first.'), 'The cache folder does not exist yet. Prepare shaders first.')
     assert.notEqual(backendText('The game could not read packs.rpf. Verify your game files and try again.'), 'The game could not read packs.rpf. Verify your game files and try again.')
     assert.equal(backendText('untouched diagnostic 0x1234'), 'untouched diagnostic 0x1234')
-    const trap = 'VI could not resolve the import libHttpClient.GDK.dll!HCInitialize (0xC0000409). See launcher.log for details.'
+    const trap = 'VODKA could not resolve the import libHttpClient.GDK.dll!HCInitialize (0xC0000409). See launcher.log for details.'
     const translated = backendText(trap)
     assert.notEqual(translated, trap, code)
     assert.ok(translated.includes('libHttpClient.GDK.dll!HCInitialize') && translated.includes('0xC0000409'), code)
+    for (const reason of ['Certificate verification failed.', 'DNS lookup failed.', 'Connection timed out.',
+      'Network request failed.', 'Connection failed.', 'HTTP error 503.']) {
+      const message = backendText('Could not download SDL3 3.4.20. ' + reason)
+      assert.ok(message.includes('SDL3 3.4.20') && !message.includes(reason), code + ' ' + message)
+      if (reason.startsWith('HTTP')) assert.ok(message.includes('503'))
+    }
   }
 })
 
 test('Play: repeated zero reads have a distinct localized archive hint', async () => {
   const hint = 'The game read only zeros from a compressed archive entry twice. Verify your game files and check the storage drive.'
   const packs = 'The game could not read packs.rpf. Verify your game files and try again.'
-  assert.ok(read('../src-tauri/src/process.rs').includes(JSON.stringify(hint)), 'Native archive hint changed')
+  assert.ok(read('../src-tauri/src/process/evidence.rs').includes(JSON.stringify(hint)), 'Native archive hint changed')
   await setLanguage('en', null)
   assert.equal(backendText(hint), hint)
   for (const code of languages) {
@@ -713,8 +734,8 @@ test('Play: repeated zero reads have a distinct localized archive hint', async (
 test('Bindings: saving a stale edit explains how to recover in each language', async () => {
   const conflict = 'Bindings changed on disk. Your edit was not saved. Reload and try again.'
   assert.ok(read('../src-tauri/src/bindings.rs').includes('"bindings-changed"'))
-  assert.ok(read('../src/main.ts').includes("error === 'bindings-changed'"))
-  assert.ok(read('../src/main.ts').includes(conflict))
+  assert.ok(modules.some(file => file.text.includes("error === 'bindings-changed'")))
+  assert.ok(modules.some(file => file.text.includes(conflict)))
   for (const code of languages) {
     await setLanguage(code, null)
     assert.notEqual(backendText(conflict), conflict, code)
@@ -723,11 +744,11 @@ test('Bindings: saving a stale edit explains how to recover in each language', a
 })
 
 test('Play: the missing shader-replace launch error is localized and keeps its path', async () => {
-  const literal = /"(Missing 'shader-replace' folder next to VI\.exe \(\{\}\)\.[^"]*)"/.exec(read('../src-tauri/src/process.rs'))?.[1]
-  assert.ok(literal, 'process.rs no longer sends this message')
+  const literal = /"(Missing 'shader-replace' folder next to vodka\.exe \(\{\}\)\.[^"]*)"/.exec(read('../src-tauri/src/process/environment.rs'))?.[1]
+  assert.ok(literal, 'The launch environment no longer sends this message')
   const path = 'F:\\Games (SSD)\\VODKA\\shader-replace'
   const message = literal.replace('{}', path)
-  const key = 'Missing shader-replace folder next to VI.exe. Extract the full VI-Launcher-win64.zip archive (including shader-replace) into one folder.'
+  const key = 'Missing shader-replace folder next to vodka.exe. Extract the full vodka-win64.zip archive (including shader-replace) into one folder.'
   await setLanguage('en', null)
   assert.equal(backendText(message), message)
   for (const code of languages) {
@@ -747,15 +768,69 @@ test('Play: the first shader scan line is not shown as raw tool output', async (
   }
 })
 
+test('Updater: a failed download is not shown as a download in progress', async () => {
+  // main.rs formats the context chain as "outer: cause" in its IPC reply.
+  const contexts = [...read('../src-tauri/src/updater.rs').matchAll(/\.context\("(Downloading [^"]+)"\)/g)].map(match => match[1])
+  assert.ok(contexts.includes('Downloading SHA256SUMS.txt') && contexts.includes('Downloading vodka-win64.zip'))
+  const cause = 'error sending request for url (https://example.invalid/file)'
+  for (const code of languages) {
+    await setLanguage(code, null)
+    for (const context of contexts) {
+      const message = context + ': ' + cause
+      assert.equal(backendText(message), message, code)
+      assert.equal(backendText(context), t('Downloading {0}', context.slice('Downloading '.length)), code)
+    }
+  }
+})
+
 test('key capture distinguishes numpad digits and respects layout letters', () => {
-  const file = ts.createSourceFile('main.ts', read('../src/main.ts'), ts.ScriptTarget.Latest, true)
-  const capture = file.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'domKeyToToken')
-  const token = runInNewContext(ts.transpileModule(capture.getText(file) + '\ndomKeyToToken', {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText)
+  const capture = statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'domKeyToToken')
+  const token = runInNewContext(launcherScript(capture.getText() + '\ndomKeyToToken'))
   for (const [code, key, expected] of [
     ['Numpad8', '8', 'Num8'], ['Numpad2', '2', 'Num2'], ['Numpad8', 'ArrowUp', 'Num8'],
     ['Digit8', '8', '8'], ['Digit2', 'é', '2'], ['KeyQ', 'a', 'A'], ['KeyA', 'Q', 'Q'],
     ['KeyW', 'ц', 'W'], ['NumpadEnter', 'Enter', 'Enter'],
   ]) assert.equal(token({ code, key }), expected, code)
+})
+
+// The updater's progress lines reach the update banner as English text over IPC.
+// Read them from the native source so a pattern here cannot drift from what is sent.
+function updaterProgress() {
+  const updater = read('../src-tauri/src/updater.rs')
+  const lines = [...updater.matchAll(/emit_progress\(\s*app,\s*"(\w+)",\s*(?:format!\(\s*)?"([^"]+)"/g)]
+    .map(([, stage, message]) => ({ stage, message }))
+  assert.equal(lines.length, [...updater.matchAll(/emit_progress\(\s*app\s*,/g)].length, 'unrecognized updater progress line')
+  for (const stage of ['checking', 'downloading', 'verifying', 'installing', 'restarting']) {
+    assert.ok(lines.some(line => line.stage === stage), 'no ' + stage + ' line found in updater.rs')
+  }
+  return lines
+}
+
+test('every updater progress line is shown in the selected language', async () => {
+  const lines = updaterProgress()
+  const restart = lines.find(line => line.stage === 'restarting').message.replace('{}', '0.7.1')
+  for (const code of languages) {
+    await setLanguage(code, null)
+    for (const { message } of lines) {
+      const sent = message.replace('{}', '0.7.1')
+      assert.notEqual(backendText(sent), sent, code + ' shows the English line: ' + sent)
+    }
+    assert.equal(backendText(restart), t('Updated to v{0} — restarting VODKA…', '0.7.1'), code)
+  }
+  await setLanguage('en', null)
+})
+
+test('updater lines without a version are translated whole, never as a file name', async () => {
+  const fixed = updaterProgress().map(line => line.message).filter(message => !message.includes('{}'))
+  assert.ok(fixed.includes('Verifying SHA-256 checksum…'))
+  for (const code of languages) {
+    const catalog = (await import('../src/locales/' + code + '.ts')).default
+    await setLanguage(code, null)
+    assert.equal(backendText('Verifying SDL3.dll'), t('Verifying {0}', 'SDL3.dll'), code)
+    for (const message of fixed) {
+      assert.ok(catalog[message]?.trim(), code + ' has no translation for: ' + message)
+      assert.equal(backendText(message), catalog[message], code)
+    }
+  }
+  await setLanguage('en', null)
 })
