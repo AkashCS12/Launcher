@@ -24,6 +24,7 @@ import {
   settingsPage,
 } from './pages/settings'
 import {
+  installRuntimeIds,
   refreshPcChecks,
   refreshRuntimes,
   runSetupAction,
@@ -540,9 +541,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       applyBestPreset()
       break
     case 'install-dlss-fg':
-    case 'open-runtimes':
-      state.capturingBind = null
-      selectTab('Runtimes', true)
+      await installRuntimeIds(dlssFgStackState().missingIds)
       break
     case 'copy-runtime-link': {
       const pkg = state.packages.find(p => p.id === triggerBtn?.dataset.package)

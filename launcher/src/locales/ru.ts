@@ -1615,5 +1615,7 @@ export default {
   "Vice Sunset": "Vice Sunset",
   "Ocean Drive": "Ocean Drive",
   "Neon Nights": "Neon Nights",
-  "Leonida Day": "Leonida Day"
+  "Leonida Day": "Leonida Day",
+  "No auto-updates": "Без автообновлений",
+  "VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.": "VI Launcher никогда не обновляется сам. Он выходит в сеть только при установке среды выполнения и только к официальному поставщику."
 } satisfies Record<string, string>

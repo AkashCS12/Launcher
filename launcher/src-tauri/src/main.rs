@@ -425,6 +425,24 @@ fn runtime_operation(
 }
 
 #[tauri::command]
+async fn install_runtimes(
+    app: AppHandle,
+    state: State<'_, Launcher>,
+    larp_exe: PathBuf,
+    id: Option<String>,
+) -> Reply<Vec<runtimes::Status>> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        reply(runtime_operation(&state, &larp_exe, |root| {
+            platform::validate_runtime(&larp_exe)?;
+            runtimes::install(&app, root, id.as_deref())
+        }))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn import_runtime(
     app: AppHandle,
     state: State<'_, Launcher>,
@@ -657,6 +675,7 @@ fn main() {
             runtime_status,
             runtimes::open_runtime_folder,
             first_run::resolve_game_path,
+            install_runtimes,
             import_runtime,
             open_logs,
             open_cache,

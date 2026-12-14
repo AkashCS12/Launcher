@@ -211,7 +211,7 @@ test('inline downloads require a known missing runtime and never offer DLSS on a
   assert.equal(s.runtimeNote('dlss'), '')
   s.values.frame_generation = '3x'
   assert.match(s.runtimeNote('dlss'), /data-action="install-dlss-fg"/)
-  assert.match(s.runtimeNote('xess'), /data-action="open-runtimes"/)
+  assert.match(s.runtimeNote('xess'), /data-runtime="xess"/)
   s.packages = ['streamline', 'mfg', 'dlss', 'xess'].map(id => ({ id, status: 'Verified' }))
   assert.equal(s.runtimeNote('dlss'), '')
   assert.equal(s.runtimeNote('xess'), '')
@@ -231,16 +231,18 @@ test('Play and Settings install only missing components and preserve a custom gr
       frame_generation: '3x', frame_generator: 'dlss', upscaler: 'fsr', upscaler_mode: 'performance', reflex: 'off',
     })
     const before = structuredClone([s.config, s.values])
-    const tabs = []
-    s.selectTab = (destination) => tabs.push(destination)
+    const installs = []
+    s.installRuntimeIds = async ids => {
+      installs.push(...ids)
+      for (const pkg of s.packages) if (ids.includes(pkg.id)) pkg.status = 'Verified'
+    }
     const note = s.runtimeNote('dlss')
     assert.match(note, /Until they're installed, the game uses FSR/)
     assert.equal(note.match(/data-action="install-dlss-fg"/g)?.length, 1)
     await s.runAction('install-dlss-fg', { dataset: {} })
-    assert.deepEqual(tabs, ['Runtimes'])
+    assert.deepEqual(installs, ['streamline', 'mfg'])
     assert.deepEqual([s.config, s.values], before)
     assert.deepEqual(s.writes, [])
-    for (const pkg of s.packages) pkg.status = 'Verified'
     assert.equal(s.runtimeNote('dlss'), '')
     await s.runAction('apply-best-preset')
     assert.equal(s.config.launch.useMfgUnlocker, true)

@@ -102,7 +102,7 @@ function gameRows(): string {
           <p class="setting-desc"><bdi dir="ltr">v${esc(state.boot?.appVersion ?? '')} · Akash Gupta · Based on VODKA by skuza (GPL-3.0)</bdi></p>
         </div>
         <div class="setting-control-cell">
-          <span class="runtime-tag" title="${tx('This launcher never connects to the internet.')}">${tx('Offline build')}</span>
+          <span class="runtime-tag" title="${tx('VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.')}">${tx('No auto-updates')}</span>
         </div>
       </div>
       ${renderLauncherRows()}

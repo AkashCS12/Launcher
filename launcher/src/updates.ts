@@ -37,7 +37,7 @@ function updateMenu(): string {
     <div class="action-menu" popover id="update-menu" role="group" aria-label="${tx('VODKA update')}">
       <p>${tx('Installed v{0}', state.boot.appVersion)}</p>
       ${state.boot.platform?.updateMode === 'manual' ? `
-      <p>${tx('This launcher never connects to the internet.')}</p>` : `
+      <p>${tx('VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.')}</p>` : `
       <button type="button" data-action="review-update" id="menu-update" hidden></button>
       <button type="button" data-action="check-update" id="menu-check">${icons.refresh}${tx('Check for updates')}</button>
       <button type="button" data-action="previous-versions" id="menu-versions">${icons.revert}${tx('Other versions')}</button>
@@ -55,7 +55,7 @@ function drawUpdateUi(): void {
   if (rail) {
     rail.disabled = state.updateInstalling
     rail.classList.toggle('has-update', !!available)
-    const label = state.boot.platform?.updateMode === 'manual' ? t('Offline build')
+    const label = state.boot.platform?.updateMode === 'manual' ? t('No auto-updates')
       : state.updateInstalling ? t('Updating…') : state.updateChecking ? t('Checking…')
       : available ? t('Update v{0}', available.latestVersion) : t('Updates')
     rail.innerHTML = `<bdi dir="ltr" class="rail-update-ver">v${esc(version)}</bdi><span class="rail-update-label">${esc(label)}</span>
