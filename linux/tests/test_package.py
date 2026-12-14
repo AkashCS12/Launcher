@@ -19,7 +19,7 @@ SHADERS = (
     "shader-replace/0123456789abcdef.pixel.interface",
 )
 FILES = (
-    "LICENSE", "CHANGELOG.md", "README.md", "vodka.exe",
+    "LICENSE", "CHANGELOG.md", "README.md", "VI.exe",
     "licenses/D3D12MA-LICENSE.txt", "licenses/D3D12MA-NOTICES.txt",
     "licenses/VI-Ultrawide-CREDITS.txt", "linux/README.md",
     "linux/common.sh", "linux/run.sh", "linux/setup.sh", *SHADERS,
@@ -55,7 +55,7 @@ class PackageTests(unittest.TestCase):
 
     def test_payload_and_modes(self):
         for name in (
-            "vodka-launcher.exe", "launcher-config.json", "d3dcompiler_47.dll",
+            "VI-Launcher.exe", "launcher-config.json", "d3dcompiler_47.dll",
             "linux/launcher.py", "linux/build.sh", "licenses/unrelated.txt",
             "shader-replace/nvidia-od/bbbbbbbbbbbbbbbb.compute.dxil",
             "shader-replace/old.pdb", "cache/compiled.dxil", "data/save",
@@ -98,7 +98,7 @@ class PackageTests(unittest.TestCase):
 
     def test_incomplete_input_preserves_previous_release(self):
         self.output.write_bytes(b"previous")
-        for path in (self.portable / SHADERS[1], self.portable / "vodka.exe", self.launcher):
+        for path in (self.portable / SHADERS[1], self.portable / "VI.exe", self.launcher):
             with self.subTest(path=path):
                 data = path.read_bytes()
                 path.unlink()

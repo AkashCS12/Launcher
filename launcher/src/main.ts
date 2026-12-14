@@ -471,14 +471,14 @@ function refineFailureNotice({ kind, message: raw, startupError, total }: Proces
   }
   if (startupError === 'enhancedBarriers') {
     return {
-      text: 'VODKA requires Direct3D 12 enhanced barriers, which are unavailable on the selected GPU (0x887A0004).',
+      text: 'VI requires Direct3D 12 enhanced barriers, which are unavailable on the selected GPU (0x887A0004).',
       actions: [{ ...logs, primary: true }],
     }
   }
   if (startupError && typeof startupError === 'object' && 'd3d12' in startupError) {
     const code = '0x' + startupError.d3d12.toString(16).toUpperCase().padStart(8, '0')
     return {
-      text: t('VODKA could not initialize Direct3D 12 ({0}). See launcher.log for details.', code),
+      text: t('VI could not initialize Direct3D 12 ({0}). See launcher.log for details.', code),
       actions: [{ ...logs, primary: true }],
     }
   }
@@ -501,7 +501,7 @@ function refineFailureNotice({ kind, message: raw, startupError, total }: Proces
   const isPagefileOom = /^Windows ran out of virtual memory \/ pagefile/i.test(raw)
   const gpuCode = /^GPU (?:failure|Driver Reset \/ Device Removed) \(0x(887a000[567])\)/i.exec(raw)?.[1]
   const isVramOom = /^Out of VRAM\b/i.test(raw)
-  if (/internal VODKA error|0xc0000409/i.test(raw) && !isVramOom) {
+  if (/internal (?:VI|VODKA) error|0xc0000409/i.test(raw) && !isVramOom) {
     return { text: raw, actions: [logs] }
   }
   if (gpuCode) {
@@ -776,7 +776,7 @@ function getPageTitleHtml(): string {
   if (tab !== 'Play') return esc(t(tab))
   if (process?.active && process.kind === 'play') return tx('Playing')
   if (process?.active && process.kind === 'shaders') return esc(t('Prepare Shaders'))
-  if (!ready) return tx('Set up VODKA')
+  if (!ready) return tx('Set up VI')
   return esc(t('Ready to play'))
 }
 
@@ -785,7 +785,7 @@ function getTopbarSubtitle(): string {
     case 'Play':
       return ready
         ? t('Changes save automatically')
-        : t('Select the game folder and vodka.exe.')
+        : t('Select the game folder and VI.exe.')
     case 'Setup':
       return t('Check your PC for common problems.')
     case 'Settings':
@@ -1206,7 +1206,7 @@ function renderFirstRunSetup(): string {
         <li class="setup-step ${step2Done ? 'done' : step1Done ? 'now' : ''}">
           <span class="step-num">${step2Done ? icons.check : '2'}</span>
           <div class="step-copy">
-            <strong>${tx('Locate vodka.exe')}</strong>
+            <strong>${tx('Locate VI.exe')}</strong>
             <small class="${pathStates.larpExe.state === 'error' ? 'bad' : ''}">${esc(
               step2Done ? config.paths.larpExe : pathStates.larpExe.state === 'error' ? backendText(pathStates.larpExe.detail) : t('Found automatically when placed beside the launcher'),
             )}</small>
@@ -2424,7 +2424,7 @@ function drawSettingsTabContent(): void {
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">${tx('Coming from LarpCity?')}</span>
-              <p class="setting-desc">${tx('Bring your story saves over. Your current VODKA saves are backed up first, never deleted.')}</p>
+              <p class="setting-desc">${tx('Bring your story saves over. Your current VI saves are backed up first, never deleted.')}</p>
             </div>
             <div class="setting-control-cell">
               <button type="button" class="btn sm" data-action="show-saves">
@@ -2680,7 +2680,7 @@ function renderRuntimes(): string {
             </article>`
         })
         .join('')
-    : `<div class="empty-state">${runtimeLoading ? t('Verifying local runtime SHA-256 digests…') : t('Configure vodka.exe first to inspect runtimes.')}</div>`
+    : `<div class="empty-state">${runtimeLoading ? t('Verifying local runtime SHA-256 digests…') : t('Configure VI.exe first to inspect runtimes.')}</div>`
 
   return `
     <div class="runtimes-stack">
@@ -2694,7 +2694,7 @@ function renderRuntimes(): string {
             </span>
           </div>
           <div class="runtimes-dir">
-            <span class="runtimes-dir-text" title="${esc(root || t('Not configured'))}">${esc(root || t('Configure vodka.exe to set runtime directory'))}</span>
+            <span class="runtimes-dir-text" title="${esc(root || t('Not configured'))}">${esc(root || t('Configure VI.exe to set runtime directory'))}</span>
             ${root ? `<button type="button" class="btn sm icon-only ghost" data-action="copy-runtime-dir" title="${tx('Copy runtime folder path')}" aria-label="${tx('Copy runtime folder path')}">${icons.copy}</button>` : ''}
           </div>
         </div>
@@ -3760,7 +3760,7 @@ function renderSaves(): string {
           <h2 class="card-title" id="saves-heading" tabindex="-1">${tx('Coming from LarpCity?')}</h2>
         </div>
         <p class="runtime-detail">${tx('Save destination')} <bdi dir="ltr" class="mod-path">${esc(dataDir)}</bdi></p>
-        <p class="runtime-detail">${tx('Bring your story saves over. Your current VODKA saves are backed up first, never deleted.')}</p>
+        <p class="runtime-detail">${tx('Bring your story saves over. Your current VI saves are backed up first, never deleted.')}</p>
       </div>
       <div class="runtimes-top-actions">
         <button type="button" class="btn sm" id="saves-browse" data-action="saves-browse">${icons.folder}<span>${tx('Pick folder')}</span></button>
@@ -4486,6 +4486,8 @@ function wireEvents(): void {
  * space. Design size 1040x700 = 100 %. A fixed scale can be picked in Appearance.
  * ============================================================================ */
 
+const LOGO_MARK = `<svg class="wordmark-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true" data-tauri-drag-region><defs><radialGradient id="vil-sky" cx="256" cy="230" r="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#43185c"/><stop offset="0.5" stop-color="#1c0c2c"/><stop offset="1" stop-color="#0b0614"/></radialGradient><radialGradient id="vil-halo" cx="256" cy="226" r="200" gradientUnits="userSpaceOnUse"><stop offset="0.55" stop-color="#ff4fa0" stop-opacity="0.45"/><stop offset="1" stop-color="#ff4fa0" stop-opacity="0"/></radialGradient><linearGradient id="vil-sun" x1="0" y1="104" x2="0" y2="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd166"/><stop offset="0.5" stop-color="#ff8a5c"/><stop offset="1" stop-color="#ff3f97"/></linearGradient><linearGradient id="vil-fade" x1="0" y1="330" x2="0" y2="496" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#2dd4bf" stop-opacity="0.2"/></linearGradient><clipPath id="vil-tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath><clipPath id="vil-disc"><circle cx="256" cy="226" r="124"/></clipPath></defs><g clip-path="url(#vil-tile)"><rect x="16" y="16" width="480" height="480" fill="url(#vil-sky)"/><circle cx="256" cy="226" r="200" fill="url(#vil-halo)"/><circle cx="256" cy="226" r="124" fill="url(#vil-sun)"/><g fill="#1c0c2c" clip-path="url(#vil-disc)"><rect x="120" y="270" width="272" height="7"/><rect x="120" y="288" width="272" height="10"/><rect x="120" y="307" width="272" height="13"/></g><rect x="16" y="324" width="480" height="180" fill="#0d0718"/><g stroke="url(#vil-fade)" stroke-width="5" fill="none"><line x1="16" y1="348" x2="496" y2="348"/><line x1="16" y1="378" x2="496" y2="378"/><line x1="16" y1="420" x2="496" y2="420"/><line x1="16" y1="478" x2="496" y2="478"/><line x1="256" y1="324" x2="256" y2="500"/><line x1="226" y1="324" x2="150" y2="500"/><line x1="286" y1="324" x2="362" y2="500"/><line x1="196" y1="324" x2="44" y2="500"/><line x1="316" y1="324" x2="468" y2="500"/><line x1="166" y1="324" x2="-62" y2="500"/><line x1="346" y1="324" x2="574" y2="500"/></g><rect x="16" y="320" width="480" height="7" fill="#5eead4"/><path d="M232 158 L306 202 L232 246 Z" fill="#fff8fc" stroke="#fff8fc" stroke-width="14" stroke-linejoin="round"/></g><rect x="19" y="19" width="474" height="474" rx="109" fill="none" stroke="#ff4fa0" stroke-opacity="0.6" stroke-width="6"/></svg>`
+
 const UI_SCALE_KEY = 'vodka.uiScale'
 const UI_SCALE_CHOICES: [string, string][] = [
   ['auto', 'Auto'],
@@ -4572,6 +4574,7 @@ function mountShell(): void {
       <div class="shell">
         <aside class="rail" aria-label="${tx('Launcher navigation')}">
           <div class="wordmark" data-tauri-drag-region aria-label="VI Launcher">
+            ${LOGO_MARK}
             <span class="wordmark-name" data-tauri-drag-region>VI<span class="wordmark-sub">Launcher</span></span>
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">

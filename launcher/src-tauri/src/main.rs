@@ -243,8 +243,8 @@ async fn import_runtime(
     .map_err(|error| error.to_string())?
 }
 
-/// The folder `vodka.exe` runs from (its runtimes, the MFG ini), or the
-/// launcher's own folder when vodka.exe is not chosen yet.
+/// The folder `VI.exe` runs from (its runtimes, the MFG ini), or the
+/// launcher's own folder when VI.exe is not chosen yet.
 fn runtime_root(state: &Launcher, config: &Config) -> PathBuf {
     process::runtime_dir(&config.paths.larp_exe).unwrap_or_else(|_| state.base.clone())
 }

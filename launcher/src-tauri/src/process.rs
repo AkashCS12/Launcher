@@ -186,7 +186,7 @@ fn apply_truekeys_compat(
     true
 }
 
-/// Checks the NVIDIA driver shader-heap profile for `vodka.exe` before Play.
+/// Checks the NVIDIA driver shader-heap profile for `VI.exe` before Play.
 /// Never asks for administrator rights here: applying it is left to PC Setup.
 fn ensure_nvprofile(exe: &Path, root: &Path, output: &mut Output) {
     let is_nvidia = crate::hardware::detect()
@@ -425,7 +425,7 @@ fn prepare_command_for_adapter(
     let shader_replace = if !paths.shader_replace.as_os_str().is_empty() {
         if !paths.shader_replace.is_dir() {
             anyhow::bail!(
-                "The configured shader-replace folder does not exist: {}. Extract the full vodka-win64.zip archive or fix Shader Replacements in Settings -> Advanced.",
+                "The configured shader-replace folder does not exist: {}. Extract the full VI-Launcher-win64.zip archive or fix Shader Replacements in Settings -> Advanced.",
                 paths.shader_replace.display()
             );
         }
@@ -437,7 +437,7 @@ fn prepare_command_for_adapter(
     };
     let Some(dir) = shader_replace else {
         anyhow::bail!(
-            "Missing 'shader-replace' folder next to vodka.exe ({}). Extract the full vodka-win64.zip archive (including the shader-replace folder) into one folder, not just the .exe files.",
+            "Missing 'shader-replace' folder next to VI.exe ({}). Extract the full VI-Launcher-win64.zip archive (including the shader-replace folder) into one folder, not just the .exe files.",
             root.join("shader-replace").display()
         );
     };
@@ -1186,7 +1186,7 @@ impl Runner {
             if let Some(child) = active.child.as_mut()
                 && child.try_wait()?.is_none()
             {
-                child.kill().context("Stopping vodka.exe")?;
+                child.kill().context("Stopping VI.exe")?;
             }
         }
         Ok(())
@@ -1388,7 +1388,7 @@ impl Runner {
         {
             ensure!(
                 config.launch.prepare_mode != "balanced",
-                "Balanced requires a newer vodka.exe. Update or choose Fast or Full."
+                "Balanced requires a newer VI.exe. Update or choose Fast or Full."
             );
             output.status.done = None;
             output.status.total = None;
@@ -1418,7 +1418,7 @@ impl Runner {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
-        let mut child = command.spawn().context("Starting vodka.exe")?;
+        let mut child = command.spawn().context("Starting VI.exe")?;
         let pid = child.id();
         let stdout = child.stdout.take().unwrap();
         let stderr = child.stderr.take().unwrap();
@@ -1580,7 +1580,7 @@ fn diagnose_panic(kind: Kind, code: Option<i32>, panic: &str) -> String {
         at.push('…');
     }
     format!(
-        "{} stopped on an internal VODKA error{code}: {at}. Update VODKA to the latest version; if it still happens, report it on GitHub with your logs (Console → Open Logs Folder).",
+        "{} stopped on an internal VI error{code}: {at}. Rebuild VI Launcher from the latest source; if it still happens, report it with your logs (Console → Open Logs Folder).",
         kind.label()
     )
 }
@@ -1655,7 +1655,7 @@ fn diagnose_run(kind: Kind, code: Option<i32>, panic: Option<&str>, crash_tail: 
         && let Some(import) = loader_failure_header(crash_tail).and_then(trapped_import)
     {
         return format!(
-            "VODKA could not resolve the import {import} (0xC0000409). See launcher.log for details."
+            "VI could not resolve the import {import} (0xC0000409). See launcher.log for details."
         );
     }
     // d3d12x::host_gpu_failed exits with DEVICE_REMOVED even when the
@@ -2508,7 +2508,7 @@ mod tests {
         let code = Some(0xC000_0409_u32 as i32);
         for exit in [code, Some(101)] {
             let text = diagnose_run(Kind::Play, exit, panic, "");
-            assert!(text.contains("internal VODKA error") && text.contains("mips.rs:42"));
+            assert!(text.contains("internal VI error") && text.contains("mips.rs:42"));
             let pagefile = diagnose_run(
                 Kind::Play,
                 exit,
@@ -2524,7 +2524,7 @@ mod tests {
                 panic,
                 "larp: host GPU failure: device removed",
             );
-            assert!(gpu.contains("GPU failure") && !gpu.contains("internal VODKA error"));
+            assert!(gpu.contains("GPU failure") && !gpu.contains("internal VI error"));
         }
         let fault = "unhandled exception 0xc0000409 at other.dll+0x1234";
         for text in [
@@ -2533,7 +2533,7 @@ mod tests {
             diagnose_run(Kind::Play, Some(0xC000_0005_u32 as i32), panic, ""),
         ] {
             assert!(
-                !text.contains("internal VODKA error") && !text.contains("VRAM"),
+                !text.contains("internal VI error") && !text.contains("VRAM"),
                 "{text}"
             );
         }
@@ -2680,7 +2680,7 @@ mod tests {
             Some(101),
             "panicked at crates\\larp-shader\\src\\emit\\bitcode\\opt.rs:4211:27:",
         );
-        assert!(text.contains("internal VODKA error (0x00000065)"));
+        assert!(text.contains("internal VI error (0x00000065)"));
         assert!(text.contains("opt.rs:4211"));
         assert!(!text.contains("VRAM"));
     }
@@ -2949,7 +2949,7 @@ mod tests {
         cfg.paths.larp_exe = title.clone();
         assert!(!config::migrate_core_exe(&mut cfg.paths, Some(&folder)));
         assert_eq!(cfg.paths.larp_exe, title);
-        let message = "Select the VODKA executable (vodka.exe)";
+        let message = "Select the VI executable (VI.exe)";
         assert_eq!(runtime_dir(&title).unwrap_err().to_string(), message);
         for kind in [Kind::Play, Kind::Shaders, Kind::Profile] {
             let err = prepare_command(&cfg, root, kind).unwrap_err();

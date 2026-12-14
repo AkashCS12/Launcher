@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
-Adds Windows Firewall rules that block vodka.exe and vodka-launcher.exe from the network.
+Adds Windows Firewall rules that block VI.exe and VI-Launcher.exe from the network.
 .DESCRIPTION
-Neither program needs the internet: the launcher has no network code and vodka.exe keeps the
+Neither program needs the internet: the launcher has no network code and VI.exe keeps the
 title on loopback. These rules are a second line of defence, for example against a runtime DLL
 you imported. Loopback traffic is not filtered by Windows Firewall, so local features keep working.
 The launcher's web view runs in msedgewebview2.exe, which these rules do not cover; its content
 policy already allows local pages only.
 .PARAMETER Destination
-Directory containing vodka.exe. Defaults to the parent of the scripts directory.
+Directory containing VI.exe. Defaults to the parent of the scripts directory.
 .PARAMETER Remove
 Removes the rules this script created.
 .EXAMPLE
@@ -39,7 +39,7 @@ if (-not $Destination) { $Destination = Join-Path $PSScriptRoot '..' }
 $Destination = (Resolve-Path -LiteralPath $Destination).Path
 
 $added = 0
-foreach ($name in 'vodka.exe', 'vodka-launcher.exe') {
+foreach ($name in 'VI.exe', 'VI-Launcher.exe') {
     $program = Join-Path $Destination $name
     if (-not (Test-Path -LiteralPath $program -PathType Leaf)) {
         Write-Warning "$program not found; skipped."

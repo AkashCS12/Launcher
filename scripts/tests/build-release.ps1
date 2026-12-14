@@ -168,7 +168,7 @@ try {
     if (Compare-Object @('vodka-win64.zip', $linuxName, 'SHA256SUMS.txt') $assets) { throw "Unexpected combined assets: $assets" }
     $entries = @(python -B -c "import sys, tarfile; print(*tarfile.open(sys.argv[1]).getnames(), sep='\n')" $linuxArchive)
     if ($LASTEXITCODE -or 'vodka/vodka-launcher' -notin $entries -or "vodka/$odName" -notin $entries -or
-        'vodka/linux/launcher.py' -notin $entries -or 'vodka/vodka-launcher.exe' -in $entries) {
+        'vodka/linux/launcher.py' -notin $entries -or 'vodka/VI-Launcher.exe' -in $entries) {
         throw "Incorrect Linux archive: $entries"
     }
     [IO.File]::Delete($linuxArchive)

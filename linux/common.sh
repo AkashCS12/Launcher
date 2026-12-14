@@ -32,7 +32,7 @@ state_path() {
 layout() {
     local target candidate
     root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-    if [[ -f $root/vodka.exe ]]; then
+    if [[ -f $root/VI.exe || -f $root/vodka.exe ]]; then
         bin=$root
         shaders=$root/shader-replace
     else
@@ -43,8 +43,10 @@ layout() {
     fi
     bin=$(linux_path "$bin")
     shaders=$(linux_path "$shaders")
-    [[ -f $bin/vodka.exe && -r $bin/vodka.exe ]] ||
-        die "Missing $bin/vodka.exe. Extract the complete portable ZIP or build with bash linux/build.sh."
+    runtime_exe=VI.exe
+    [[ -f $bin/$runtime_exe ]] || runtime_exe=vodka.exe
+    [[ -f $bin/$runtime_exe && -r $bin/$runtime_exe ]] ||
+        die "Missing $bin/VI.exe. Extract the complete portable ZIP or build with bash linux/build.sh."
     compiler=$bin/d3dcompiler_47.dll
     for candidate in "$bin"/[dD]3[dD][cC][oO][mM][pP][iI][lL][eE][rR]_47.[dD][lL][lL]; do
         [[ -e $candidate || -L $candidate ]] || continue
@@ -126,7 +128,7 @@ check_wine_dll() {
     [[ -f $dll ]] || dll=$WINEPREFIX/drive_c/windows/system32/$1.dll
     if [[ ! -f $dll || ! -s $dll || ! -r $dll ]] || ! is_x64_pe "$dll" 2>/dev/null ||
         dd if="$dll" bs=16 skip=4 count=1 status=none | LC_ALL=C grep -aqFx 'Wine builtin DLL'; then
-        die "Missing native $1.dll. Configure x64 vkd3d-proton (D3D12) and DXVK (DXGI) in $WINEPREFIX or beside vodka.exe."
+        die "Missing native $1.dll. Configure x64 vkd3d-proton (D3D12) and DXVK (DXGI) in $WINEPREFIX or beside VI.exe."
     fi
 }
 

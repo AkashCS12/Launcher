@@ -353,7 +353,7 @@ class Launcher:
             return
         if action == "compiler" and not messagebox.askokcancel(
                 "Microsoft shader compiler", "Review the Microsoft Windows SDK license before continuing.\n\n"
-                "Download the compiler from Microsoft, verify both checksums and install it beside vodka.exe?"):
+                "Download the compiler from Microsoft, verify both checksums and install it beside VI.exe?"):
             return
         try:
             values = self.persist()

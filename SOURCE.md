@@ -19,6 +19,10 @@ Launcher (`launcher/`):
 - While playing, the launcher hides in the system tray (new `src-tauri/src/tray.rs`, Tauri `tray-icon` feature) and closing the window during play hides it instead of stopping the game.
 - Added the Vice Sunset, Ocean Drive, Neon Nights and Leonida Day themes, plus Smart, which follows the Windows light or dark mode.
 - Fixed the XeSS and DLSS runtime buttons, which pointed at the removed downloader, so they open the Runtimes page.
+- Original VI Launcher logo and app icon (`branding/vi-launcher-icon.svg`, `launcher/src-tauri/icons/icon.ico`).
+- Launcher text says VI instead of VODKA. Messages that match the runtime's own output keep its wording.
+- The packaged executables are `VI.exe` (the runtime, unchanged code) and `VI-Launcher.exe`. The launcher still finds and migrates a `vodka.exe` beside it. The Linux scripts accept either name.
+- New README for VI Launcher. The upstream README is kept as `docs/UPSTREAM-README.md`.
 - Added translations for new strings in all supported languages.
 
 Scripts and CI:
@@ -27,7 +31,7 @@ Scripts and CI:
 - Added `scripts/block-network.ps1` (optional Windows Firewall rules) and packaged it.
 - Upstream GitHub workflows replaced with `build-from-source.yml` (packaging tests, launcher tests, build) and `publish-build.yml`.
 
-Runtime (`vodka.exe`, `crates/`, `apps/`, `shaders/`): unchanged.
+Runtime (`crates/`, `apps/`, `shaders/`): unchanged. Its build output is renamed `VI.exe` when packaged.
 
 To compare with upstream:
 
