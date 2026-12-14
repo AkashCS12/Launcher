@@ -83,6 +83,7 @@ fn inspect_file(file: &File, exe: &Path) -> Result<Option<Entry>> {
             link.GetArguments(&mut args)?;
             link.GetDescription(&mut description)?;
         }
+        eprintln!("DIAG target={:?} exe={:?} args={:?} desc={:?}", string(&target), exe, string(&args), string(&description));
         if Path::new(&string(&target)) != exe {
             return Ok(None);
         }
@@ -102,6 +103,7 @@ fn inspect_file(file: &File, exe: &Path) -> Result<Option<Entry>> {
             link.GetWorkingDirectory(&mut folder)?;
             link.GetIconLocation(&mut icon, &mut index)?;
             let flags = link.cast::<IShellLinkDataList>()?.GetFlags()?;
+            eprintln!("DIAG icon={:?} index={} folder={:?} hotkey={} show={:?} flags={:#x}", string(&icon), index, string(&folder), link.GetHotkey()?, link.GetShowCmd()?, flags);
             Ok((Path::new(&string(&icon)) == exe
                 && index == 0
                 && Some(Path::new(&string(&folder))) == exe.parent()

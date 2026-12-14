@@ -1,0 +1,38 @@
+name: Diag shortcut
+on:
+  push:
+    branches: [diag-shortcut]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        names: [vi, upstream]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@11.21.0
+      - name: Use upstream names
+        if: matrix.names == 'upstream'
+        run: |
+          (Get-Content launcher\src-tauri\src\shortcut.rs -Raw).Replace('Portable VI', 'Portable VODKA').Replace('"VI-Launcher.exe"', '"vodka-launcher.exe"') | Set-Content launcher\src-tauri\src\shortcut.rs -NoNewline
+          (Get-Content launcher\src-tauri\src\platform\windows\shortcut.rs -Raw).Replace('"VI Launcher.lnk"', '"VODKA.lnk"').Replace('"VI Launcher (quick play).lnk"', '"VODKA (quick play).lnk"').Replace('"Play VI Launcher"', '"Play VODKA"') | Set-Content launcher\src-tauri\src\platform\windows\shortcut.rs -NoNewline
+      - name: Build UI
+        working-directory: launcher
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Shortcut tests
+        working-directory: launcher/src-tauri
+        run: |
+          cargo test --locked shortcut -- --nocapture --test-threads=1 2>&1 | Select-String -Pattern 'DIAG|test |panicked|result' | Select-Object -First 60

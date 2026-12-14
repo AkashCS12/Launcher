@@ -179,7 +179,8 @@ fn missing_takes_precedence_over_mismatched_and_only_matching_content_is_verifie
         read(),
         json!({
             "id": "test", "title": "Fixture", "detail": "Test files", "folder": "runtime",
-            "status": "Missing", "missing": ["b.dll"], "mismatched": ["a.dll"]
+            "status": "Missing", "missing": ["b.dll"], "mismatched": ["a.dll"],
+            "trusted": false, "links": ["/a.dll", "/b.dll"]
         })
     );
     fs::write(dir.join("b.dll"), "abc").unwrap();
