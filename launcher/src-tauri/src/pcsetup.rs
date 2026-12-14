@@ -386,7 +386,6 @@ fn check_driver(facts: &Facts) -> Option<Check> {
             Status::Warn,
             format!("{detail} Older than {}.{:02}: update for DLSS 4 / Frame Generation and fewer driver resets.", MIN_NVIDIA_DRIVER.0, MIN_NVIDIA_DRIVER.1),
         )
-        .fix("Get the latest driver", false, false)
     })
 }
 

@@ -84,8 +84,6 @@ import type {
   SprintMode,
   StoredLogLine,
   Tab,
-  UpdateInfo,
-  UpdateProgress,
   Values,
 } from './types'
 import { backendText } from './backend-text'
@@ -149,12 +147,9 @@ let stopping = false
 let runtimeBusy = false
 let runtimeLoading = false
 let runtimeProgress: RuntimeProgress | undefined
-let updateInfo: UpdateInfo | undefined
-let updateChecking = false
+// This build has no updater. These stay false/0 so the edit guards below keep their shape.
 let updateInstalling = false
 let updateRevision = 0
-let updateProgress: UpdateProgress | undefined
-let updateDismissed = false
 let packages: Package[] = []
 let runtimesChecked = false
 let runtimeRequest = 0
@@ -1288,7 +1283,7 @@ function renderMfgBannerOnPlay(): string {
       </div>
       <div class="mfg-inline-actions">
         <button type="button" class="btn sm primary" data-action="install-dlss-fg">
-          ${icons.download}<span>${tx('Install & Unlock')}</span>
+          ${icons.download}<span>${tx('Open Runtimes')}</span>
         </button>
       </div>
     </div>`
@@ -1756,7 +1751,7 @@ function renderUpscalingCallout(): string {
       <div class="callout-actions">
         ${
           needsInstall
-            ? `<button type="button" class="btn sm primary" data-action="install-dlss-fg">${icons.download}<span>${tx('Install DLSS FG + MFG')}</span></button>`
+            ? `<button type="button" class="btn sm primary" data-action="install-dlss-fg">${icons.download}<span>${tx('Open Runtimes')}</span></button>`
             : ''
         }
         <button type="button" class="btn sm ${needsInstall ? '' : 'primary'}" data-action="apply-best-preset">${tx('Apply RTX preset')}</button>
@@ -2419,13 +2414,11 @@ function drawSettingsTabContent(): void {
       <div class="flat-rows">
         <div class="setting-row">
           <div class="setting-info">
-            <span class="setting-label">${tx('VODKA version')}</span>
-            <p class="setting-desc"><bdi dir="ltr">v${esc(boot.appVersion)}</bdi></p>
+            <span class="setting-label">VI Launcher</span>
+            <p class="setting-desc"><bdi dir="ltr">v${esc(boot.appVersion)} · Akash Gupta · Based on VODKA by skuza (GPL-3.0)</bdi></p>
           </div>
           <div class="setting-control-cell">
-            <button type="button" class="btn sm" data-action="previous-versions">
-              ${icons.revert}<span>${tx('Previous versions')}</span>
-            </button>
+            <span class="runtime-tag" title="${tx('This launcher never connects to the internet.')}">${tx('Offline build')}</span>
           </div>
         </div>
         ${gameTabLaunchFields.map(renderFieldByKey).join('')}
@@ -2620,9 +2613,11 @@ function runtimeFolderFor(pkg: Package): string {
   return pkg.folder ? `${root}\\${pkg.folder}` : root
 }
 
+const THIRD_PARTY_RUNTIMES = new Set(['mfg', 'dlss-int8'])
+
 function renderRuntimeBadgeHtml(status: string): string {
   if (status === 'Verified') return `${icons.shieldCheck}<span>${tx('SHA-256 Verified')}</span>`
-  if (status === 'Downloading') return `<span class="dot live"></span><span>${tx('Downloading')}</span>`
+  if (status === 'Importing') return `<span class="dot live"></span><span>${tx('Verifying archive files')}</span>`
   if (status === 'Installed') return `<span class="dot warn"></span><span>${tx('Hash Mismatch')}</span>`
   return `<span class="dot hollow"></span><span>${tx('Missing')}</span>`
 }
@@ -2630,20 +2625,19 @@ function renderRuntimeBadgeHtml(status: string): string {
 function renderRuntimes(): string {
   const root = larpRootDir()
   const { recommended, optional, pending, verified: verifiedCount } = selectedRuntimes()
-  const canInstallAll = pending.length > 0 && !!root && runtimesChecked && !runtimeLoading
 
   const listHtml = packages.length
     ? [...recommended, ...optional]
         .map((pkg, index) => {
-          const isDownloading = runtimeBusy && runtimeProgress?.id === pkg.id
-          const status = isDownloading ? 'Downloading' : pkg.status
-          const installLabel = pkg.status === 'Installed' ? t('Repair') : t('Install')
+          const isImporting = runtimeBusy && runtimeProgress?.id === pkg.id
+          const status = isImporting ? 'Importing' : pkg.status
+          const thirdParty = THIRD_PARTY_RUNTIMES.has(pkg.id)
           const highlight = runtimeHighlights[pkg.id]
           const folderDisp = pkg.folder ? `${pkg.folder}\\` : '.\\'
           const dotCls =
             status === 'Verified'
               ? 'ok'
-              : status === 'Downloading'
+              : status === 'Importing'
                 ? 'live'
                 : status === 'Installed'
                   ? 'warn'
@@ -2662,17 +2656,18 @@ function renderRuntimes(): string {
                   <span class="runtime-folder-tag">${esc(folderDisp)}</span>
                 </div>
                 <p class="runtime-detail">${tx(pkg.detail)}</p>
+                ${thirdParty ? `<p class="runtime-files-note">${tx('Third-party and unsigned: import only if you trust it.')}</p>` : ''}
                 ${missingNote ? `<p class="runtime-files-note">${esc(missingNote)}</p>` : ''}
                 ${mismatchNote ? `<p class="runtime-files-note">${esc(mismatchNote)}</p>` : ''}
               </div>
               <div class="runtime-actions" role="group" aria-labelledby="package-${esc(pkg.id)}">
                 <span class="verify-badge" id="badge-${esc(pkg.id)}" data-status="${esc(status)}">${renderRuntimeBadgeHtml(status)}</span>
                 ${
-                  pkg.status !== 'Verified'
-                    ? `<button type="button" class="btn sm primary" data-runtime="${esc(pkg.id)}" data-unavailable="${!config.paths.larpExe}">${icons.download}<span>${installLabel}</span></button>`
+                  pkg.status !== 'Verified' && pkg.links.length
+                    ? `<button type="button" class="btn sm ghost" data-action="copy-runtime-link" data-package="${esc(pkg.id)}" title="${tx('Copy download link')}" aria-label="${tx('Copy download link')}">${icons.copy}<span>${tx('Copy')}</span></button>`
                     : ''
                 }
-                <button type="button" class="btn sm" data-runtime="import" data-package="${esc(pkg.id)}" data-unavailable="${!config.paths.larpExe}" title="${tx('Import local verified files')}">
+                <button type="button" class="btn sm${pkg.status !== 'Verified' ? ' primary' : ''}" data-runtime="import" data-package="${esc(pkg.id)}" data-unavailable="${!config.paths.larpExe}" title="${tx('Import local verified files')}">
                   ${icons.upload}<span>${tx('Import')}</span>
                 </button>
                 <button type="button" class="btn sm ghost" id="folder-${esc(pkg.id)}" data-open-runtime-folder="${esc(pkg.id)}" ${!root ? 'disabled' : ''} title="${tx('Open {0}', runtimeFolderFor(pkg) || t('runtime folder'))}">
@@ -2716,11 +2711,9 @@ function renderRuntimes(): string {
           <button type="button" class="btn sm" data-open-runtime-folder="" ${!root ? 'disabled' : ''}>
             ${icons.folder}<span>${tx('Open Folder')}</span>
           </button>
-          <button type="button" class="btn primary" data-runtime="all" data-unavailable="${!canInstallAll}">
-            ${icons.download}<span>${pending.length ? tx('Install recommended') : recommended.length && runtimesChecked ? tx('All recommended runtimes are verified.') : tx('Checking runtimes…')}</span>
-          </button>
         </div>
       </section>
+      ${pending.length ? `<p class="runtime-files-note">${tx('Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.')}</p>` : ''}
 
       <section class="card" id="runtime-list" aria-label="${tx('Runtime packages')}">
         ${listHtml}
@@ -2738,8 +2731,8 @@ function drawRuntimeProgress(): void {
     const update = runtimeProgress
     if (runtimeBusy && update?.id === pkg.id) {
       slot.hidden = false
-      badge.dataset.status = 'Downloading'
-      badge.innerHTML = renderRuntimeBadgeHtml('Downloading')
+      badge.dataset.status = 'Importing'
+      badge.innerHTML = renderRuntimeBadgeHtml('Importing')
       if (dot) dot.className = 'dot live'
 
       const labelEl = el('progress-label-' + pkg.id)
@@ -3395,65 +3388,21 @@ async function refreshRuntimes(rerender = true): Promise<void> {
   }
 }
 
-async function installRuntimeIds(ids: string[]): Promise<void> {
-  if (runtimeBusy || isBusyProcess() || !config.paths.larpExe || !ids.length) return
-  runtimeBusy = true
-  runtimeRequest++
-  runtimeLoading = false
-  setNotice()
-  updateChrome()
-
-  try {
-    const larpExe = config.paths.larpExe
-    for (const id of ids) {
-      runtimeProgress = { id, message: t('Installing {0}…', id), bytes: 0, total: null }
-      updateChrome()
-      drawRuntimeProgress()
-      packages = await invoke<Package[]>('install_runtimes', { larpExe, id })
-    }
-    runtimesChecked = true
-    setNotice(t('Runtime installation complete.'))
-  } catch (error) {
-    setNotice(error, true)
-    await refreshRuntimes(false)
-  } finally {
-    runtimeBusy = false
-    runtimeProgress = undefined
-    if (tab === 'Runtimes') renderPane()
-    else if (tab === 'Play') {
-      updateQuickGraphics()
-      updateFactsBar()
-    } else if (tab === 'Settings') {
-      drawSettingsTabContent()
-      updateChrome()
-    } else {
-      updateChrome()
-    }
-  }
-}
-
 async function runRuntimeAction(act: string, id?: string): Promise<void> {
-  if (runtimeBusy || isBusyProcess() || !config.paths.larpExe) return
-  if (act === 'all') {
-    await installRuntimeIds(selectedRuntimes().pending.map(pkg => pkg.id))
-    return
-  }
-  let files: string[] = []
-  if (act === 'import') {
-    const selection = await open({
-      title: t('Import runtime files'),
-      multiple: true,
-      filters: [{ name: t('Runtime files'), extensions: ['dll', 'zip', 'nupkg', 'txt'] }],
-    })
-    files = Array.isArray(selection) ? selection : selection ? [selection] : []
-    if (!files.length || runtimeBusy || isBusyProcess()) return
-  }
+  if (runtimeBusy || isBusyProcess() || !config.paths.larpExe || act !== 'import' || !id) return
+  const selection = await open({
+    title: t('Import runtime files'),
+    multiple: true,
+    filters: [{ name: t('Runtime files'), extensions: ['dll', 'zip', 'nupkg', 'txt'] }],
+  })
+  const files = Array.isArray(selection) ? selection : selection ? [selection] : []
+  if (!files.length || runtimeBusy || isBusyProcess()) return
 
   runtimeBusy = true
   runtimeRequest++
   runtimeLoading = false
   runtimeProgress = {
-    id: id ?? act,
+    id,
     message: 'Preparing…',
     bytes: 0,
     total: null,
@@ -3464,12 +3413,9 @@ async function runRuntimeAction(act: string, id?: string): Promise<void> {
 
   try {
     const larpExe = config.paths.larpExe
-    packages =
-      act === 'import'
-        ? await invoke<Package[]>('import_runtime', { larpExe, id, files })
-        : await invoke<Package[]>('install_runtimes', { larpExe, id: act })
+    packages = await invoke<Package[]>('import_runtime', { larpExe, id, files })
     runtimesChecked = true
-    setNotice(act === 'import' ? t('Verified and imported runtime files.') : t('Runtime installation complete.'))
+    setNotice(t('Verified and imported runtime files.'))
   } catch (error) {
     setNotice(error, true)
     await refreshRuntimes(false)
@@ -3722,10 +3668,6 @@ async function applySetupFix(id: string): Promise<boolean> {
         }
       }
       setupResults[id] = t('Recommended settings applied.')
-    } else if (id === 'gpu') {
-      await invoke<void>('open_link', { name: 'larpcity-releases' })
-    } else if (id === 'driver') {
-      await invoke<void>('open_link', { name: 'nvidia-driver' })
     } else {
       setupResults[id] = await invoke<string>('pc_fix', { config, id })
     }
@@ -4003,13 +3945,14 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'apply-best-preset':
       applyBestPreset()
       break
-    case 'install-dlss-fg': {
-      const stack = dlssFgStackState()
-      const toInstall = stack.missingIds.length ? stack.missingIds : ['streamline', 'mfg']
-      await installRuntimeIds(toInstall)
-      if (isNvidiaGpu()) {
-        applyBestPreset()
-      }
+    case 'install-dlss-fg':
+      selectTab('Runtimes', true)
+      break
+    case 'copy-runtime-link': {
+      const pkg = packages.find(p => p.id === triggerBtn?.dataset.package)
+      if (!pkg?.links.length) break
+      await navigator.clipboard.writeText(pkg.links.join('\n'))
+      setNotice(t('Copied download link.'))
       break
     }
     case 'reload-settings':
@@ -4073,9 +4016,6 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'open-logs':
       await invoke<void>('open_logs')
       break
-    case 'open-link':
-      await invoke<void>('open_link', { name: triggerBtn?.dataset.link ?? '' })
-      break
     case 'setup-recheck':
       setupResults = {}
       await refreshSetup()
@@ -4134,232 +4074,22 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       }
       break
     }
-    case 'previous-versions':
-      await showPreviousVersions()
-      break
-    case 'check-update':
-      await checkForUpdates(true)
-      break
-    case 'install-update':
-      await installUpdate()
-      break
-    case 'dismiss-update':
-      updateDismissed = true
-      drawUpdateUi()
-      break
   }
 }
 
 /* ============================================================================
- * Auto-Updater (GitHub Releases, git.gtahub.st mirror)
+ * Version badge (offline build: no update checks)
  * ============================================================================ */
 
-// Lock the editable regions, keeping the progress banner and window buttons
-// available. A picker opened before the lock may return even after a failed
-// update. Its result belongs to the previous revision and must be discarded.
-function setUpdateEditingLocked(locked: boolean): void {
-  updateInstalling = locked
-  if (locked) {
-    updateRevision++
-    cacheEdit = undefined
-    const cache = el<HTMLInputElement>('path-cacheDir')
-    if (cache) cache.value = cache.title = config.paths.cacheDir
-    capturingBind = null
-  }
-  for (const region of document.querySelectorAll<HTMLElement>('.rail, .page-head, #pane, .actionbar, #palette-drawer')) {
-    region.inert = locked
-  }
-}
-
 function updateLocksClose(): boolean {
-  return updateInstalling && (updateProgress?.stage === 'installing' || updateProgress?.stage === 'restarting')
+  return false
 }
 
 function drawUpdateUi(): void {
-  const close = document.querySelector<HTMLButtonElement>('[data-action="win-close"]')
-  if (close) close.disabled = updateLocksClose()
-  const version = boot?.appVersion || '0.2.0'
-  const railBtn = el<HTMLButtonElement>('rail-update-btn')
-  if (railBtn) {
-    railBtn.disabled = updateChecking || updateInstalling
-    railBtn.classList.toggle('has-update', Boolean(updateInfo?.updateAvailable))
-    if (updateInstalling) {
-      railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Updating…')}</span>`
-    } else if (updateChecking) {
-      railBtn.innerHTML = `<span class="rail-update-ver">v${esc(version)}</span><span class="rail-update-label">${tx('Checking…')}</span>`
-    } else if (updateInfo?.updateAvailable) {
-      railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Update v{0}', updateInfo.latestVersion)}</span>`
-      railBtn.title = t('VODKA v{0} is available — click to install', updateInfo.latestVersion)
-    } else {
-      railBtn.innerHTML = `<span class="rail-update-ver">v${esc(version)}</span><span class="rail-update-label">${tx('Check updates')}</span>`
-      railBtn.title = t('VODKA v{0} — check for updates (GitHub, mirror git.gtahub.st)', version)
-    }
-  }
-
-  const banner = el('update-banner')
-  if (!banner) return
-  const show = updateInstalling || (Boolean(updateInfo?.updateAvailable) && !updateDismissed)
-  banner.hidden = !show
-  if (!show) return
-
-  if (updateInstalling) {
-    const p = updateProgress
-    const msg = p?.message ? backendText(p.message) : t('Preparing update…')
-    const hasTotal = p?.total != null && p.total > 0
-    const pct = hasTotal ? Math.min(100, Math.round((p!.bytes / p!.total!) * 100)) : null
-    const detail =
-      p?.stage === 'downloading' && hasTotal
-        ? `${formatBytes(p.bytes)} / ${formatBytes(p.total!)} (${pct}%)`
-        : p?.stage === 'downloading' && p.bytes > 0
-          ? formatBytes(p.bytes)
-          : ''
-    banner.innerHTML = `
-      <div class="update-banner-head">
-        <div class="update-banner-copy">
-          <strong>${esc(msg)}</strong>
-          ${detail ? `<small>${esc(detail)}</small>` : ''}
-        </div>
-      </div>
-      <div class="update-banner-track${pct == null ? ' indeterminate' : ''}">
-        <div class="update-banner-fill" style="width:${pct ?? 35}%"></div>
-      </div>`
-    return
-  }
-
-  if (updateInfo?.updateAvailable) {
-    const sizeText = updateInfo.assetSize ? ` · ${formatBytes(updateInfo.assetSize)}` : ''
-    const busy = isBusyProcess() || runtimeBusy || modsBusy || !!setupBusy
-    banner.innerHTML = `
-      <div class="update-banner-head">
-        <div class="update-banner-copy">
-          <strong>${tx('VODKA v{0} is available', updateInfo.latestVersion)}</strong>
-          <small>${tx('Installed v{0}{1} · Verified with SHA-256 from {2}', updateInfo.currentVersion, sizeText, updateInfo.source ?? 'GitHub')}</small>
-        </div>
-        <div class="update-banner-actions">
-          <button type="button" class="btn sm ghost" data-action="dismiss-update">${tx('Later')}</button>
-          <button type="button" class="btn sm primary" data-action="install-update"${busy ? ' disabled' : ''}>
-            <span>${tx('Update & Restart')}</span>
-          </button>
-        </div>
-      </div>`
-  }
-}
-
-async function checkForUpdates(manual: boolean): Promise<void> {
-  if (updateChecking || updateInstalling) return
-  if (manual && updateInfo?.updateAvailable && updateDismissed) {
-    updateDismissed = false
-    drawUpdateUi()
-    return
-  }
-  updateChecking = true
-  drawUpdateUi()
-  try {
-    const info = await invoke<UpdateInfo>('check_update')
-    updateInfo = info
-    if (info.updateAvailable) {
-      updateDismissed = false
-    } else if (manual) {
-      setNotice(t('VODKA v{0} is up to date.', info.currentVersion))
-    }
-  } catch (error) {
-    if (manual) setNotice(error, true)
-  } finally {
-    updateChecking = false
-    drawUpdateUi()
-  }
-}
-
-// Fetch only on request. Keep the selected tag local to this dialog, separate
-// from the latest-version banner and any in-flight startup update check.
-async function showPreviousVersions(): Promise<void> {
-  if (updateInstalling || modsBusy || setupBusy || document.querySelector('dialog.version-picker')) return
-  const dialog = document.createElement('dialog')
-  dialog.className = 'version-picker'
-  dialog.setAttribute('aria-labelledby', 'version-title')
-  dialog.innerHTML = `
-    <h2 id="version-title">${tx('Previous versions')}</h2>
-    <p role="status">${tx('Loading versions…')}</p>
-    <div class="select-wrap" hidden>
-      <select class="select-native" aria-label="${tx('Choose a version')}"></select>
-      <span class="select-chevron">${icons.chevron}</span>
-    </div>
-    <div class="version-actions">
-      <button class="btn" type="button" autofocus>${tx('Cancel')}</button>
-      <button class="btn primary" type="button" hidden disabled>${tx('Roll back')}</button>
-    </div>`
-  const title = dialog.querySelector('h2')!
-  const status = dialog.querySelector('p')!
-  const picker = dialog.querySelector('select')!
-  const [cancel, next] = dialog.querySelectorAll('button')
-  dialog.onkeydown = event => {
-    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault()
-  }
-  cancel.onclick = () => dialog.close()
-  dialog.onclose = () => dialog.remove()
-  app.append(dialog)
-  dialog.showModal()
-  try {
-    const versions = await invoke<UpdateInfo[]>('previous_releases')
-    if (!dialog.open) return
-    if (!versions.length) {
-      status.textContent = t('No older versions available.')
-      return
-    }
-    status.textContent = t('Choose a version')
-    picker.add(new Option(t('Choose a version'), '', true, true))
-    for (const { latestVersion, assetSize } of versions) {
-      const size = assetSize ? ' · ' + formatBytes(assetSize) : ''
-      const option = new Option('v' + latestVersion + size, latestVersion)
-      option.dir = 'ltr'
-      picker.add(option)
-    }
-    picker.parentElement!.hidden = next.hidden = false
-    picker.onchange = () => { next.disabled = !picker.value }
-    picker.focus()
-    next.onclick = () => {
-      const version = picker.value
-      if (!versions.some(v => v.latestVersion === version)) return
-      title.textContent = t('Install VODKA v{0}?', version)
-      status.textContent = t('This replaces VODKA and its launcher. Your game and saves stay in place. Older versions may ignore newer settings.')
-      picker.parentElement!.hidden = true
-      next.textContent = t('Install and restart')
-      cancel.focus()
-      next.onclick = event => {
-        // A double-click on Roll back must not approve the replacement.
-        if (!dialog.open || event.detail > 1) return
-        dialog.close()
-        void installUpdate('v' + version)
-      }
-    }
-  } catch {
-    status.textContent = t('Could not load previous versions. Check your connection and try again.')
-  }
-}
-
-async function installUpdate(version?: string): Promise<void> {
-  if (updateInstalling || modsBusy || setupBusy) return
-  if (isBusyProcess()) {
-    setNotice(t('Stop VODKA before installing an update.'), true)
-    return
-  }
-  if (runtimeBusy) {
-    setNotice(t('Wait for runtime installation to finish before updating.'), true)
-    return
-  }
-  setUpdateEditingLocked(true)
-  updateDismissed = false
-  updateProgress = { stage: 'checking', message: 'Starting update…', bytes: 0, total: null }
-  updateChrome()
-  try {
-    await flushPendingWrites()
-    await invoke<UpdateInfo>('install_update', { larpExe: config.paths.larpExe, version: version ?? null })
-  } catch (error) {
-    setUpdateEditingLocked(false)
-    updateProgress = undefined
-    setNotice(error, true)
-    updateChrome()
-  }
+  const badge = el('rail-update-btn')
+  if (!badge) return
+  badge.innerHTML = `<span class="dot ok"></span><span class="rail-update-label">${tx('Offline build')}</span><span class="rail-update-ver">v${esc(boot?.appVersion ?? '')}</span>`
+  badge.title = t('This launcher never connects to the internet.')
 }
 
 /* ============================================================================
@@ -4847,9 +4577,9 @@ function mountShell(): void {
 
       <div class="shell">
         <aside class="rail" aria-label="${tx('Launcher navigation')}">
-          <div class="wordmark" data-tauri-drag-region aria-label="VODKA ${tx('by skuza')}">
-            <span class="wordmark-name" data-tauri-drag-region>VODKA</span>
-            <span class="wordmark-by" data-tauri-drag-region>${tx('by skuza')}</span>
+          <div class="wordmark" data-tauri-drag-region aria-label="VI Launcher, Akash Gupta">
+            <span class="wordmark-name" data-tauri-drag-region>VI<span class="wordmark-sub">Launcher</span></span>
+            <span class="wordmark-by" data-tauri-drag-region>Akash Gupta</span>
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
             ${TABS.map(
@@ -4867,20 +4597,10 @@ function mountShell(): void {
             ).join('')}
           </nav>
           <div class="rail-footer">
-            <div class="rail-links">
-              <button type="button" class="rail-link fluxer" data-action="open-link" data-link="fluxer" title="${tx('Join the VODKA server on Fluxer')}">
-                <span class="rail-link-icon">${icons.chat}</span>
-                <span class="rail-link-text"><strong>${tx('Join Fluxer')}</strong><small>${tx('VODKA community')}</small></span>
-              </button>
-              <button type="button" class="rail-link kofi" data-action="open-link" data-link="kofi" title="${tx('Support VODKA on Ko-fi')}">
-                <span class="rail-link-icon">${icons.kofi}</span>
-                <span class="rail-link-text"><strong>${tx('Support VODKA')}</strong><small>${tx('Buy me a Ko-fi')}</small></span>
-              </button>
+            <div class="rail-update-btn" id="rail-update-btn" title="${tx('This launcher never connects to the internet.')}">
+              <span class="rail-update-label">${tx('Offline build')}</span>
             </div>
-            <button type="button" class="rail-update-btn" id="rail-update-btn" data-action="check-update" title="${tx('Check for updates (GitHub, mirror git.gtahub.st)')}">
-              <span class="rail-update-ver">v0.2.0</span>
-              <span class="rail-update-label">${tx('Check updates')}</span>
-            </button>
+            <p class="rail-credit">Based on VODKA by skuza · GPL-3.0</p>
           </div>
         </aside>
 
@@ -4891,7 +4611,6 @@ function mountShell(): void {
                 <h1 class="page-title" id="topbar-title">${tx('Play')}</h1>
                 <p class="page-meta" id="topbar-meta"></p>
               </header>
-              <div class="update-banner" id="update-banner" role="region" aria-label="${tx('VODKA update')}" hidden></div>
               <div class="notice" id="notice" role="status" hidden></div>
               <div id="pane" role="tabpanel"></div>
             </div>
@@ -5010,10 +4729,6 @@ async function main(): Promise<void> {
       updateTopbarLiveChip()
       if (tab === 'Runtimes') drawRuntimeProgress()
     }),
-    listen<UpdateProgress>('update-progress', ({ payload }) => {
-      updateProgress = payload
-      drawUpdateUi()
-    }),
   ])
 
   applyThemeToDocument(config.theme)
@@ -5037,9 +4752,6 @@ async function main(): Promise<void> {
     void refreshRuntimes(false)
   }
   drawUpdateUi()
-  window.setTimeout(() => {
-    void checkForUpdates(false)
-  }, 1200)
 
   // Keep the Play checklist visible while recommendations load in the background.
   void refreshSetup()

@@ -104,26 +104,6 @@ export interface Bootstrap {
   notice: string | null
 }
 
-export interface UpdateInfo {
-  currentVersion: string
-  latestVersion: string
-  updateAvailable: boolean
-  releaseName: string
-  releaseUrl: string
-  notes: string
-  assetUrl: string | null
-  assetSize: number | null
-  checksumsUrl: string | null
-  source?: string
-}
-
-export interface UpdateProgress {
-  stage: string
-  message: string
-  bytes: number
-  total: number | null
-}
-
 export interface Hardware {
   gpu: string | null
   vendorId: number | null
@@ -161,6 +141,7 @@ export interface Package {
   status: 'Verified' | 'Installed' | 'Missing'
   missing: string[]
   mismatched: string[]
+  links: string[]
 }
 
 export interface RuntimeProgress {

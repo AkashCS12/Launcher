@@ -1325,5 +1325,11 @@ export default {
   "{0}/{1} Verified": "Проверено {0}/{1}",
   "{0}/{1} runtimes verified": "Проверено компонентов: {0}/{1}",
   "−1 Level": "−1 уровень",
-  "−2 Levels": "−2 уровня"
+  "−2 Levels": "−2 уровня",
+  "Offline build": "Офлайн-сборка",
+  "This launcher never connects to the internet.": "Этот лаунчер никогда не подключается к интернету.",
+  "Copy download link": "Копировать ссылку для загрузки",
+  "Copied download link.": "Ссылка для загрузки скопирована.",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "Скачайте эти файлы в браузере, затем импортируйте их. Перед использованием каждый файл проверяется по SHA-256.",
+  "Third-party and unsigned: import only if you trust it.": "Сторонний и без подписи: импортируйте, только если доверяете ему."
 } satisfies Record<string, string>

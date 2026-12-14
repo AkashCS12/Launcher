@@ -35,17 +35,28 @@ jobs:
           node --version
           pnpm --version
 
+      - name: Packaging tests
+        run: .\scripts\tests\build-release.ps1
+
+      - name: Launcher tests
+        run: .\scripts\check.ps1 -Scope Launcher
+
       - name: Build portable release
         run: .\scripts\build-release.ps1 -SkipInstaller
 
-      - name: Hashes
+      - name: Name the package
         run: |
+          $version = (Get-Content launcher\package.json -Raw | ConvertFrom-Json).version
+          $name = "VI-Launcher-v$version-win64.zip"
+          Move-Item dist\vodka-win64.zip "dist\$name"
+          $hash = (Get-FileHash -Algorithm SHA256 "dist\$name").Hash.ToLowerInvariant()
+          Set-Content -Path dist\SHA256SUMS.txt -Value "$hash  $name" -Encoding ascii
           Get-Content dist\SHA256SUMS.txt
-          Get-ChildItem dist -Recurse -Include *.exe, *.zip | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize
+          Get-ChildItem dist\vodka-win64\*.exe | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: vodka-win64-source-build
+          name: vi-launcher-win64
           path: |
             dist/*.zip
             dist/SHA256SUMS.txt

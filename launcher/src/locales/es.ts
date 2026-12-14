@@ -1066,5 +1066,11 @@ export default {
   "{0}/{1} Verified": "{0}/{1} verificados",
   "{0}/{1} runtimes verified": "{0}/{1} componentes verificados",
   "−1 Level": "−1 nivel",
-  "−2 Levels": "−2 niveles"
+  "−2 Levels": "−2 niveles",
+  "Offline build": "Versión sin conexión",
+  "This launcher never connects to the internet.": "Este lanzador nunca se conecta a Internet.",
+  "Copy download link": "Copiar enlace de descarga",
+  "Copied download link.": "Enlace de descarga copiado.",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "Descarga estos archivos en tu navegador y luego impórtalos. Cada archivo se comprueba con su SHA-256 antes de usarse.",
+  "Third-party and unsigned: import only if you trust it.": "De terceros y sin firmar: impórtalo solo si confías en él."
 } satisfies Record<string, string>

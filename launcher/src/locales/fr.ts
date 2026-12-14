@@ -1313,5 +1313,11 @@ export default {
   "{0}/{1} runtimes verified": "{0}/{1} composants vérifiés",
   "{0}: {1} PC Setup {2} not applied yet ({3}). Apply them below and try again.": "{0} : {1} correctif(s) de Configuration PC {2} pas encore appliqué(s) ({3}). Appliquez-les ci-dessous puis réessayez.",
   "−1 Level": "−1 niveau",
-  "−2 Levels": "−2 niveaux"
+  "−2 Levels": "−2 niveaux",
+  "Offline build": "Version hors ligne",
+  "This launcher never connects to the internet.": "Ce lanceur ne se connecte jamais à Internet.",
+  "Copy download link": "Copier le lien de téléchargement",
+  "Copied download link.": "Lien de téléchargement copié.",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "Téléchargez ces fichiers dans votre navigateur, puis importez-les. Chaque fichier est vérifié par son SHA-256 avant utilisation.",
+  "Third-party and unsigned: import only if you trust it.": "Tiers et non signé : importez-le uniquement si vous lui faites confiance."
 } satisfies Record<string, string>

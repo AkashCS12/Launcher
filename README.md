@@ -1,3 +1,20 @@
+# VI Launcher
+
+**VI Launcher** is Akash Gupta's offline build of [VODKA](https://github.com/skuza-oss/vodka) v0.7.1 by skuza, built from source in [AkashCS12/Launcher](https://github.com/AkashCS12/Launcher). The game runtime (`vodka.exe`) is unchanged. The launcher has been modified to run fully offline:
+
+- **No updater.** There are no update checks, no "previous versions" rollback and no self-replacing downloads. Update by rebuilding from source.
+- **No downloads.** Runtimes (Direct3D 12 Agility SDK, DLSS, FSR, XeSS, SDL3 and others) are imported from files you download yourself. **Copy** on the Runtimes page gives you each official link, and every imported file must match its pinned SHA-256.
+- **No web links or HTTP client.** The community and driver links are gone, and the HTTP/TLS libraries are no longer compiled in. The web view is restricted to the launcher's own pages, with Chromium background networking turned off.
+- **No automatic admin prompts.** Play no longer asks for administrator rights to apply the NVIDIA shader profile. Apply it from **PC Setup** if you need it.
+- **Third-party DLLs are opt-in.** MFG-Unlocker and DLSS INT8 are marked as third-party and unsigned. `get-runtimes.ps1` no longer downloads MFG-Unlocker unless you name it.
+- **Optional firewall rules.** From an elevated PowerShell, `scripts\block-network.ps1` adds Windows Firewall rules that block `vodka.exe` and `vodka-launcher.exe`. Run it with `-Remove` to undo.
+
+`vodka.exe` already keeps the game offline: it only lets the title reach loopback (your own PC). See `SOURCE.md` in the repository for the exact list of changes.
+
+Licensed GPL-3.0-or-later, like the upstream project. Credit for VODKA and larp goes to their authors (below).
+
+---
+
 # VODKA
 
 **[💬 Join VODKA on Fluxer](https://fluxer.gg/KWtkSeP9)** · **[☕ Support on Ko-fi](https://ko-fi.com/skuza)**

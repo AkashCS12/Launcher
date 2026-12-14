@@ -1281,5 +1281,11 @@ export default {
   "{0}/{1} Verified": "{0}/{1} 검증됨",
   "{0}/{1} runtimes verified": "런타임 {0}/{1} 검증됨",
   "−1 Level": "−1단계",
-  "−2 Levels": "−2단계"
+  "−2 Levels": "−2단계",
+  "Offline build": "오프라인 빌드",
+  "This launcher never connects to the internet.": "이 런처는 인터넷에 연결하지 않습니다.",
+  "Copy download link": "다운로드 링크 복사",
+  "Copied download link.": "다운로드 링크를 복사했습니다.",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "브라우저에서 이 파일들을 다운로드한 뒤 가져오기를 사용하세요. 모든 파일은 사용 전에 SHA-256으로 확인됩니다.",
+  "Third-party and unsigned: import only if you trust it.": "서드파티이며 서명되지 않음: 신뢰하는 경우에만 가져오세요."
 } satisfies Record<string, string>

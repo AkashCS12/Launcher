@@ -19,11 +19,6 @@ const formattedMessages: readonly [RegExp, string][] = [
   [/\b(\d+) GB RAM\./, '{0} GB RAM.'],
   [/Only (\d+) GB free on the shader cache drive: keep at least 20 GB free\.$/, 'Only {0} GB free on the shader cache drive: keep at least 20 GB free.'],
   [/\b(\d+) GB free on the shader cache drive\.$/, '{0} GB free on the shader cache drive.'],
-  [/^Fetching checksums for v([^\s]+)…$/, 'Fetching checksums for v{0}…'],
-  [/^Downloading VODKA v([^\s]+)…$/, 'Downloading VODKA v{0}…'],
-  [/^Installing VODKA v([^\s]+)…$/, 'Installing VODKA v{0}…'],
-  // As `updater.rs` sends it: an ASCII hyphen and three dots.
-  [/^Installed v([^\s]+) - restarting VODKA\.\.\.$/, 'Updated to v{0} — restarting VODKA…'],
   [/^Verifying (.+)$/, 'Verifying {0}'],
   [/^System managed, but only ([\d.]+) GB free on (.+?) — Windows needs ~20 GB free to grow the pagefile or the game can crash with os error 1455\.$/, "System managed, but only {0} GB free on {1} — Windows needs ~20 GB free to grow the pagefile or the game can crash with os error 1455."],
   [/^Custom and small \(up to (\d+) GB; commit limit ~(\d+) GB\)\. The game and shader compiler can crash with os error 1455 \/ 0xC0000409 when commit runs out\.$/, "Custom and small (up to {0} GB; commit limit ~{1} GB). The game and shader compiler can crash with os error 1455 / 0xC0000409 when commit runs out."],
@@ -32,8 +27,6 @@ const formattedMessages: readonly [RegExp, string][] = [
   [/^Found (\d+) unrecognized extra file\(s\) in shader-replace\. Clean them so only VODKA's shipped shaders remain\.$/, "Found {0} unrecognized extra file(s) in shader-replace. Clean them so only VODKA's shipped shaders remain."],
   [/^Clean \((\d+) VODKA shader files, no foreign shader packs\)\.$/, "Clean ({0} VODKA shader files, no foreign shader packs)."],
   [/^Removed (\d+) foreign file\(s\) from shader-replace\. Run Prepare Shaders once if needed\.$/, "Removed {0} foreign file(s) from shader-replace. Run Prepare Shaders once if needed."],
-  // A file name only. `Downloading x: cause` is an updater error chain, not a progress line.
-  [/^Downloading ([^:]+)$/, "Downloading {0}"],
   [/^SHA-256 mismatch: (.+) does not match a file for (.+)$/, "SHA-256 mismatch: {0} does not match a file for {1}"],
   [/^SHA-256 mismatch for (.+)\. Expected (.+), received (.+)$/, "SHA-256 mismatch for {0}. Expected {1}, received {2}"],
   [/^Select an existing \.(ini|dll) file$/, 'Select an existing .{0} file'],
@@ -63,11 +56,6 @@ export function backendText(source: string): string {
   }
   if (source.endsWith(' · AMD Radeon (Experimental)')) {
     return source.replace(/AMD Radeon \(Experimental\)$/, () => t('AMD Radeon (Experimental)'))
-  }
-  const download = /^Could not download (.+)\. (HTTP error (\d{3})\.|Certificate verification failed\.|Connection timed out\.|DNS lookup failed\.|Connection failed\.|Network request failed\.)$/.exec(source)
-  if (download) {
-    const reason = download[3] ? t('HTTP error {0}.', download[3]) : t(download[2])
-    return t('Could not download {0}. {1}', download[1], reason)
   }
   let text = t(source)
   for (const [pattern, template] of formattedMessages) {

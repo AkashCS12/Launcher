@@ -1310,5 +1310,11 @@ export default {
   "{0}: {1} PC Setup fixes are not applied yet ({2}). Apply them below and try again.": "{0}：還有 {1} 項電腦檢查修復尚未應用（{2}）。請在下方應用後重試。",
   "{0}: {1} PC Setup {2} not applied yet ({3}). Apply them below and try again.": "{0}：「電腦設定」中還有 {1} 項修復{2}尚未套用（{3}）。請在下方套用後再試一次。",
   "−1 Level": "降低 1 級",
-  "−2 Levels": "降低 2 級"
+  "−2 Levels": "降低 2 級",
+  "Offline build": "離線版本",
+  "This launcher never connects to the internet.": "此啟動器從不連線網際網路。",
+  "Copy download link": "複製下載連結",
+  "Copied download link.": "已複製下載連結。",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "請在瀏覽器中下載這些檔案，然後匯入。每個檔案在使用前都會檢查 SHA-256。",
+  "Third-party and unsigned: import only if you trust it.": "第三方且未簽署：僅在信任時匯入。"
 } satisfies Record<string, string>

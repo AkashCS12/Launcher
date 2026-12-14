@@ -8,7 +8,7 @@ import { pathFields, gameTabPathKeys } from '../src/controls.ts'
 
 // Run delegated handlers and readiness redraws against deferred IPC, without Tauri.
 const main = ts.createSourceFile('main.ts', readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest)
-const names = ['launchProcess', 'saveConfig', 'wireEvents', 'runAction', 'changePath', 'savePath', 'pickPath', 'setUpdateEditingLocked',
+const names = ['launchProcess', 'saveConfig', 'wireEvents', 'runAction', 'changePath', 'savePath', 'pickPath',
   'refreshReady', 'pathIndicator', 'renderPathSettingRow', 'replaceContent']
 const handlers = main.statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
 assert.equal(handlers.length, names.length)
@@ -166,18 +166,14 @@ test('new input supersedes old validation and its Open, even before the next blu
   }
 })
 
-test('save errors, update locks, stale buttons and failed readiness checks cancel a waiting Open', async () => {
-  for (const reason of ['save', 'update', 'detached', 'readiness', 'typing']) {
+test('save errors, stale buttons and failed readiness checks cancel a waiting Open', async () => {
+  for (const reason of ['save', 'detached', 'readiness', 'typing']) {
     const s = fixture(), write = Promise.withResolvers()
     s.write = write.promise
     s.press('F:/pending')
     const opening = s.click()
     s.checks[0].resolve()
     await tick()
-    if (reason === 'update') {
-      s.setUpdateEditingLocked(true)
-      s.setUpdateEditingLocked(false)
-    }
     if (reason === 'typing') s.type('F:/draft')
     if (reason === 'detached') s.button.isConnected = false
     if (reason === 'save') write.reject('save failed')
@@ -197,8 +193,8 @@ test('save errors, update locks, stale buttons and failed readiness checks cance
   }
 })
 
-test('equivalent edits wait for persistence and a locked update cannot commit a failed path', async () => {
-  for (const reason of ['equivalent', 'update']) {
+test('equivalent edits wait for persistence and cannot commit a failed path', async () => {
+  for (const reason of ['equivalent']) {
     const s = fixture(), write = Promise.withResolvers()
     s.write = write.promise
     s.press('F:/A')
@@ -206,10 +202,6 @@ test('equivalent edits wait for persistence and a locked update cannot commit a 
     s.checks[0].resolve()
     await tick()
     if (reason === 'equivalent') s.press('F:/A ')
-    else {
-      s.setUpdateEditingLocked(true)
-      s.setUpdateEditingLocked(false)
-    }
     const next = s.click()
     await tick()
     assert.deepEqual(s.opened, [])

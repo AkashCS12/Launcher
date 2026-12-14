@@ -1,14 +1,31 @@
 # Source provenance
 
-This repository is an unmodified copy of VODKA v0.7.1 from https://github.com/skuza-oss/vodka
+VI Launcher is a modified copy of VODKA v0.7.1 from https://github.com/skuza-oss/vodka
 (tag `v0.7.1`, commit `0585b4086b34ce767e0e2e16274ddab240ceba9a`), licensed GPL-3.0-or-later.
+Modifications by Akash Gupta, 2026, under the same license.
 
-Changes from upstream:
+## Changes from upstream
 
-- Upstream GitHub workflows removed (PR checks and issue bots).
-- Added `.github/workflows/build-from-source.yml`, a manual Windows build that uploads the portable zip as an artifact.
-- Added this file.
+Launcher (`launcher/`):
 
-To verify the source matches upstream, diff against the tag:
+- Removed the self-updater (`src-tauri/src/updater.rs`, `src-tauri/src/updater/`), its commands, UI and tests.
+- Removed in-app runtime downloads and the `reqwest` dependency. Runtimes are imported from local files and verified against their pinned SHA-256. The Runtimes page offers each official download link to copy.
+- Removed the `open_link` command (community, donation, releases and driver links).
+- Play no longer requests elevation for the NVIDIA shader profile. PC Setup still offers it on request.
+- MFG-Unlocker and DLSS INT8 are labelled third-party and unsigned.
+- Removed the developer-specific `F:/UserData/larp-launcher` settings location.
+- WebView2 starts with background networking, component updates, domain reliability and pings disabled.
+- Rebranded as VI Launcher (window title, wordmark, version badge, app identifier `app.akashcs12.vilauncher`).
+- Added translations for new strings in all supported languages.
+
+Scripts and CI:
+
+- `scripts/get-runtimes.ps1` no longer installs MFG-Unlocker by default.
+- Added `scripts/block-network.ps1` (optional Windows Firewall rules) and packaged it.
+- Upstream GitHub workflows replaced with `build-from-source.yml` (packaging tests, launcher tests, build) and `publish-build.yml`.
+
+Runtime (`vodka.exe`, `crates/`, `apps/`, `shaders/`): unchanged.
+
+To compare with upstream:
 
     git clone https://github.com/skuza-oss/vodka && cd vodka && git checkout v0.7.1

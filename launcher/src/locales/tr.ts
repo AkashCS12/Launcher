@@ -1066,5 +1066,11 @@ export default {
   "{0}/{1} Verified": "{0}/{1} doğrulandı",
   "{0}/{1} runtimes verified": "{0}/{1} bileşen doğrulandı",
   "−1 Level": "−1 seviye",
-  "−2 Levels": "−2 seviye"
+  "−2 Levels": "−2 seviye",
+  "Offline build": "Çevrimdışı sürüm",
+  "This launcher never connects to the internet.": "Bu başlatıcı internete asla bağlanmaz.",
+  "Copy download link": "İndirme bağlantısını kopyala",
+  "Copied download link.": "İndirme bağlantısı kopyalandı.",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "Bu dosyaları tarayıcınızda indirin, ardından içe aktarın. Her dosya kullanılmadan önce SHA-256 ile doğrulanır.",
+  "Third-party and unsigned: import only if you trust it.": "Üçüncü taraf ve imzasız: yalnızca güveniyorsanız içe aktarın."
 } satisfies Record<string, string>

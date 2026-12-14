@@ -1066,5 +1066,11 @@ export default {
   "{0}/{1} Verified": "تم التحقق من {0}/{1}",
   "{0}/{1} runtimes verified": "مكونات التشغيل التي تم التحقق منها: {0}/{1}",
   "−1 Level": "خفض مستوى واحد",
-  "−2 Levels": "خفض مستويين"
+  "−2 Levels": "خفض مستويين",
+  "Offline build": "إصدار دون اتصال",
+  "This launcher never connects to the internet.": "لا يتصل هذا المشغّل بالإنترنت أبدًا.",
+  "Copy download link": "نسخ رابط التنزيل",
+  "Copied download link.": "تم نسخ رابط التنزيل.",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "نزّل هذه الملفات من متصفحك، ثم استخدم «استيراد». يُتحقق من كل ملف عبر SHA-256 قبل استخدامه.",
+  "Third-party and unsigned: import only if you trust it.": "من جهة خارجية وغير موقّع: استورده فقط إن كنت تثق به."
 } satisfies Record<string, string>

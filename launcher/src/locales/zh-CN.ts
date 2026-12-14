@@ -1266,5 +1266,11 @@ export default {
   "{0}/{1} runtimes verified": "已校验 {0}/{1} 项运行库",
   "{0}: {1} PC Setup {2} not applied yet ({3}). Apply them below and try again.": "{0}：「电脑检查」中还有 {1} 项修复{2}尚未应用（{3}）。请在下方应用后重试。",
   "−1 Level": "降低 1 级",
-  "−2 Levels": "降低 2 级"
+  "−2 Levels": "降低 2 级",
+  "Offline build": "离线版本",
+  "This launcher never connects to the internet.": "此启动器从不连接互联网。",
+  "Copy download link": "复制下载链接",
+  "Copied download link.": "已复制下载链接。",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "请在浏览器中下载这些文件，然后导入。每个文件在使用前都会校验 SHA-256。",
+  "Third-party and unsigned: import only if you trust it.": "第三方且未签名：仅在信任时导入。"
 } satisfies Record<string, string>

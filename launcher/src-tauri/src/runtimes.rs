@@ -1,19 +1,17 @@
 use std::{
     fs::{self, File},
-    io::{Read, Seek, SeekFrom, Write},
+    io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
-    time::{Duration, Instant},
 };
 
 use anyhow::{Context, Result, bail, ensure};
-use reqwest::blocking::Client;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter};
 use tempfile::NamedTempFile;
 use zip::ZipArchive;
 
-const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
+const MAX_FILE: u64 = 512 * 1024 * 1024;
 const MAX_MEMBER: u64 = 192 * 1024 * 1024;
 
 struct Member {
@@ -316,6 +314,7 @@ pub struct Status {
     status: State,
     missing: Vec<&'static str>,
     mismatched: Vec<&'static str>,
+    links: Vec<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -340,9 +339,9 @@ fn progress(app: &AppHandle, package: &Package, message: &str, bytes: u64, total
 
 fn hash(source: impl Read) -> Result<String> {
     let mut hash = Sha256::new();
-    std::io::copy(&mut source.take(MAX_DOWNLOAD + 1), &mut hash).and_then(|bytes| {
-        if bytes > MAX_DOWNLOAD {
-            Err(std::io::Error::other("File exceeds the download limit"))
+    std::io::copy(&mut source.take(MAX_FILE + 1), &mut hash).and_then(|bytes| {
+        if bytes > MAX_FILE {
+            Err(std::io::Error::other("File exceeds the size limit"))
         } else {
             Ok(bytes)
         }
@@ -356,6 +355,18 @@ fn verify(actual: &str, expected: &str, file: &str) -> Result<()> {
         "SHA-256 mismatch for {file}. Expected {expected}, received {actual}"
     );
     Ok(())
+}
+
+/// Where to fetch the package by hand. The launcher never downloads it.
+fn links(package: &Package) -> Vec<String> {
+    match package.source {
+        Source::Archive { url, .. } => vec![url.to_owned()],
+        Source::Files { base } => package
+            .members
+            .iter()
+            .map(|member| format!("{base}/{}", member.name))
+            .collect(),
+    }
 }
 
 fn status(root: &Path, package: &Package) -> Status {
@@ -389,6 +400,7 @@ fn status(root: &Path, package: &Package) -> Status {
         status,
         missing,
         mismatched,
+        links: links(package),
     }
 }
 
@@ -407,88 +419,11 @@ pub fn list(root: Option<&Path>) -> Vec<Status> {
                     status: State::Missing,
                     missing: package.members.iter().map(|file| file.name).collect(),
                     mismatched: Vec::new(),
+                    links: links(package),
                 }
             }
         })
         .collect()
-}
-
-// reqwest's outer display often contains only the URL. Classify the causes
-// without sending network details or URL parameters to the UI (#819).
-fn transfer_problem(error: &(dyn std::error::Error + 'static)) -> String {
-    let mut cause = Some(error);
-    let mut connection = false;
-    while let Some(err) = cause {
-        if let Some(request) = err.downcast_ref::<reqwest::Error>() {
-            if let Some(code) = request.status() {
-                return format!("HTTP error {}.", code.as_u16());
-            }
-            if request.is_timeout() {
-                return "Connection timed out.".into();
-            }
-            connection |= request.is_connect();
-        } else {
-            let text = err.to_string().to_ascii_lowercase();
-            if text.contains("certificate") || text.contains("unknownissuer") {
-                return "Certificate verification failed.".into();
-            }
-            if text.contains("dns") || text.contains("failed to lookup address") {
-                return "DNS lookup failed.".into();
-            }
-            if err.downcast_ref::<std::io::Error>().is_some_and(|e| e.kind() == std::io::ErrorKind::TimedOut) {
-                return "Connection timed out.".into();
-            }
-        }
-        cause = err.source();
-    }
-    if connection { "Connection failed." } else { "Network request failed." }.into()
-}
-
-fn download(
-    app: &AppHandle,
-    client: &Client,
-    package: &Package,
-    dir: &Path,
-    url: &str,
-    name: &str,
-) -> Result<NamedTempFile> {
-    let problem = |error: &(dyn std::error::Error + 'static)| {
-        anyhow::anyhow!("Could not download {}. {}", package.title, transfer_problem(error))
-    };
-    let mut response = client
-        .get(url)
-        .send()
-        .and_then(reqwest::blocking::Response::error_for_status)
-        .map_err(|error| problem(&error))?;
-    let total = response.content_length();
-    ensure!(
-        total.is_none_or(|bytes| bytes <= MAX_DOWNLOAD),
-        "{name} exceeds the download size limit"
-    );
-    let mut file = NamedTempFile::new_in(dir)?;
-    let mut buffer = vec![0u8; 128 * 1024];
-    let mut bytes = 0;
-    let mut last = Instant::now();
-    progress(app, package, name, 0, total);
-    loop {
-        let read = response.read(&mut buffer).map_err(|error| problem(&error))?;
-        if read == 0 {
-            break;
-        }
-        bytes += read as u64;
-        ensure!(
-            bytes <= MAX_DOWNLOAD,
-            "{name} exceeds the download size limit"
-        );
-        file.write_all(&buffer[..read])?;
-        if last.elapsed() >= Duration::from_millis(100) {
-            progress(app, package, name, bytes, total);
-            last = Instant::now();
-        }
-    }
-    progress(app, package, name, bytes, total);
-    file.seek(SeekFrom::Start(0))?;
-    Ok(file)
 }
 
 fn stage(mut source: impl Read, parent: &Path, member: &Member) -> Result<NamedTempFile> {
@@ -549,78 +484,6 @@ fn lookup(id: &str) -> Result<&'static Package> {
         .context("Unknown runtime package")
 }
 
-fn install_one(
-    app: &AppHandle,
-    client: &Client,
-    root: &Path,
-    package: &Package,
-    current: &Status,
-) -> Result<()> {
-    let dir = root.join(package.folder);
-    fs::create_dir_all(&dir)?;
-    let staged = match package.source {
-        Source::Archive { url, pin } => {
-            let file = download(
-                app,
-                client,
-                package,
-                &dir,
-                url,
-                "Downloading official archive",
-            )?;
-            progress(app, package, "Verifying archive files", 0, None);
-            extract(file, &dir, package.members, pin)?
-        }
-        Source::Files { base } => {
-            let mut staged = Vec::new();
-            for member in package.members.iter().filter(|member| {
-                current.missing.contains(&member.name) || current.mismatched.contains(&member.name)
-            }) {
-                let file = download(
-                    app,
-                    client,
-                    package,
-                    &dir,
-                    &format!("{base}/{}", member.name),
-                    member.name,
-                )?;
-                staged.push((member, stage(file, &dir, member)?));
-            }
-            staged
-        }
-    };
-    progress(app, package, "Installing verified files", 0, None);
-    commit(&dir, staged)
-}
-
-pub fn install(app: &AppHandle, root: &Path, id: Option<&str>) -> Result<()> {
-    let client = Client::builder()
-        .https_only(true)
-        .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(900))
-        .user_agent("LARP Launcher/0.1")
-        .build()?;
-    if let Some(id) = id {
-        let package = lookup(id)?;
-        let current = status(root, package);
-        if current.status != State::Verified {
-            install_one(app, &client, root, package, &current)?;
-        }
-        return Ok(());
-    }
-    let mut errors = Vec::new();
-    for package in PACKAGES {
-        let current = status(root, package);
-        if current.status == State::Missing
-            && let Err(error) = install_one(app, &client, root, package, &current)
-        {
-            errors.push(format!("{}: {error:#}", package.title));
-        }
-    }
-    ensure!(errors.is_empty(), "{}", errors.join("\n"));
-    Ok(())
-}
-
 pub fn import(app: &AppHandle, root: &Path, id: &str, files: &[PathBuf]) -> Result<()> {
     let package = lookup(id)?;
     let dir = root.join(package.folder);
@@ -643,6 +506,7 @@ pub fn import(app: &AppHandle, root: &Path, id: &str, files: &[PathBuf]) -> Resu
         {
             staged.push((member, stage(source, &dir, member)?));
         } else if let Source::Archive { pin, .. } = package.source {
+            progress(app, package, "Verifying archive files", 0, None);
             staged.extend(
                 extract(source, &dir, package.members, pin).with_context(|| {
                     format!(
@@ -658,22 +522,13 @@ pub fn import(app: &AppHandle, root: &Path, id: &str, files: &[PathBuf]) -> Resu
             );
         }
     }
+    progress(app, package, "Installing verified files", 0, None);
     commit(&dir, staged)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn download_errors_show_a_stable_reason_without_network_details() {
-        use std::io::{Error, ErrorKind};
-        let tls = Error::other(Error::other("invalid peer certificate: UnknownIssuer"));
-        assert_eq!(transfer_problem(&tls), "Certificate verification failed.");
-        assert_eq!(transfer_problem(&Error::other("DNS error for private-host")), "DNS lookup failed.");
-        assert_eq!(transfer_problem(&Error::from(ErrorKind::TimedOut)), "Connection timed out.");
-        assert_eq!(transfer_problem(&Error::other("transport details")), "Network request failed.");
-    }
 
     #[test]
     fn sdl_license_matches_get_runtimes_layout() {
@@ -709,6 +564,15 @@ mod tests {
             fs::read(temp.path().join(member.name)).unwrap().as_slice(),
             b"abc"
         );
+    }
+
+    #[test]
+    fn every_package_names_a_manual_https_source() {
+        for package in PACKAGES {
+            let links = links(package);
+            assert!(!links.is_empty(), "{}", package.id);
+            assert!(links.iter().all(|link| link.starts_with("https://")), "{}", package.id);
+        }
     }
 
     #[test]
