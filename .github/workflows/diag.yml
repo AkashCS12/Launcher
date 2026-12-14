@@ -34,5 +34,7 @@ jobs:
           pnpm build
       - name: Shortcut tests
         working-directory: launcher/src-tauri
+        shell: bash
         run: |
-          cargo test --locked shortcut -- --nocapture --test-threads=1 2>&1 | Select-String -Pattern 'DIAG|test |panicked|result' | Select-Object -First 60
+          cargo test --locked shortcut -- --nocapture --test-threads=1 > out.txt 2>&1 || true
+          grep -E "DIAG|^test |panicked|test result" out.txt | head -80
