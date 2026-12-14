@@ -98,14 +98,11 @@ function gameRows(): string {
     <div class="flat-rows">
       <div class="setting-row" data-row-key="version">
         <div class="setting-info">
-          <span class="setting-label">${tx('VODKA version')}</span>
+          <span class="setting-label">VI Launcher</span>
+          <p class="setting-desc"><bdi dir="ltr">v${esc(state.boot?.appVersion ?? '')} · Akash Gupta · Based on VODKA by skuza (GPL-3.0)</bdi></p>
         </div>
         <div class="setting-control-cell">
-          ${state.boot?.platform?.updateMode === 'manual'
-            ? `<button type="button" class="btn sm" data-action="open-link" data-link="releases">${icons.download}${tx('Open releases')}</button>`
-            : `<button type="button" class="btn sm" data-action="previous-versions">
-            ${icons.revert}<span>${tx('Other versions')}</span>
-          </button>`}
+          <span class="runtime-tag" title="${tx('This launcher never connects to the internet.')}">${tx('Offline build')}</span>
         </div>
       </div>
       ${renderLauncherRows()}

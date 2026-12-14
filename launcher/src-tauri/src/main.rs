@@ -425,24 +425,6 @@ fn runtime_operation(
 }
 
 #[tauri::command]
-async fn install_runtimes(
-    app: AppHandle,
-    state: State<'_, Launcher>,
-    larp_exe: PathBuf,
-    id: Option<String>,
-) -> Reply<Vec<runtimes::Status>> {
-    let state = state.inner().clone();
-    async_runtime::spawn_blocking(move || {
-        reply(runtime_operation(&state, &larp_exe, |root| {
-            platform::validate_runtime(&larp_exe)?;
-            runtimes::install(&app, root, id.as_deref())
-        }))
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
 async fn import_runtime(
     app: AppHandle,
     state: State<'_, Launcher>,
@@ -461,49 +443,10 @@ async fn import_runtime(
     .map_err(|error| error.to_string())?
 }
 
-#[tauri::command]
-async fn check_update() -> Reply<updater::UpdateInfo> {
-    platform::authorize_update()?;
-    async_runtime::spawn_blocking(|| reply(updater::check()))
-        .await
-        .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-async fn previous_releases() -> Reply<Vec<updater::UpdateInfo>> {
-    platform::authorize_update()?;
-    async_runtime::spawn_blocking(|| reply(updater::previous_releases()))
-        .await
-        .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-async fn install_update(
-    app: AppHandle,
-    state: State<'_, Launcher>,
-    larp_exe: PathBuf,
-    version: Option<String>,
-) -> Reply<updater::UpdateInfo> {
-    platform::authorize_update()?;
-    let state = state.inner().clone();
-    async_runtime::spawn_blocking(move || {
-        reply(freeze_for_update(&state, || {
-            updater::install_and_restart(&app, &state.base, &larp_exe, version.as_deref())
-        }))
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-/// Community links the launcher may open. Only these fixed URLs are accepted.
+/// Pages the launcher may open in the browser. Only the Linux compiler
+/// prompt links to the SDK license; the launcher itself never connects.
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("sdk-license", "https://learn.microsoft.com/legal/windows-sdk/license"),
-    ("releases", "https://github.com/skuza-oss/vodka/releases"),
-    ("report-issue", diagnostics::ISSUE_URL),
-    ("fluxer", "https://fluxer.gg/KWtkSeP9"),
-    ("kofi", "https://ko-fi.com/skuza"),
-    ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
-    ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
 ];
 
 /// The folder `vodka.exe` runs from (its runtimes, the MFG ini), or the
@@ -655,7 +598,6 @@ fn setup_launcher(app: &AppHandle) -> Result<()> {
     let base = platform::base_dir(&shortcut::launcher_path(app)?, || Ok(app.path().app_config_dir()?))?;
     app.manage(Launcher::new(base));
     instance::enter(app)?;
-    if platform::UPDATES { updater::cleanup_old_launcher(); }
     let play = std::env::args_os().nth(1).is_some_and(|arg| arg == quick_play::ARG);
     quick_play::start(app, play)
 }
@@ -715,11 +657,7 @@ fn main() {
             runtime_status,
             runtimes::open_runtime_folder,
             first_run::resolve_game_path,
-            install_runtimes,
             import_runtime,
-            check_update,
-            previous_releases,
-            install_update,
             open_logs,
             open_cache,
             list_mods,

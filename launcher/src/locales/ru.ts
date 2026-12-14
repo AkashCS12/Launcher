@@ -1598,5 +1598,22 @@ export default {
   "You're up to date": "У вас последняя версия",
   "Your settings, saves and shader cache are kept.": "Настройки, сохранения и кэш шейдеров останутся на месте.",
   "{0} {1} + {0} FG 2×": "{0} «{1}» + генерация кадров {0} 2×",
-  "{0} · {1} video memory": "{0} · видеопамять: {1}"
+  "{0} · {1} video memory": "{0} · видеопамять: {1}",
+  "This launcher never connects to the internet.": "Этот лаунчер никогда не подключается к интернету.",
+  "Offline build": "Офлайн-сборка",
+  "Third-party and unsigned: import only if you trust it.": "Сторонний и без подписи: импортируйте, только если доверяете ему.",
+  "Copy download link": "Копировать ссылку для загрузки",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "Скачайте эти файлы в браузере, затем импортируйте их. Перед использованием каждый файл проверяется по SHA-256.",
+  "Copied download link.": "Ссылка для загрузки скопирована.",
+  "Smart": "Умная",
+  "Night-purple with hot pink neon": "Ночной фиолетовый с ярко-розовым неоном",
+  "Deep sea blue with teal neon": "Глубокий морской синий с бирюзовым неоном",
+  "Midnight indigo with electric violet": "Полуночный индиго с электрическим фиолетовым",
+  "Sunlit sand with coral": "Солнечный песок и коралл",
+  "Follows Windows: Vice Sunset when dark, Leonida Day when light": "Следует за Windows: Vice Sunset в тёмном режиме, Leonida Day в светлом",
+  "Hides the launcher in the system tray while you play and brings it back when you quit.": "Во время игры скрывает лаунчер в области уведомлений и возвращает его после выхода из игры.",
+  "Vice Sunset": "Vice Sunset",
+  "Ocean Drive": "Ocean Drive",
+  "Neon Nights": "Neon Nights",
+  "Leonida Day": "Leonida Day"
 } satisfies Record<string, string>

@@ -1345,5 +1345,22 @@ export default {
   "You're up to date": "Du bist auf dem neuesten Stand",
   "Your settings, saves and shader cache are kept.": "Deine Einstellungen, Spielstände und der Shader-Cache bleiben erhalten.",
   "{0} {1} + {0} FG 2×": "{0} {1} + {0} FG (2×)",
-  "{0} · {1} video memory": "{0} · {1} Grafikspeicher"
+  "{0} · {1} video memory": "{0} · {1} Grafikspeicher",
+  "This launcher never connects to the internet.": "Dieser Launcher verbindet sich nie mit dem Internet.",
+  "Offline build": "Offline-Version",
+  "Third-party and unsigned: import only if you trust it.": "Drittanbieter und nicht signiert: nur importieren, wenn du ihm vertraust.",
+  "Copy download link": "Download-Link kopieren",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "Lade diese Dateien im Browser herunter und importiere sie dann. Jede Datei wird vor der Nutzung per SHA-256 geprüft.",
+  "Copied download link.": "Download-Link kopiert.",
+  "Smart": "Smart",
+  "Night-purple with hot pink neon": "Nachtviolett mit knalligem Pink-Neon",
+  "Deep sea blue with teal neon": "Tiefseeblau mit Türkis-Neon",
+  "Midnight indigo with electric violet": "Mitternachtsindigo mit elektrischem Violett",
+  "Sunlit sand with coral": "Sonniger Sand mit Koralle",
+  "Follows Windows: Vice Sunset when dark, Leonida Day when light": "Folgt Windows: Vice Sunset im dunklen, Leonida Day im hellen Modus",
+  "Hides the launcher in the system tray while you play and brings it back when you quit.": "Blendet den Launcher während des Spielens im Infobereich aus und holt ihn nach dem Beenden zurück.",
+  "Vice Sunset": "Vice Sunset",
+  "Ocean Drive": "Ocean Drive",
+  "Neon Nights": "Neon Nights",
+  "Leonida Day": "Leonida Day"
 } satisfies Record<string, string>

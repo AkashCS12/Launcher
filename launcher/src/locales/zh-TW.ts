@@ -1582,5 +1582,22 @@ export default {
   "You're up to date": "已是最新版本",
   "Your settings, saves and shader cache are kept.": "設定、存檔和著色器快取都會保留。",
   "{0} {1} + {0} FG 2×": "{0} {1}模式 + {0} 2× 影格生成",
-  "{0} · {1} video memory": "{0} · {1} 顯示記憶體"
+  "{0} · {1} video memory": "{0} · {1} 顯示記憶體",
+  "This launcher never connects to the internet.": "此啟動器從不連線網際網路。",
+  "Offline build": "離線版本",
+  "Third-party and unsigned: import only if you trust it.": "第三方且未簽署：僅在信任時匯入。",
+  "Copy download link": "複製下載連結",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "請在瀏覽器中下載這些檔案，然後匯入。每個檔案在使用前都會檢查 SHA-256。",
+  "Copied download link.": "已複製下載連結。",
+  "Smart": "智慧",
+  "Night-purple with hot pink neon": "夜紫配熱粉霓虹",
+  "Deep sea blue with teal neon": "深海藍配青綠霓虹",
+  "Midnight indigo with electric violet": "午夜靛藍配電光紫",
+  "Sunlit sand with coral": "陽光沙灘配珊瑚色",
+  "Follows Windows: Vice Sunset when dark, Leonida Day when light": "跟隨 Windows：深色模式用 Vice Sunset，淺色模式用 Leonida Day",
+  "Hides the launcher in the system tray while you play and brings it back when you quit.": "遊戲時將啟動器隱藏到系統匣，結束遊戲後自動恢復。",
+  "Vice Sunset": "Vice Sunset",
+  "Ocean Drive": "Ocean Drive",
+  "Neon Nights": "Neon Nights",
+  "Leonida Day": "Leonida Day"
 } satisfies Record<string, string>

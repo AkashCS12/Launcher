@@ -189,7 +189,7 @@ function runtimeNote(id: 'dlss' | 'xess'): string {
     if (!state.packages.some(pkg => pkg.id === 'xess' && pkg.status === 'Missing')) return ''
     return `<div class="quick-runtime" role="note">
       <span>${tx('Install {0} to use this option.', 'Intel XeSS')}</span>
-      <button class="btn sm" type="button" data-runtime="xess" data-unavailable="${!state.config.paths.larpExe}">${tx('Install XeSS')}</button>
+      <button class="btn sm" type="button" data-action="open-runtimes">${tx('Open Runtimes')}</button>
     </div>`
   }
   if (settingValue('frame_generator') !== 'dlss' || getFieldDimState('frame_generator').disabled) return ''
@@ -197,7 +197,7 @@ function runtimeNote(id: 'dlss' | 'xess'): string {
   if (!isNvidiaGpu() || !stack.checked || (stack.streamlineReady && stack.mfgReady)) return ''
   return `<div class="quick-runtime" role="note">
     <span>${tx("RTX 20/30/40 needs Streamline and MFG-Unlocker for DLSS Frame Generation. Until they're installed, the game uses FSR.")}</span>
-    <button class="btn sm" type="button" data-action="install-dlss-fg">${tx('Install')}</button>
+    <button class="btn sm" type="button" data-action="install-dlss-fg">${tx('Open Runtimes')}</button>
   </div>`
 }
 

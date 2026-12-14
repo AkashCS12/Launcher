@@ -37,8 +37,7 @@ function updateMenu(): string {
     <div class="action-menu" popover id="update-menu" role="group" aria-label="${tx('VODKA update')}">
       <p>${tx('Installed v{0}', state.boot.appVersion)}</p>
       ${state.boot.platform?.updateMode === 'manual' ? `
-      <p>${tx('Download {0} and extract it into a new folder.', state.boot.platform.archive)}</p>
-      <button type="button" data-action="open-link" data-link="releases">${icons.download}${tx('Open releases')}</button>` : `
+      <p>${tx('This launcher never connects to the internet.')}</p>` : `
       <button type="button" data-action="review-update" id="menu-update" hidden></button>
       <button type="button" data-action="check-update" id="menu-check">${icons.refresh}${tx('Check for updates')}</button>
       <button type="button" data-action="previous-versions" id="menu-versions">${icons.revert}${tx('Other versions')}</button>
@@ -56,11 +55,12 @@ function drawUpdateUi(): void {
   if (rail) {
     rail.disabled = state.updateInstalling
     rail.classList.toggle('has-update', !!available)
-    const label = state.updateInstalling ? t('Updating…') : state.updateChecking ? t('Checking…')
+    const label = state.boot.platform?.updateMode === 'manual' ? t('Offline build')
+      : state.updateInstalling ? t('Updating…') : state.updateChecking ? t('Checking…')
       : available ? t('Update v{0}', available.latestVersion) : t('Updates')
     rail.innerHTML = `<bdi dir="ltr" class="rail-update-ver">v${esc(version)}</bdi><span class="rail-update-label">${esc(label)}</span>
       ${available ? `<span class="compact-update">${icons.download}<bdi dir="ltr">v${esc(available.latestVersion)}</bdi></span>` : ''}`
-    rail.title = `VODKA v${version} · ${available ? t('Update v{0}', available.latestVersion) : label}`
+    rail.title = `VI Launcher v${version} · ${available ? t('Update v{0}', available.latestVersion) : label}`
     rail.setAttribute('aria-label', rail.title)
   }
   const review = el<HTMLButtonElement>('menu-update')

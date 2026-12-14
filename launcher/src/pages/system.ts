@@ -27,7 +27,7 @@ import './system.css'
 function renderRuntimeBadgeHtml(status: string): string {
   if (state.runtimeLoading) return tx('Checking…')
   if (status === 'Verified') return tx('Verified')
-  if (status === 'Downloading') return tx('Downloading')
+  if (status === 'Downloading') return tx('Verifying archive files')
   if (status === 'Installed') return tx('Needs repair')
   return tx('Not installed')
 }
@@ -48,17 +48,17 @@ function renderRuntimeRow(pkg: Package): string {
           <h3 class="runtime-title" id="package-${id}">${tx(pkg.title)}</h3>
         </div>
         ${pkg.detail && pkg.detail !== pkg.title ? `<p class="runtime-detail">${tx(pkg.detail)}</p>` : ''}
+        ${['mfg', 'dlss-int8', 'dlss-nr', 'dlss-nr-compat'].includes(pkg.id) ? `<p class="runtime-files-note">${tx('Third-party and unsigned: import only if you trust it.')}</p>` : ''}
         ${pkg.missing.length ? `<p class="runtime-files-note">${tx('Missing: {0}', pkg.missing.join(', '))}</p>` : ''}
         ${pkg.mismatched.length ? `<p class="runtime-files-note">${tx('SHA-256 differs: {0}', pkg.mismatched.join(', '))}</p>` : ''}
       </div>
       <div class="runtime-actions" role="group" aria-labelledby="package-${id}">
         <span class="component-status" id="badge-${id}" data-status="${esc(status)}">${renderRuntimeBadgeHtml(status)}</span>
-        ${pkg.status !== 'Verified' ? `<button type="button" class="btn sm ${pkg.status === 'Installed' ? 'primary' : ''}" data-runtime="${id}" data-unavailable="${unavailable}">
-          ${pkg.status === 'Installed' ? tx('Repair') : icons.download + tx('Install')}
-        </button>` : ''}
+        ${pkg.status !== 'Verified' && pkg.links?.length ? `<button type="button" class="btn sm ghost" data-action="copy-runtime-link" data-package="${id}" title="${tx('Copy download link')}" aria-label="${tx('Copy download link')}">${icons.copy}${tx('Copy')}</button>` : ''}
+        ${pkg.status !== 'Verified' ? `<button type="button" class="btn sm primary" data-runtime="import" data-package="${id}" data-unavailable="${unavailable}">${icons.upload}${tx('Import file…')}</button>` : ''}
         <button type="button" class="btn sm ghost icon-only component-more" id="more-${id}" popovertarget="actions-${id}" aria-label="${tx('More actions for {0}', t(pkg.title))}">⋯</button>
         <div popover="auto" id="actions-${id}" class="component-menu" role="group" aria-labelledby="package-${id}">
-          <button type="button" class="btn sm ghost" data-runtime="import" data-package="${id}" data-unavailable="${unavailable}">${icons.upload}${tx('Import file…')}</button>
+          ${pkg.status === 'Verified' ? `<button type="button" class="btn sm ghost" data-runtime="import" data-package="${id}" data-unavailable="${unavailable}">${icons.upload}${tx('Import file…')}</button>` : ''}
           <button type="button" class="btn sm ghost" data-open-runtime-folder="${id}"${!larpRootDir() ? ' disabled' : ''}>${icons.folder}${tx('Open folder')}</button>
         </div>
       </div>
@@ -87,8 +87,8 @@ function renderRuntimes(): string {
       <div class="card-head">
         <h2 class="card-title" id="recommended-heading">${tx('Recommended for your GPU')}</h2>
         <span class="component-status" data-status="${!pending.length && ready ? 'Verified' : ''}">${state.runtimeLoading ? tx('Checking…') : tx('{0}/{1} Verified', verified, recommended.length)}</span>
-        ${pending.length && ready ? `<button type="button" class="btn sm" data-runtime="all">${icons.download}${tx('Install recommended')}</button>` : ''}
       </div>
+      ${pending.length && ready ? `<p class="runtime-hint">${icons.info}<span>${tx('Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.')}</span></p>` : ''}
       ${recommended.map(renderRuntimeRow).join('')}
     </section>` : ''}
     ${optional.length ? `<section aria-labelledby="optional-heading">
@@ -210,65 +210,22 @@ async function refreshRuntimes(rerender = true): Promise<void> {
   }
 }
 
-async function installRuntimeIds(ids: string[]): Promise<void> {
-  if (state.runtimeBusy || state.setupBusy || state.updateInstalling || isBusyProcess() || !state.config.paths.larpExe || !ids.length) return
-  state.runtimeBusy = true
-  state.runtimeRequest++
-  state.runtimeLoading = false
-  setNotice()
-  views.updateChrome()
-
-  try {
-    const larpExe = state.config.paths.larpExe
-    for (const id of ids) {
-      state.runtimeProgress = { id, message: t('Installing {0}…', id), bytes: 0, total: null }
-      views.updateChrome()
-      drawRuntimeProgress()
-      state.packages = await invoke<Package[]>('install_runtimes', { larpExe, id })
-    }
-    state.runtimesChecked = true
-    setNotice(t('Runtime installation complete.'))
-  } catch (error) {
-    setNotice(error, true)
-    await refreshRuntimes(false)
-  } finally {
-    state.runtimeBusy = false
-    state.runtimeProgress = undefined
-    if (state.tab === 'System') views.renderPane()
-    else if (state.tab === 'Play') {
-      views.updateQuickGraphics()
-      views.updateFactsBar()
-    } else if (state.tab === 'Settings') {
-      views.drawSettingsTabContent()
-      views.updateChrome()
-    } else {
-      views.updateChrome()
-    }
-  }
-}
-
 async function runRuntimeAction(act: string, id?: string): Promise<void> {
   if (state.runtimeBusy || state.setupBusy || state.updateInstalling || isBusyProcess() || !state.config.paths.larpExe) return
-  if (act === 'all') {
-    await installRuntimeIds(selectedRuntimes().pending.map(pkg => pkg.id))
-    return
-  }
-  let files: string[] = []
-  if (act === 'import') {
-    const selection = await open({
-      title: t('Import runtime files'),
-      multiple: true,
-      filters: [{ name: t('Runtime files'), extensions: ['dll', 'zip', 'nupkg', 'txt'] }],
-    })
-    files = Array.isArray(selection) ? selection : selection ? [selection] : []
-    if (!files.length || state.runtimeBusy || state.setupBusy || state.updateInstalling || isBusyProcess()) return
-  }
+  if (act !== 'import' || !id) return
+  const selection = await open({
+    title: t('Import runtime files'),
+    multiple: true,
+    filters: [{ name: t('Runtime files'), extensions: ['dll', 'zip', 'nupkg', 'txt'] }],
+  })
+  const files = Array.isArray(selection) ? selection : selection ? [selection] : []
+  if (!files.length || state.runtimeBusy || state.setupBusy || state.updateInstalling || isBusyProcess()) return
 
   state.runtimeBusy = true
   state.runtimeRequest++
   state.runtimeLoading = false
   state.runtimeProgress = {
-    id: id ?? act,
+    id,
     message: 'Preparing…',
     bytes: 0,
     total: null,
@@ -279,12 +236,9 @@ async function runRuntimeAction(act: string, id?: string): Promise<void> {
 
   try {
     const larpExe = state.config.paths.larpExe
-    state.packages =
-      act === 'import'
-        ? await invoke<Package[]>('import_runtime', { larpExe, id, files })
-        : await invoke<Package[]>('install_runtimes', { larpExe, id: act })
+    state.packages = await invoke<Package[]>('import_runtime', { larpExe, id, files })
     state.runtimesChecked = true
-    setNotice(act === 'import' ? t('Verified and imported runtime files.') : t('Runtime installation complete.'))
+    setNotice(t('Verified and imported runtime files.'))
   } catch (error) {
     setNotice(error, true)
     await refreshRuntimes(false)
@@ -369,10 +323,6 @@ async function applySetupFix(id: string): Promise<boolean> {
         }
       }
       state.setupResults[id] = t('Recommended settings applied.')
-    } else if (id === 'gpu') {
-      await invoke<void>('open_link', { name: 'larpcity-releases' })
-    } else if (id === 'driver') {
-      await invoke<void>('open_link', { name: 'nvidia-driver' })
     } else {
       state.setupResults[id] = await invoke<string>('pc_fix', { config: state.config, id })
     }
@@ -524,7 +474,6 @@ async function runSetupAction(name: string, triggerBtn?: HTMLButtonElement): Pro
 
 export {
   drawRuntimeProgress,
-  installRuntimeIds,
   openRuntimeFolder,
   refreshPcChecks,
   refreshRuntimes,

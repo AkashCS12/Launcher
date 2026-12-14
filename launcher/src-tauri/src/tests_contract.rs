@@ -365,20 +365,3 @@ fn path_picker_contract_validates_type_extension_and_writable_ancestors() {
     }
 }
 
-#[test]
-fn update_progress_payload() {
-    for total in [None, Some(8_000_000_000_u64)] {
-        let progress = updater::UpdateProgress {
-            stage: "download".into(),
-            message: "Downloading".into(),
-            bytes: 5_000_000_000,
-            total,
-        };
-        assert_eq!(
-            to_value(progress).unwrap(),
-            json!({
-                "stage": "download", "message": "Downloading", "bytes": 5_000_000_000_u64, "total": total
-            })
-        );
-    }
-}

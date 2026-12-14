@@ -45,9 +45,8 @@ pub(crate) fn nvprofile_probe(gpu: Option<&str>, exe: &Path, root: &Path) -> Opt
     Some(probe)
 }
 
-/// Silently ensures the NVIDIA driver shader-heap profile is registered for
-/// `vodka.exe` before launching Play; prompts UAC once only when exit code 2
-/// indicates the profile needs administrator privileges to be created/updated.
+/// Checks the NVIDIA driver shader-heap profile before Play. Never asks for
+/// administrator rights here: applying the profile is left to PC Setup.
 pub(crate) fn ensure_nvprofile(exe: &Path, root: &Path, output: &mut Output) {
     let Some(mut probe) = nvprofile_probe(crate::hardware::detect().gpu.as_deref(), exe, root)
     else {
@@ -57,12 +56,6 @@ pub(crate) fn ensure_nvprofile(exe: &Path, root: &Path, output: &mut Output) {
         return;
     };
     if status.code() == Some(2) {
-        output.message("Applying NVIDIA driver shader profile (UAC prompt)…");
-        output.note("NVIDIA driver shader heap profile needs one-time administrator approval.");
-        if run_nvprofile_elevated(exe, root) {
-            output.note("NVIDIA driver shader heap profile applied.");
-        } else {
-            output.note("Skipped NVIDIA driver shader heap profile (elevation canceled or failed); continuing launch.");
-        }
+        output.note("NVIDIA driver shader heap profile is not applied. Apply it from PC Setup if you see 0x887A0005 device resets.");
     }
 }

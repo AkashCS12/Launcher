@@ -1585,5 +1585,22 @@ export default {
   "You're up to date": "Vous avez la dernière version",
   "Your settings, saves and shader cache are kept.": "Vos paramètres, vos sauvegardes et le cache de shaders seront conservés.",
   "{0} {1} + {0} FG 2×": "{0} {1} + génération d’images {0} 2×",
-  "{0} · {1} video memory": "{0} · {1} de mémoire vidéo"
+  "{0} · {1} video memory": "{0} · {1} de mémoire vidéo",
+  "This launcher never connects to the internet.": "Ce lanceur ne se connecte jamais à Internet.",
+  "Offline build": "Version hors ligne",
+  "Third-party and unsigned: import only if you trust it.": "Tiers et non signé : importez-le uniquement si vous lui faites confiance.",
+  "Copy download link": "Copier le lien de téléchargement",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "Téléchargez ces fichiers dans votre navigateur, puis importez-les. Chaque fichier est vérifié par son SHA-256 avant utilisation.",
+  "Copied download link.": "Lien de téléchargement copié.",
+  "Smart": "Intelligent",
+  "Night-purple with hot pink neon": "Violet nocturne et néon rose vif",
+  "Deep sea blue with teal neon": "Bleu des profondeurs et néon turquoise",
+  "Midnight indigo with electric violet": "Indigo de minuit et violet électrique",
+  "Sunlit sand with coral": "Sable ensoleillé et corail",
+  "Follows Windows: Vice Sunset when dark, Leonida Day when light": "Suit Windows : Vice Sunset en mode sombre, Leonida Day en mode clair",
+  "Hides the launcher in the system tray while you play and brings it back when you quit.": "Masque le lanceur dans la zone de notification pendant la partie et le rétablit quand vous quittez le jeu.",
+  "Vice Sunset": "Vice Sunset",
+  "Ocean Drive": "Ocean Drive",
+  "Neon Nights": "Neon Nights",
+  "Leonida Day": "Leonida Day"
 } satisfies Record<string, string>

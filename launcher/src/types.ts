@@ -196,6 +196,7 @@ export interface Package {
   status: 'Verified' | 'Installed' | 'Missing'
   missing: string[]
   mismatched: string[]
+  links: string[]
 }
 
 export interface RuntimeProgress {

@@ -1345,5 +1345,22 @@ export default {
   "You're up to date": "لديك أحدث إصدار",
   "Your settings, saves and shader cache are kept.": "سيُحتفظ بإعداداتك وملفات الحفظ وذاكرة التخزين المؤقت للمظللات.",
   "{0} {1} + {0} FG 2×": "{0} {1} + توليد الإطارات بتقنية {0} 2×",
-  "{0} · {1} video memory": "{0} · ذاكرة الفيديو: {1}"
+  "{0} · {1} video memory": "{0} · ذاكرة الفيديو: {1}",
+  "This launcher never connects to the internet.": "لا يتصل هذا المشغّل بالإنترنت أبدًا.",
+  "Offline build": "إصدار دون اتصال",
+  "Third-party and unsigned: import only if you trust it.": "من جهة خارجية وغير موقّع: استورده فقط إن كنت تثق به.",
+  "Copy download link": "نسخ رابط التنزيل",
+  "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "نزّل هذه الملفات من متصفحك، ثم استخدم «استيراد». يُتحقق من كل ملف عبر SHA-256 قبل استخدامه.",
+  "Copied download link.": "تم نسخ رابط التنزيل.",
+  "Smart": "ذكي",
+  "Night-purple with hot pink neon": "بنفسجي ليلي مع نيون وردي ساخن",
+  "Deep sea blue with teal neon": "أزرق بحري عميق مع نيون فيروزي",
+  "Midnight indigo with electric violet": "نيلي منتصف الليل مع بنفسجي كهربائي",
+  "Sunlit sand with coral": "رمال مشمسة مع لون المرجان",
+  "Follows Windows: Vice Sunset when dark, Leonida Day when light": "يتبع Windows: ‏Vice Sunset في الوضع الداكن و Leonida Day في الوضع الفاتح",
+  "Hides the launcher in the system tray while you play and brings it back when you quit.": "يخفي المشغّل في علبة النظام أثناء اللعب ويعيده عند الخروج من اللعبة.",
+  "Vice Sunset": "Vice Sunset",
+  "Ocean Drive": "Ocean Drive",
+  "Neon Nights": "Neon Nights",
+  "Leonida Day": "Leonida Day"
 } satisfies Record<string, string>
