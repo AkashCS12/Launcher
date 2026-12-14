@@ -93,7 +93,7 @@ function getTopbarSubtitle(): string {
     case 'Mods':
       return t('Changes apply the next time you play.')
     case 'Saves':
-      return t('VODKA backs up your saves before every import or update.')
+      return t('VI backs up your saves before every import or update.')
     case 'Logs':
       return ''
   }

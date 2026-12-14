@@ -326,7 +326,7 @@ impl Runner {
         if fallback {
             ensure!(
                 mode != "balanced",
-                "Balanced requires a newer VODKA core. Update or choose Fast or Full."
+                "Balanced requires a newer VI core. Update or choose Fast or Full."
             );
         }
         Ok(fallback)

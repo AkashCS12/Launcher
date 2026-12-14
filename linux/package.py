@@ -76,7 +76,9 @@ def payload(root: Path) -> dict[str, Path]:
     if SHADOW in names:
         checked(shaders / "nvidia-od", directory=True)
         names.append(f"nvidia-od/{SHADOW}")
-    files = {name: checked(root / name) for name in REQUIRED}
+    # The VI Launcher Windows package names the runtime VI.exe. The Linux
+    # launcher keeps looking for vodka.exe, so map it back here.
+    files = {name: checked(root / ("VI.exe" if name == "vodka.exe" and (root / "VI.exe").exists() else name)) for name in REQUIRED}
     for name in sorted(names):
         files[f"shader-replace/{name}"] = checked(shaders / name)
     return files

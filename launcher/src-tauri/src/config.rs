@@ -428,15 +428,16 @@ pub fn validate_runner_target(path: &Path) -> Result<()> {
 
 fn check_runner_names(path: &Path, resolved: Option<&Path>) -> Result<()> {
     const LAUNCHER: &str =
-        "That is the launcher itself. Check the VODKA core in Settings → Folders.";
+        "That is the launcher itself. Check the VI core in Settings → Folders.";
     for candidate in std::iter::once(path).chain(resolved) {
         if let Some(name) = candidate.file_name() {
             ensure!(
                 !name.eq_ignore_ascii_case(GAME_EXE),
-                "Check the VODKA core in Settings → Folders."
+                "Check the VI core in Settings → Folders."
             );
             ensure!(
-                !name.eq_ignore_ascii_case("vodka-launcher.exe")
+                !name.eq_ignore_ascii_case("VI-Launcher.exe")
+                    && !name.eq_ignore_ascii_case("vodka-launcher.exe")
                     && !name.eq_ignore_ascii_case("larp-launcher.exe"),
                 LAUNCHER
             );
@@ -464,7 +465,7 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
                     && path
                         .extension()
                         .is_some_and(|ext| ext.eq_ignore_ascii_case("exe")),
-                "Check the VODKA core in Settings → Folders."
+                "Check the VI core in Settings → Folders."
             );
             validate_runner_target(path)?;
         }
@@ -508,12 +509,15 @@ pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
         .larp_exe
         .file_name()
         .and_then(|n| n.to_str())
-        .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe"));
+        .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe") || n.eq_ignore_ascii_case("vodka.exe"));
     if is_legacy_name
         && let Some(parent) = paths.larp_exe.parent()
     {
-        let sibling = parent.join("vodka.exe");
-        if sibling.is_file() {
+        let sibling = ["VI.exe", "vodka.exe"]
+            .into_iter()
+            .map(|name| parent.join(name))
+            .find(|file| file.is_file() && *file != paths.larp_exe);
+        if let Some(sibling) = sibling {
             paths.larp_exe = sibling;
             return true;
         }
@@ -521,9 +525,12 @@ pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
     if (paths.larp_exe.as_os_str().is_empty() || !paths.larp_exe.is_file())
         && let Some(dir) = beside
     {
-        let beside_vodka = dir.join("vodka.exe");
-        if beside_vodka.is_file() {
-            paths.larp_exe = beside_vodka;
+        let found = ["VI.exe", "vodka.exe"]
+            .into_iter()
+            .map(|name| dir.join(name))
+            .find(|file| file.is_file());
+        if let Some(found) = found {
+            paths.larp_exe = found;
             return true;
         }
     }
@@ -538,12 +545,12 @@ mod tests {
     fn runner_check_uses_both_selected_and_resolved_names() {
         let alias = Path::new("custom-runner.exe");
         let game = Path::new(GAME_EXE);
-        let launcher = Path::new("VODKA-Launcher.exe");
+        let launcher = Path::new("VI-Launcher.exe");
         assert!(check_runner_names(alias, Some(game)).is_err());
         assert!(check_runner_names(game, Some(alias)).is_err());
         assert!(check_runner_names(alias, Some(launcher)).is_err());
         assert!(check_runner_names(launcher, None).is_err());
-        assert!(check_runner_names(alias, Some(Path::new("vodka.exe"))).is_ok());
+        assert!(check_runner_names(alias, Some(Path::new("VI.exe"))).is_ok());
     }
 
     #[test]
@@ -664,7 +671,7 @@ mod tests {
     fn migrates_legacy_larp_exe_to_vodka_exe() {
         let dir = tempfile::tempdir().unwrap();
         let legacy = dir.path().join("larp.exe");
-        let vodka = dir.path().join("vodka.exe");
+        let vodka = dir.path().join("VI.exe");
         fs::write(&legacy, b"old").unwrap();
         fs::write(&vodka, b"new").unwrap();
         let mut paths = Paths {
@@ -673,6 +680,22 @@ mod tests {
         };
         assert!(migrate_core_exe(&mut paths, None));
         assert_eq!(paths.larp_exe, vodka);
+    }
+
+    #[test]
+    fn migrates_vodka_exe_to_vi_exe_and_finds_either_beside_the_launcher() {
+        let dir = tempfile::tempdir().unwrap();
+        let vodka = dir.path().join("vodka.exe");
+        fs::write(&vodka, b"old").unwrap();
+        let mut paths = Paths::default();
+        assert!(migrate_core_exe(&mut paths, Some(dir.path())));
+        assert_eq!(paths.larp_exe, vodka);
+        assert!(!migrate_core_exe(&mut paths, Some(dir.path())));
+        let vi = dir.path().join("VI.exe");
+        fs::write(&vi, b"new").unwrap();
+        assert!(migrate_core_exe(&mut paths, Some(dir.path())));
+        assert_eq!(paths.larp_exe, vi);
+        assert!(check_runner_names(Path::new("vodka-launcher.exe"), None).is_err());
     }
 
     #[test]
