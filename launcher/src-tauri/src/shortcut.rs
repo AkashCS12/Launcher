@@ -134,8 +134,11 @@ mod tests {
 
     fn fixture() -> (tempfile::TempDir, PathBuf) {
         let desktop = tempfile::tempdir().unwrap();
-        let exe = desktop
-            .path()
+        // CI temp folders can be 8.3 short paths, but shell links store the
+        // long path. Real desktops and launcher paths are already long.
+        let long = fs::canonicalize(desktop.path()).unwrap();
+        let long = long.to_string_lossy();
+        let exe = PathBuf::from(long.strip_prefix(r"\\?\").unwrap_or(&long))
             .join("Portable VI 日本語")
             .join("VI-Launcher.exe");
         fs::create_dir(exe.parent().unwrap()).unwrap();

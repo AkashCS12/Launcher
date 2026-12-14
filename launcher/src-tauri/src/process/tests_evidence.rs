@@ -540,7 +540,7 @@ fn illegal_instruction_only_reports_a_matching_site() {
     let code = Some(0xC000_001D_u32 as i32);
     let tail = "larp: unhandled exception 0xc000001d at VI.exe+0x28589f (code 07 85 e9)";
     let message = diagnose_run(Kind::Play, code, None, tail);
-    assert!(message.contains("illegal instruction (0xC000001D) at VI.exe+0x28589f"));
+    assert!(message.contains("illegal instruction (0xC000001D) at vi.exe+0x28589f"));
     assert!(!message.contains("07 85"));
     for invalid in [
         String::new(),
