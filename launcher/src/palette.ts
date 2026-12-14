@@ -36,6 +36,122 @@ export const CORE_TOKEN_KEYS = ['bg', 'surface', 'fg', 'accent'] as const
 
 export const PALETTE_PRESETS: PalettePreset[] = [
   {
+    id: 'vice-sunset',
+    backendPreset: 'vice-sunset',
+    name: 'Vice Sunset',
+    tagline: 'Night-purple with hot pink neon',
+    scheme: 'dark',
+    tokens: {
+      bg: '#110b16',
+      'bg-elevated': '#170f1e',
+      surface: '#201628',
+      'surface-hover': '#2b1e36',
+      border: '#2e2138',
+      'border-strong': '#4a3558',
+      fg: '#fbf1f7',
+      'fg-muted': '#bba6c4',
+      'fg-subtle': '#7f6a8a',
+      accent: '#ff4fa0',
+      'accent-fg': '#1a0010',
+      ok: '#4ade80',
+      warn: '#fbbf24',
+      danger: '#fb7185',
+    },
+  },
+  {
+    id: 'ocean-drive',
+    backendPreset: 'ocean-drive',
+    name: 'Ocean Drive',
+    tagline: 'Deep sea blue with teal neon',
+    scheme: 'dark',
+    tokens: {
+      bg: '#071216',
+      'bg-elevated': '#0b191e',
+      surface: '#102229',
+      'surface-hover': '#172e36',
+      border: '#1a3139',
+      'border-strong': '#2b4c57',
+      fg: '#eefbfd',
+      'fg-muted': '#94b8c0',
+      'fg-subtle': '#5f8189',
+      accent: '#2dd4bf',
+      'accent-fg': '#021614',
+      ok: '#4ade80',
+      warn: '#fbbf24',
+      danger: '#f87171',
+    },
+  },
+  {
+    id: 'neon-nights',
+    backendPreset: 'neon-nights',
+    name: 'Neon Nights',
+    tagline: 'Midnight indigo with electric violet',
+    scheme: 'dark',
+    tokens: {
+      bg: '#0b0a14',
+      'bg-elevated': '#11101d',
+      surface: '#181628',
+      'surface-hover': '#221f36',
+      border: '#252239',
+      'border-strong': '#3d3859',
+      fg: '#f3f1ff',
+      'fg-muted': '#a9a3c9',
+      'fg-subtle': '#6f6990',
+      accent: '#a78bfa',
+      'accent-fg': '#120826',
+      ok: '#4ade80',
+      warn: '#fbbf24',
+      danger: '#f87171',
+    },
+  },
+  {
+    id: 'leonida-day',
+    backendPreset: 'leonida-day',
+    name: 'Leonida Day',
+    tagline: 'Sunlit sand with coral',
+    scheme: 'light',
+    tokens: {
+      bg: '#f7f1e8',
+      'bg-elevated': '#fcf8f2',
+      surface: '#efe6da',
+      'surface-hover': '#e6dacb',
+      border: '#e2d6c6',
+      'border-strong': '#c4b29c',
+      fg: '#2a211b',
+      'fg-muted': '#6b5e54',
+      'fg-subtle': '#94877b',
+      accent: '#d9472f',
+      'accent-fg': '#ffffff',
+      ok: '#15803d',
+      warn: '#8a5306',
+      danger: '#b91c1c',
+    },
+  },
+  {
+    id: 'smart',
+    backendPreset: 'smart',
+    name: 'Smart',
+    tagline: 'Follows Windows: Vice Sunset when dark, Leonida Day when light',
+    scheme: 'dark',
+    // Only the picker swatches read these. The applied colors come from SMART_VARIANTS.
+    tokens: {
+      bg: '#110b16',
+      'bg-elevated': '#170f1e',
+      surface: '#201628',
+      'surface-hover': '#2b1e36',
+      border: '#2e2138',
+      'border-strong': '#4a3558',
+      fg: '#fbf1f7',
+      'fg-muted': '#bba6c4',
+      'fg-subtle': '#7f6a8a',
+      accent: '#ff4fa0',
+      'accent-fg': '#1a0010',
+      ok: '#4ade80',
+      warn: '#fbbf24',
+      danger: '#fb7185',
+    },
+  },
+  {
     id: 'ember',
     backendPreset: 'ember',
     name: 'Ember',
@@ -189,6 +305,24 @@ export function getPreset(id: PresetId): PalettePreset {
   return PALETTE_PRESETS.find(preset => preset.id === id) ?? PALETTE_PRESETS[0]
 }
 
+const SMART_VARIANTS = { dark: 'vice-sunset', light: 'leonida-day' } as const
+
+export function systemPrefersLight(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches
+}
+
+/** The preset whose colors are applied: Smart resolves to its light or dark variant. */
+export function appliedPresetId(id: PresetId): PresetId {
+  if (id !== 'smart') return id
+  return systemPrefersLight() ? SMART_VARIANTS.light : SMART_VARIANTS.dark
+}
+
+/** Calls `onChange` when Windows switches between light and dark mode. */
+export function watchSystemScheme(onChange: () => void): void {
+  if (typeof matchMedia !== 'function') return
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', onChange)
+}
+
 const INK_PRESET = getPreset('ink')
 
 function matchesPresetColors(colors: Values, preset: PalettePreset): boolean {
@@ -230,7 +364,7 @@ export function buildThemeForPreset(id: PresetId): Theme {
 
 export function resolveEffectiveTokens(theme: Theme): Record<string, string> {
   const active = detectActivePreset(theme)
-  const base = getPreset(active).tokens
+  const base = getPreset(appliedPresetId(active)).tokens
   const resolved: Record<string, string> = { ...base }
   for (const { key } of THEME_TOKENS) {
     const override = theme.colors[key]
@@ -253,7 +387,7 @@ export function contrastInkForHex(hex: string): string {
 export function applyThemeToDocument(theme: Theme): void {
   const root = document.documentElement
   const active = detectActivePreset(theme)
-  root.dataset.theme = active
+  root.dataset.theme = appliedPresetId(active)
   const resolved = resolveEffectiveTokens(theme)
   for (const { key } of THEME_TOKENS) {
     const custom = theme.colors[key]
@@ -271,5 +405,5 @@ export function formatCssTokensSnippet(theme: Theme): string {
   const active = getPreset(detectActivePreset(theme))
   const resolved = resolveEffectiveTokens(theme)
   const lines = THEME_TOKENS.map(({ key }) => `  --${key}: ${resolved[key]};`)
-  return `/* VODKA Launcher — ${active.name} Palette */\n:root {\n  color-scheme: ${active.scheme};\n${lines.join('\n')}\n}\n`
+  return `/* VI Launcher — ${active.name} Palette */\n:root {\n  color-scheme: ${active.scheme};\n${lines.join('\n')}\n}\n`
 }

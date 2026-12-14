@@ -50,6 +50,8 @@ import {
   buildThemeForPreset,
   isValidHex,
   resolveEffectiveTokens,
+  detectActivePreset,
+  watchSystemScheme,
 } from './palette'
 import { changePath, pickPath, refreshReady } from './paths'
 import { refreshSettings, saveConfig, saveTitleSetting } from './persistence'
@@ -499,6 +501,9 @@ async function main(): Promise<void> {
   ])
 
   applyThemeToDocument(state.config.theme)
+  watchSystemScheme(() => {
+    if (detectActivePreset(state.config.theme) === 'smart') applyThemeToDocument(state.config.theme)
+  })
   wireEvents()
   renderPane()
   void syncWindowMaxState()
