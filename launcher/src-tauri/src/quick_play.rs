@@ -119,10 +119,7 @@ fn play_saved(app: &AppHandle) -> Reply<()> {
 }
 
 fn focus(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
+    crate::tray::restore(app);
 }
 
 fn act(app: &AppHandle, action: Action) {
@@ -141,7 +138,7 @@ fn act(app: &AppHandle, action: Action) {
                     .keep_hidden_after_error();
                 if keep_hidden {
                     Some(format!(
-                        "VODKA could not open the launcher window. The game is still running.\n\n{error:#}"
+                        "VI Launcher could not open its window. The game is still running.\n\n{error:#}"
                     ))
                 } else {
                     crate::startup_failure(app, error);

@@ -151,12 +151,8 @@ impl Runner {
                 config.paths.larp_exe.display()
             ));
             let result = runner.run(&ctx, first, &config, &root, nvidia, &mut output);
-            if kind == Kind::Play
-                && config.launch.auto_minimize
-                && let Some(window) = output.app.get_webview_window("main")
-            {
-                let _ = window.unminimize();
-                let _ = window.set_focus();
+            if kind == Kind::Play && config.launch.auto_minimize {
+                crate::tray::restore(&output.app);
             }
             let cancelled = runner.active.lock().unwrap().cancelled;
             // A signal delivery or wait error is a failure even after Stop.
@@ -363,11 +359,8 @@ impl Runner {
             } else {
                 "Starting the Linux runner"
             });
-            if !crate::platform::WRAPPED
-                && minimize_window
-                && let Some(window) = output.app.get_webview_window("main")
-            {
-                let _ = window.minimize();
+            if !crate::platform::WRAPPED && minimize_window {
+                crate::tray::hide(&output.app);
             }
         } else if output.status.kind == Kind::Profile {
             output.message("Applying NVIDIA shader profile");
@@ -411,8 +404,8 @@ impl Runner {
                 {
                     guest_started = true;
                     output.message("Game running");
-                    if minimize_window && let Some(window) = output.app.get_webview_window("main") {
-                        let _ = window.minimize();
+                    if minimize_window {
+                        crate::tray::hide(&output.app);
                     }
                 }
                 diagnostics.observe(output.status.kind, line, &lower);

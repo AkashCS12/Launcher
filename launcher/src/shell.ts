@@ -74,6 +74,9 @@ const pages: Record<Tab, { label: string; icon: string; page: Page }> = {
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 
+
+const LOGO_MARK = `<svg class="wordmark-mark" viewBox="0 0 512 512" aria-hidden="true" data-tauri-drag-region><defs><linearGradient id="vil-bg" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color: color-mix(in srgb, var(--accent) 22%, #120c1f)"/><stop offset="1" style="stop-color: color-mix(in srgb, var(--accent) 6%, #07060e)"/></linearGradient><radialGradient id="vil-halo" cx="256" cy="272" r="230" gradientUnits="userSpaceOnUse"><stop offset="0.45" style="stop-color: var(--accent); stop-opacity: 0.3"/><stop offset="1" style="stop-color: var(--accent); stop-opacity: 0"/></radialGradient><linearGradient id="vil-ring" x1="110" y1="140" x2="410" y2="420" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color: color-mix(in srgb, var(--accent) 45%, #ffffff)"/><stop offset="1" style="stop-color: var(--accent)"/></linearGradient><linearGradient id="vil-stem" x1="0" y1="84" x2="0" y2="336" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color: var(--accent)"/><stop offset="0.45" stop-color="#ffffff"/></linearGradient><clipPath id="vil-tile"><rect x="16" y="16" width="480" height="480" rx="116"/></clipPath></defs><g clip-path="url(#vil-tile)"><rect x="16" y="16" width="480" height="480" fill="url(#vil-bg)"/><circle cx="256" cy="272" r="230" fill="url(#vil-halo)"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M240.3 122.8 A150 150 0 1 0 356.4 160.5" stroke="url(#vil-ring)" stroke-width="80" stroke-opacity="0.13"/><path d="M240.3 122.8 A150 150 0 1 0 356.4 160.5" stroke="url(#vil-ring)" stroke-width="36"/><path d="M152 184 L208 334 L264 184" stroke="#ffffff" stroke-width="38"/><path d="M306 88 V334" stroke="url(#vil-stem)" stroke-width="38"/></g></g><rect x="18" y="18" width="476" height="476" rx="114" fill="none" style="stroke: var(--accent)" stroke-opacity="0.35" stroke-width="5"/></svg>`
+
 function getPageTitleHtml(): string {
   return esc(state.tab === 'Play' ? playHeading()[0] : t(state.tab))
 }
@@ -680,9 +683,9 @@ function mountShell(): void {
 
       <div class="shell">
         <aside class="rail" aria-label="${tx('Launcher navigation')}">
-          <div class="wordmark" data-tauri-drag-region aria-label="VODKA ${tx('by skuza')}">
-            <span class="wordmark-name" data-tauri-drag-region>VODKA</span>
-            <span class="wordmark-by" data-tauri-drag-region>${tx('by skuza')}</span>
+          <div class="wordmark" data-tauri-drag-region aria-label="VI Launcher">
+            ${LOGO_MARK}
+            <span class="wordmark-sub" data-tauri-drag-region>Launcher</span>
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
             ${Object.entries(pages).map(

@@ -1973,3 +1973,55 @@ html[dir="rtl"] .quick-pair .select-wrap:has(#quick-upscaler-mode) { width: 280p
   margin: 0;
   background: var(--raise);
 }
+
+/* VI Launcher branding */
+.wordmark {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.wordmark-mark {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 40%, transparent));
+}
+
+.wordmark-sub {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.rail-credit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 2px 0;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--fg-subtle, var(--fg-muted));
+  opacity: 0.8;
+}
+
+.rail-credit-author {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 820px) {
+  .wordmark-mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .wordmark-sub,
+  .rail-credit {
+    display: none;
+  }
+}

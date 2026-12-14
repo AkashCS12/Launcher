@@ -16,6 +16,7 @@ mod runtimes;
 mod save_import;
 mod settings;
 mod shortcut;
+mod tray;
 mod updater;
 mod window_state;
 
@@ -616,6 +617,9 @@ fn setup_launcher(app: &AppHandle) -> Result<()> {
     let base = platform::base_dir(&shortcut::launcher_path(app)?, || Ok(app.path().app_config_dir()?))?;
     app.manage(Launcher::new(base));
     instance::enter(app)?;
+    if let Err(error) = tray::create(app) {
+        eprintln!("System tray unavailable, the launcher will minimize instead: {error}");
+    }
     let play = std::env::args_os().nth(1).is_some_and(|arg| arg == quick_play::ARG);
     quick_play::start(app, play)
 }
@@ -646,10 +650,17 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event
-                && (window.state::<Launcher>().runner.busy() || !updater::begin_close())
-            {
-                api.prevent_close();
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let app = window.app_handle();
+                if window.state::<Launcher>().runner.busy() {
+                    // Quitting would stop the game: keep it running from the tray.
+                    api.prevent_close();
+                    if tray::available(app) {
+                        tray::hide(app);
+                    }
+                } else if !updater::begin_close() {
+                    api.prevent_close();
+                }
             }
             window_state::event(window, event);
         })
@@ -699,7 +710,7 @@ fn main() {
             save_import::commands::open_saves_folder,
         ])
         .run(tauri::generate_context!())
-        .expect("LARP Launcher failed to start");
+        .expect("VI Launcher failed to start");
 }
 
 // Preserve existing installations without selecting a developer-specific drive
