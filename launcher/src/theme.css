@@ -130,3 +130,76 @@
   --warn: #b8b8b8;
   --danger: #ffffff;
 }
+
+/* Vice City themes. Smart applies vice-sunset or leonida-day from the Windows color mode. */
+:root[data-theme="vice-sunset"] {
+  color-scheme: dark;
+  --bg: #110b16;
+  --bg-elevated: #170f1e;
+  --surface: #201628;
+  --surface-hover: #2b1e36;
+  --border: #2e2138;
+  --border-strong: #4a3558;
+  --fg: #fbf1f7;
+  --fg-muted: #bba6c4;
+  --fg-subtle: #7f6a8a;
+  --accent: #ff4fa0;
+  --accent-fg: #1a0010;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #fb7185;
+}
+
+:root[data-theme="ocean-drive"] {
+  color-scheme: dark;
+  --bg: #071216;
+  --bg-elevated: #0b191e;
+  --surface: #102229;
+  --surface-hover: #172e36;
+  --border: #1a3139;
+  --border-strong: #2b4c57;
+  --fg: #eefbfd;
+  --fg-muted: #94b8c0;
+  --fg-subtle: #5f8189;
+  --accent: #2dd4bf;
+  --accent-fg: #021614;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #f87171;
+}
+
+:root[data-theme="neon-nights"] {
+  color-scheme: dark;
+  --bg: #0b0a14;
+  --bg-elevated: #11101d;
+  --surface: #181628;
+  --surface-hover: #221f36;
+  --border: #252239;
+  --border-strong: #3d3859;
+  --fg: #f3f1ff;
+  --fg-muted: #a9a3c9;
+  --fg-subtle: #6f6990;
+  --accent: #a78bfa;
+  --accent-fg: #120826;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #f87171;
+}
+
+:root[data-theme="leonida-day"] {
+  color-scheme: light;
+  --bg: #f7f1e8;
+  --bg-elevated: #fcf8f2;
+  --surface: #efe6da;
+  --surface-hover: #e6dacb;
+  --border: #e2d6c6;
+  --border-strong: #c4b29c;
+  --fg: #2a211b;
+  --fg-muted: #6b5e54;
+  --fg-subtle: #94877b;
+  --accent: #d9472f;
+  --accent-fg: #ffffff;
+  --ok: #15803d;
+  --warn: #a16207;
+  --danger: #b91c1c;
+}

@@ -57,6 +57,7 @@ import {
   PALETTE_PRESETS,
   resolveEffectiveTokens,
   THEME_TOKENS,
+  watchSystemScheme,
 } from './palette'
 import type {
   AutoCenterMode,
@@ -4570,9 +4571,8 @@ function mountShell(): void {
 
       <div class="shell">
         <aside class="rail" aria-label="${tx('Launcher navigation')}">
-          <div class="wordmark" data-tauri-drag-region aria-label="VI Launcher, Akash Gupta">
+          <div class="wordmark" data-tauri-drag-region aria-label="VI Launcher">
             <span class="wordmark-name" data-tauri-drag-region>VI<span class="wordmark-sub">Launcher</span></span>
-            <span class="wordmark-by" data-tauri-drag-region>Akash Gupta</span>
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
             ${TABS.map(
@@ -4593,7 +4593,7 @@ function mountShell(): void {
             <div class="rail-update-btn" id="rail-update-btn" title="${tx('This launcher never connects to the internet.')}">
               <span class="rail-update-label">${tx('Offline build')}</span>
             </div>
-            <p class="rail-credit">Based on VODKA by skuza · GPL-3.0</p>
+            <p class="rail-credit"><span class="rail-credit-author">Akash Gupta</span><span>Based on VODKA by skuza · GPL-3.0</span></p>
           </div>
         </aside>
 
@@ -4725,6 +4725,11 @@ async function main(): Promise<void> {
   ])
 
   applyThemeToDocument(config.theme)
+  watchSystemScheme(() => {
+    if (detectActivePreset(config.theme) !== 'smart') return
+    applyThemeToDocument(config.theme)
+    updatePaletteTrigger()
+  })
   wireEvents()
   renderPane()
   void syncWindowMaxState()

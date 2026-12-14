@@ -1072,5 +1072,16 @@ export default {
   "Copy download link": "İndirme bağlantısını kopyala",
   "Copied download link.": "İndirme bağlantısı kopyalandı.",
   "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "Bu dosyaları tarayıcınızda indirin, ardından içe aktarın. Her dosya kullanılmadan önce SHA-256 ile doğrulanır.",
-  "Third-party and unsigned: import only if you trust it.": "Üçüncü taraf ve imzasız: yalnızca güveniyorsanız içe aktarın."
+  "Third-party and unsigned: import only if you trust it.": "Üçüncü taraf ve imzasız: yalnızca güveniyorsanız içe aktarın.",
+  "Smart": "Akıllı",
+  "Night-purple with hot pink neon": "Gece moru ve sıcak pembe neon",
+  "Deep sea blue with teal neon": "Derin deniz mavisi ve turkuaz neon",
+  "Midnight indigo with electric violet": "Gece yarısı çividi ve elektrik moru",
+  "Sunlit sand with coral": "Güneşli kum ve mercan",
+  "Follows Windows: Vice Sunset when dark, Leonida Day when light": "Windows'u izler: koyu modda Vice Sunset, açık modda Leonida Day",
+  "Hides the launcher in the system tray while you play and brings it back when you quit.": "Oynarken başlatıcıyı sistem tepsisinde gizler ve oyundan çıkınca geri getirir.",
+  "Vice Sunset": "Vice Sunset",
+  "Ocean Drive": "Ocean Drive",
+  "Neon Nights": "Neon Nights",
+  "Leonida Day": "Leonida Day"
 } satisfies Record<string, string>

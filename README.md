@@ -7,6 +7,8 @@
 - **No web links or HTTP client.** The community and driver links are gone, and the HTTP/TLS libraries are no longer compiled in. The web view is restricted to the launcher's own pages, with Chromium background networking turned off.
 - **No automatic admin prompts.** Play no longer asks for administrator rights to apply the NVIDIA shader profile. Apply it from **PC Setup** if you need it.
 - **Third-party DLLs are opt-in.** MFG-Unlocker and DLSS INT8 are marked as third-party and unsigned. `get-runtimes.ps1` no longer downloads MFG-Unlocker unless you name it.
+- **System tray while playing.** With *Minimize Launcher While Playing* on, the launcher hides in the system tray once the game starts and comes back when you quit. Closing the window during play also sends it to the tray instead of stopping the game. The tray menu has **Show VI Launcher** and **Stop the game and quit**. The launcher keeps running because it records the game's log, console, frame rate and crash diagnostics.
+- **Vice City themes.** Choose *Vice Sunset*, *Ocean Drive*, *Neon Nights* or *Leonida Day*, or pick *Smart* to use Vice Sunset when Windows is in dark mode and Leonida Day in light mode. Smart switches live when Windows changes mode.
 - **Optional firewall rules.** From an elevated PowerShell, `scripts\block-network.ps1` adds Windows Firewall rules that block `vodka.exe` and `vodka-launcher.exe`. Run it with `-Remove` to undo.
 
 `vodka.exe` already keeps the game offline: it only lets the title reach loopback (your own PC). See `SOURCE.md` in the repository for the exact list of changes.

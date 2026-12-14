@@ -10,7 +10,7 @@ use std::{
 
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 use crate::{
     config::{self, Config, GAME_EXE, PlayStationInput},
@@ -1257,10 +1257,7 @@ impl Runner {
             ));
             let result = runner.run(first, &config, &root, nvidia, &mut output);
             if kind == Kind::Play && config.launch.auto_minimize {
-                if let Some(window) = output.app.get_webview_window("main") {
-                    let _ = window.unminimize();
-                    let _ = window.set_focus();
-                }
+                crate::tray::restore(&output.app);
             }
             let mut active = runner.active.lock().unwrap();
             output.status.active = false;
@@ -1431,9 +1428,7 @@ impl Runner {
         if output.status.kind == Kind::Play {
             output.message("Game running");
             if minimize_window {
-                if let Some(window) = output.app.get_webview_window("main") {
-                    let _ = window.minimize();
-                }
+                crate::tray::hide(&output.app);
             }
         } else if output.status.kind == Kind::Profile {
             output.message("Applying NVIDIA shader profile");

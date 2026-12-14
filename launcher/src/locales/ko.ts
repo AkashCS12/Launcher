@@ -1287,5 +1287,16 @@ export default {
   "Copy download link": "다운로드 링크 복사",
   "Copied download link.": "다운로드 링크를 복사했습니다.",
   "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "브라우저에서 이 파일들을 다운로드한 뒤 가져오기를 사용하세요. 모든 파일은 사용 전에 SHA-256으로 확인됩니다.",
-  "Third-party and unsigned: import only if you trust it.": "서드파티이며 서명되지 않음: 신뢰하는 경우에만 가져오세요."
+  "Third-party and unsigned: import only if you trust it.": "서드파티이며 서명되지 않음: 신뢰하는 경우에만 가져오세요.",
+  "Smart": "스마트",
+  "Night-purple with hot pink neon": "밤의 보라색과 핫핑크 네온",
+  "Deep sea blue with teal neon": "깊은 바다색과 청록 네온",
+  "Midnight indigo with electric violet": "한밤의 인디고와 일렉트릭 바이올렛",
+  "Sunlit sand with coral": "햇살 가득한 모래와 코랄",
+  "Follows Windows: Vice Sunset when dark, Leonida Day when light": "Windows를 따름: 다크 모드에서는 Vice Sunset, 라이트 모드에서는 Leonida Day",
+  "Hides the launcher in the system tray while you play and brings it back when you quit.": "게임 중에는 런처를 시스템 트레이에 숨기고 게임을 종료하면 다시 표시합니다.",
+  "Vice Sunset": "Vice Sunset",
+  "Ocean Drive": "Ocean Drive",
+  "Neon Nights": "Neon Nights",
+  "Leonida Day": "Leonida Day"
 } satisfies Record<string, string>

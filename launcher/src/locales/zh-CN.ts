@@ -1272,5 +1272,16 @@ export default {
   "Copy download link": "复制下载链接",
   "Copied download link.": "已复制下载链接。",
   "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "请在浏览器中下载这些文件，然后导入。每个文件在使用前都会校验 SHA-256。",
-  "Third-party and unsigned: import only if you trust it.": "第三方且未签名：仅在信任时导入。"
+  "Third-party and unsigned: import only if you trust it.": "第三方且未签名：仅在信任时导入。",
+  "Smart": "智能",
+  "Night-purple with hot pink neon": "夜紫配热粉霓虹",
+  "Deep sea blue with teal neon": "深海蓝配青绿霓虹",
+  "Midnight indigo with electric violet": "午夜靛蓝配电光紫",
+  "Sunlit sand with coral": "阳光沙滩配珊瑚色",
+  "Follows Windows: Vice Sunset when dark, Leonida Day when light": "跟随 Windows：深色模式用 Vice Sunset，浅色模式用 Leonida Day",
+  "Hides the launcher in the system tray while you play and brings it back when you quit.": "游戏时将启动器隐藏到系统托盘，退出游戏后自动恢复。",
+  "Vice Sunset": "Vice Sunset",
+  "Ocean Drive": "Ocean Drive",
+  "Neon Nights": "Neon Nights",
+  "Leonida Day": "Leonida Day"
 } satisfies Record<string, string>

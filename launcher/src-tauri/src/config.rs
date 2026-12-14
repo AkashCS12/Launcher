@@ -409,7 +409,8 @@ impl Config {
         ensure!(
             matches!(
                 self.theme.preset.as_str(),
-                "ember" | "obsidian" | "paper" | "zinc" | "chalk"
+                "ember" | "obsidian" | "paper" | "zinc" | "chalk" | "vice-sunset" | "ocean-drive"
+                    | "neon-nights" | "leonida-day" | "smart"
             ),
             "Unknown theme"
         );
@@ -717,6 +718,19 @@ mod tests {
         };
         assert!(migrate_core_exe(&mut paths, None));
         assert_eq!(paths.larp_exe, vodka);
+    }
+
+    #[test]
+    fn vice_city_and_smart_themes_save_and_unknown_themes_are_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut config = Config::initial(dir.path());
+        for preset in ["vice-sunset", "ocean-drive", "neon-nights", "leonida-day", "smart"] {
+            config.theme.preset = preset.into();
+            config.save(dir.path()).unwrap();
+            assert_eq!(Config::load(dir.path()).unwrap().theme.preset, preset);
+        }
+        config.theme.preset = "vice".into();
+        assert!(config.save(dir.path()).is_err());
     }
 
     #[test]

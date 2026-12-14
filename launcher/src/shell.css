@@ -1695,7 +1695,7 @@ html[dir="rtl"] .select-native[data-option="resolution"]:has(option:checked:not(
   align-items: baseline;
   gap: 8px;
   font-size: 40px;
-  background: linear-gradient(120deg, var(--fg) 0%, var(--fg) 45%, var(--accent) 100%);
+  background: linear-gradient(100deg, var(--accent) 10%, color-mix(in srgb, var(--accent) 40%, var(--fg)) 90%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1758,4 +1758,15 @@ html[dir="rtl"] .select-native[data-option="resolution"]:has(option:checked:not(
   width: 15px;
   height: 15px;
   color: var(--accent);
+}
+
+.rail-credit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rail-credit-author {
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }

@@ -1072,5 +1072,16 @@ export default {
   "Copy download link": "Download-Link kopieren",
   "Copied download link.": "Download-Link kopiert.",
   "Download these files in your browser, then Import them. Every file is checked against its SHA-256 before use.": "Lade diese Dateien im Browser herunter und importiere sie dann. Jede Datei wird vor der Nutzung per SHA-256 geprüft.",
-  "Third-party and unsigned: import only if you trust it.": "Drittanbieter und nicht signiert: nur importieren, wenn du ihm vertraust."
+  "Third-party and unsigned: import only if you trust it.": "Drittanbieter und nicht signiert: nur importieren, wenn du ihm vertraust.",
+  "Smart": "Smart",
+  "Night-purple with hot pink neon": "Nachtviolett mit knalligem Pink-Neon",
+  "Deep sea blue with teal neon": "Tiefseeblau mit Türkis-Neon",
+  "Midnight indigo with electric violet": "Mitternachtsindigo mit elektrischem Violett",
+  "Sunlit sand with coral": "Sonniger Sand mit Koralle",
+  "Follows Windows: Vice Sunset when dark, Leonida Day when light": "Folgt Windows: Vice Sunset im dunklen, Leonida Day im hellen Modus",
+  "Hides the launcher in the system tray while you play and brings it back when you quit.": "Blendet den Launcher während des Spielens im Infobereich aus und holt ihn nach dem Beenden zurück.",
+  "Vice Sunset": "Vice Sunset",
+  "Ocean Drive": "Ocean Drive",
+  "Neon Nights": "Neon Nights",
+  "Leonida Day": "Leonida Day"
 } satisfies Record<string, string>

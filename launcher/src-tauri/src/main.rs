@@ -10,6 +10,7 @@ mod process;
 mod runtimes;
 mod save_import;
 mod settings;
+mod tray;
 
 use std::{
     fs,
@@ -448,10 +449,20 @@ fn main() {
                 show_window_error(error);
             }
             result?;
+            if let Err(error) = tray::create(app) {
+                eprintln!("System tray unavailable, the launcher will minimize instead: {error}");
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { .. } = event {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let app = window.app_handle();
+                // Closing would stop the game: keep it running from the tray.
+                if window.state::<Launcher>().runner.busy() && tray::available(app) {
+                    api.prevent_close();
+                    tray::hide(app);
+                    return;
+                }
                 let _ = window.state::<Launcher>().runner.stop();
             }
         })

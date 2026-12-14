@@ -202,7 +202,7 @@ export const launchFields: LaunchFieldMeta[] = [
   {
     key: 'autoMinimize',
     label: 'Minimize Launcher While Playing',
-    description: 'Restores the launcher when you quit the game.',
+    description: 'Hides the launcher in the system tray while you play and brings it back when you quit.',
     control: 'toggle',
   },
   {

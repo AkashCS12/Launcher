@@ -16,6 +16,9 @@ Launcher (`launcher/`):
 - Removed the developer-specific `F:/UserData/larp-launcher` settings location.
 - WebView2 starts with background networking, component updates, domain reliability and pings disabled.
 - Rebranded as VI Launcher (window title, wordmark, version badge, app identifier `app.akashcs12.vilauncher`).
+- While playing, the launcher hides in the system tray (new `src-tauri/src/tray.rs`, Tauri `tray-icon` feature) and closing the window during play hides it instead of stopping the game.
+- Added the Vice Sunset, Ocean Drive, Neon Nights and Leonida Day themes, plus Smart, which follows the Windows light or dark mode.
+- Fixed the XeSS and DLSS runtime buttons, which pointed at the removed downloader, so they open the Runtimes page.
 - Added translations for new strings in all supported languages.
 
 Scripts and CI:
