@@ -29,6 +29,8 @@ Scripts and packaging:
 
 Runtime (`crates/`, `apps/`, `shaders/`): unchanged.
 
+Shader pack: the package ships the official VODKA 0.7.3 `shader-replace` folder unchanged (`third-party/vodka-shader-pack-0.7.3/`), because the build runner's DXC produces different DXIL and the launcher checks for the exact official pack.
+
 To compare with upstream:
 
     git clone https://github.com/skuza-oss/vodka && cd vodka && git checkout v0.7.3

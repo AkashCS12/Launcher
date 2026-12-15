@@ -67,6 +67,23 @@ jobs:
           VI_COMMIT: ${{ github.sha }}
         run: .\scripts\build-release.ps1 -SkipInstaller -BuildId ${{ steps.runtime.outputs.id }}
 
+      # The runner's DXC makes different DXIL than the release toolchain, and
+      # the launcher checks for the exact official pack, so ship that pack.
+      - name: Use the official shader pack
+        run: |
+          Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+          $pack = Resolve-Path third-party\vodka-shader-pack-0.7.3
+          $zip = [IO.Compression.ZipFile]::Open((Resolve-Path dist\vodka-win64.zip), 'Update')
+          try {
+            foreach ($entry in @($zip.Entries | Where-Object { $_.FullName.StartsWith('shader-replace/') })) { $entry.Delete() }
+            $files = Get-ChildItem (Join-Path $pack 'shader-replace') -File -Recurse
+            foreach ($file in $files) {
+              $name = $file.FullName.Substring($pack.Path.Length + 1).Replace('\', '/')
+              [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $name, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+            }
+            Write-Host "Packaged $($files.Count) official shader files."
+          } finally { $zip.Dispose() }
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         continue-on-error: true
         with:
