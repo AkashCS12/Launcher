@@ -15,7 +15,7 @@ Launcher (`launcher/`):
 - WebView2 starts with background networking, component updates, domain reliability and pings disabled.
 - System tray while the game runs (`src-tauri/src/tray.rs`, Windows `tray-icon` feature).
 - Vice Sunset, Ocean Drive, Neon Nights and Leonida Day themes, plus Smart (follows Windows light or dark mode).
-- VI Launcher branding: emblem logo (`branding/vi-launcher-icon.svg`, small-size variant `vi-launcher-icon-small.svg`) with a theme-tinted glow in the app, titles, app identifier `app.akashcs12.vilauncher`, author credit.
+- VI Launcher branding: VI logo provided by Akash Gupta (`branding/vi-logo.png`, app icon `branding/vi-launcher-icon.png`) with a theme-tinted glow in the app, titles, app identifier `app.akashcs12.vilauncher`, author credit.
 - Launcher text says VI instead of VODKA, with translations. Messages matched against the runtime's own output keep its wording.
 
 Scripts and packaging:
