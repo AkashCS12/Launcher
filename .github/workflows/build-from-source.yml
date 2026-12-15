@@ -54,6 +54,12 @@ jobs:
           Get-Content dist\SHA256SUMS.txt
           Get-ChildItem dist\vodka-win64\*.exe | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize
 
+      - name: Check the shader pack
+        run: |
+          $zip = Get-ChildItem dist\VI-Launcher-v*-win64.zip | Select-Object -First 1
+          python scripts\tests\shader-fingerprint.py $zip.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'The packaged shader pack does not match what the launcher checks for.' }
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: vi-launcher-win64
