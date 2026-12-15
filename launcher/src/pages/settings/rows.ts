@@ -103,7 +103,8 @@ function gameRows(): string {
         </div>
         <div class="setting-control-cell">
           <span class="runtime-tag" title="${tx('VI Launcher never checks for updates online. It only goes online when you install a runtime.')}">${tx('No auto-updates')}</span>
-          ${state.boot?.platform?.zipUpdate ? `<button type="button" class="btn sm" data-action="update-from-zip">${icons.upload}${tx('Update from ZIP…')}</button>` : ''}
+          ${state.boot?.platform?.zipUpdate ? `<button type="button" class="btn sm" data-action="update-from-github">${icons.download}${tx('Check GitHub for updates')}</button>
+          <button type="button" class="btn sm" data-action="update-from-zip">${icons.upload}${tx('Update from ZIP…')}</button>` : ''}
         </div>
       </div>
       ${renderLauncherRows()}

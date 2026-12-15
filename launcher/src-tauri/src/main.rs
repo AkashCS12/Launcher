@@ -453,6 +453,23 @@ async fn inspect_update_zip(larp_exe: PathBuf, zip: PathBuf) -> Reply<updater::Z
 }
 
 #[tauri::command]
+async fn check_github_update() -> Reply<updater::github::GithubUpdate> {
+    platform::authorize_zip_update()?;
+    async_runtime::spawn_blocking(|| reply(updater::github::check()))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn download_github_update(app: AppHandle, state: State<'_, Launcher>) -> Reply<PathBuf> {
+    platform::authorize_zip_update()?;
+    let dir = state.base.join("updates");
+    async_runtime::spawn_blocking(move || reply(updater::github::download(&app, &dir)))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn install_update_zip(
     app: AppHandle,
     state: State<'_, Launcher>,
@@ -718,6 +735,8 @@ fn main() {
             import_runtime,
             inspect_update_zip,
             install_update_zip,
+            check_github_update,
+            download_github_update,
             open_logs,
             open_cache,
             list_mods,

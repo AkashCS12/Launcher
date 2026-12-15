@@ -517,6 +517,7 @@ pub(crate) fn run_checks(config: &Config, root: &Path, console: &str, texture: &
     checks.extend(check_hags(&facts));
     checks.push(check_game_files(&config.paths.game_dir));
     checks.push(check_shader_replace(config, root));
+    checks.extend(crate::pcsetup::dlssnr::check(root, config.paths.larp_exe.parent()));
     checks.push(check_controllers(&procs));
     checks.extend(check_overlays(&procs));
     checks.push(check_memory(&facts, &config.paths.cache_dir));
@@ -529,6 +530,7 @@ pub(crate) enum SetupFix<'a> {
     NvProfile(&'a Path),
     GpuPref(&'a Path),
     Shaders,
+    DlssNr,
 }
 
 // An explicit fix can arrive independently of the last automatic check.
@@ -539,6 +541,7 @@ pub(crate) fn setup_fix<'a>(id: &str, exe: &'a Path) -> Result<SetupFix<'a>> {
         "nvprofile" => Ok(SetupFix::NvProfile(setup_runner(exe)?)),
         "gpupref" => Ok(SetupFix::GpuPref(setup_runner(exe)?)),
         "shaders" => Ok(SetupFix::Shaders),
+        "dlssnr" => Ok(SetupFix::DlssNr),
         other => bail!("Nothing to apply for {other}"),
     }
 }
@@ -580,5 +583,6 @@ pub(crate) fn apply(id: &str, config: &Config, root: &Path) -> Result<String> {
             Ok("VI.exe now runs on the High performance GPU.".into())
         }
         SetupFix::Shaders => crate::pcsetup::shaders::clean_shaders(config, root),
+        SetupFix::DlssNr => crate::pcsetup::dlssnr::move_aside(root, config.paths.larp_exe.parent()),
     }
 }

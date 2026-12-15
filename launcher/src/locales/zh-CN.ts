@@ -1635,5 +1635,14 @@ export default {
   "Include community runtimes": "包括社区运行库",
   "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "来自社区 GitHub 项目的未签名文件，使用固定的 SHA-256 哈希校验。",
   "Community file: unsigned, checked against a pinned SHA-256.": "社区文件：未签名，已用固定的 SHA-256 校验。",
-  "{0} of {1} runtimes installed. Failed: {2}": "已安装 {0}/{1} 个运行库。失败：{2}"
+  "{0} of {1} runtimes installed. Failed: {2}": "已安装 {0}/{1} 个运行库。失败：{2}",
+  "Check GitHub for updates": "在 GitHub 上检查更新",
+  "Only the launcher changes. VI.exe stays the same, so your shader cache stays warm.": "只有启动器有变化。VI.exe 保持不变，因此着色器缓存会保留。",
+  "This build updates VI.exe, so the first start takes longer while shaders are checked again.": "此版本更新了 VI.exe，因此首次启动时会重新检查着色器，耗时更长。",
+  "You have the latest build ({0}).": "你已是最新版本（{0}）。",
+  "Download {0}?": "下载 {0}？",
+  "A newer build is on GitHub.": "GitHub 上有更新的版本。",
+  "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "安装前会用同一发布中的 SHA256SUMS.txt 进行校验。",
+  "Download": "下载",
+  "Downloading update…": "正在下载更新…"
 } satisfies Record<string, string>

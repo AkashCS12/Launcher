@@ -16,6 +16,8 @@ use zip::ZipArchive;
 const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
 const MAX_MEMBER: u64 = 192 * 1024 * 1024;
 const NR_DLL: &str = "nvngx_dlssnr.dll";
+/// NVIDIA's signed DLSS 5 model, the only nvngx_dlssnr.dll NGX may find.
+pub(crate) const NR_SIGNED_SHA256: &str = "2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f";
 // Only the pinned NR archive and its two known DLLs need higher limits.
 const NR_ARCHIVE_SIZE: u64 = 745_405_590;
 const NR_MAX_MEMBER: u64 = 276_162_560;
@@ -203,7 +205,7 @@ const PACKAGES: &[Package] = &[
         members: &[Member::new(
             NR_DLL,
             "OptiScaler/streamline/nvngx_dlssnr.dll",
-            "2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f",
+            NR_SIGNED_SHA256,
         )],
     },
     #[cfg(windows)]

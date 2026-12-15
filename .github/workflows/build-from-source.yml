@@ -21,6 +21,27 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      # The runtime's build ID follows only from the sources that make VI.exe,
+      # so a launcher-only change keeps VI.exe and its warm shader caches.
+      - name: Runtime build ID
+        id: runtime
+        run: |
+          $inputs = 'apps', 'crates', 'shaders', 'third-party', '.cargo', 'Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', 'scripts/build-release.ps1'
+          $trees = foreach ($path in $inputs) {
+            $tree = git rev-parse "HEAD:$path"
+            if ($LASTEXITCODE -ne 0) { throw "Missing runtime input $path" }
+            "$path $tree"
+          }
+          $sha = [Security.Cryptography.SHA256]::Create()
+          $hex = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($trees -join "`n")) | ForEach-Object { $_.ToString('x2') })
+          $env:TZ = 'UTC'
+          $date = git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S -- @inputs
+          if ($date -notmatch '^\d{14}$') { throw "Could not date the runtime sources ($date)" }
+          $id = "$($hex.Substring(0, 12))-$date"
+          Write-Host "Runtime build ID $id"
+          "id=$id" | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -42,7 +63,47 @@ jobs:
         run: .\scripts\check.ps1 -Scope Launcher
 
       - name: Build portable release
-        run: .\scripts\build-release.ps1 -SkipInstaller
+        env:
+          VI_COMMIT: ${{ github.sha }}
+        run: .\scripts\build-release.ps1 -SkipInstaller -BuildId ${{ steps.runtime.outputs.id }}
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        continue-on-error: true
+        with:
+          ref: build-output
+          path: previous
+          persist-credentials: false
+
+      # Same runtime sources: ship the previous VI.exe and shader pack byte for
+      # byte, so Update from ZIP keeps every cache keyed by the executable.
+      - name: Keep the previous runtime when its sources are unchanged
+        run: |
+          Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+          $previous = Get-ChildItem previous\VI-Launcher-v*-win64.zip -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $previous) { Write-Host 'No previous build to reuse.'; exit 0 }
+          $id = '${{ steps.runtime.outputs.id }}'
+          $old = [IO.Compression.ZipFile]::OpenRead($previous.FullName)
+          try {
+            $core = $old.GetEntry('VI.exe')
+            if (-not $core) { Write-Host 'Previous build has no VI.exe.'; exit 0 }
+            $stream = $core.Open(); $memory = New-Object IO.MemoryStream; $stream.CopyTo($memory); $stream.Dispose()
+            $bytes = $memory.ToArray()
+            $text = [Text.Encoding]::GetEncoding(28591).GetString($bytes)
+            if (-not $text.Contains("VODKA-BUILD-ID:$id;")) { Write-Host "Runtime sources changed since $($previous.Name); shipping the new VI.exe."; exit 0 }
+            $keep = { param($name) $name -eq 'VI.exe' -or ($name.StartsWith('shader-replace/') -and -not $name.EndsWith('/')) }
+            $new = [IO.Compression.ZipFile]::Open((Resolve-Path dist\vodka-win64.zip), 'Update')
+            try {
+              foreach ($entry in @($new.Entries | Where-Object { & $keep $_.FullName })) { $entry.Delete() }
+              foreach ($entry in @($old.Entries | Where-Object { & $keep $_.FullName })) {
+                $copy = $new.CreateEntry($entry.FullName, [IO.Compression.CompressionLevel]::Optimal)
+                $copy.LastWriteTime = $entry.LastWriteTime
+                $from = $entry.Open(); $to = $copy.Open()
+                try { $from.CopyTo($to) } finally { $to.Dispose(); $from.Dispose() }
+              }
+            } finally { $new.Dispose() }
+            [IO.File]::WriteAllBytes((Join-Path (Resolve-Path dist\vodka-win64) 'VI.exe'), $bytes)
+            Write-Host "Reused VI.exe and shader-replace from $($previous.Name)."
+          } finally { $old.Dispose() }
 
       - name: Name the package
         run: |

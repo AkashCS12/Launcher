@@ -17,6 +17,7 @@ use serde::Serialize;
 
 use crate::config::Config;
 
+pub(crate) mod dlssnr;
 pub(crate) mod shaders;
 mod sources;
 pub(crate) use crate::platform::checks::*;
@@ -162,7 +163,9 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
     };
     check.status = Status::Bad;
     check.fix = None;
-    check.detail = format!("{issue} Restore the entire shader-replace folder from the matching release.");
+    check.detail = format!(
+        "{issue} Reinstall this build with Update from ZIP or Check GitHub for updates to restore the shader-replace folder."
+    );
     check
 }
 

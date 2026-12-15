@@ -152,6 +152,17 @@ export interface ZipUpdate {
   installedBuild: string | null
   checksum: 'verified' | 'none'
   shaders: number
+  runtimeChanged: boolean
+  launcherChanged: boolean
+}
+
+export interface GithubUpdate {
+  available: boolean
+  tag: string
+  title: string
+  published: string | null
+  size: number
+  current: string | null
 }
 
 export interface UpdateInfo {

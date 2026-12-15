@@ -1,0 +1,268 @@
+//! Update check against the public releases of the repository VI Launcher is
+//! built from. Only runs when the user presses Check. The ZIP and its
+//! SHA256SUMS.txt are downloaded side by side, the hash must match, and the
+//! result goes through the same validation and confirmation as a picked ZIP.
+
+use std::{
+    fs::{self, File},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+use anyhow::{Context, Result, bail, ensure};
+use reqwest::blocking::Client;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use tauri::{AppHandle, Emitter};
+
+pub const REPO: &str = "AkashCS12/Launcher";
+/// Commit this launcher was built from, set by the build workflow.
+pub const COMMIT: Option<&str> = option_env!("VI_COMMIT");
+
+const SUMS: &str = "SHA256SUMS.txt";
+const MAX_SUMS: u64 = 64 * 1024;
+
+#[derive(Deserialize)]
+struct Release {
+    tag_name: String,
+    name: Option<String>,
+    published_at: Option<String>,
+    assets: Vec<Asset>,
+}
+
+#[derive(Deserialize, Clone)]
+struct Asset {
+    name: String,
+    browser_download_url: String,
+    size: u64,
+}
+
+#[derive(Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GithubUpdate {
+    pub available: bool,
+    pub tag: String,
+    pub title: String,
+    pub published: Option<String>,
+    pub size: u64,
+    pub current: Option<String>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct Progress {
+    stage: &'static str,
+    message: String,
+    bytes: u64,
+    total: Option<u64>,
+}
+
+fn client() -> Result<Client> {
+    Ok(Client::builder()
+        .https_only(true)
+        .connect_timeout(Duration::from_secs(15))
+        .timeout(Duration::from_secs(900))
+        .user_agent("VI Launcher")
+        .build()?)
+}
+
+/// Tags are `vi-<first 12 hex digits of the commit>`.
+fn tag_commit(tag: &str) -> Option<&str> {
+    tag.strip_prefix("vi-")
+        .filter(|c| c.len() == 12 && c.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+fn current() -> Option<String> {
+    COMMIT.filter(|c| c.len() >= 12).map(|c| c[..12].to_ascii_lowercase())
+}
+
+fn is_package(name: &str) -> bool {
+    name.starts_with("VI-Launcher-v") && name.ends_with("-win64.zip") && !name.contains(['/', '\\'])
+}
+
+fn trusted_url(url: &str) -> bool {
+    url.starts_with(&format!("https://github.com/{REPO}/releases/download/"))
+}
+
+fn latest(client: &Client) -> Result<Release> {
+    let response = client
+        .get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .context("Could not reach GitHub")?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        bail!("No published builds found on GitHub. The {REPO} repository must be public and have a release.");
+    }
+    let body = response.error_for_status().context("GitHub refused the update check")?.text()?;
+    serde_json::from_str(&body).context("GitHub sent an unexpected reply")
+}
+
+fn assets(release: &Release) -> Result<(Asset, Asset)> {
+    let zip = release
+        .assets
+        .iter()
+        .find(|a| is_package(&a.name))
+        .context("The latest release has no VI Launcher ZIP")?;
+    let sums = release
+        .assets
+        .iter()
+        .find(|a| a.name == SUMS)
+        .context("The latest release has no SHA256SUMS.txt")?;
+    ensure!(
+        trusted_url(&zip.browser_download_url) && trusted_url(&sums.browser_download_url),
+        "The latest release points outside {REPO}"
+    );
+    ensure!(zip.size <= super::MAX_RELEASE_ZIP && sums.size <= MAX_SUMS, "The latest release is too large");
+    Ok((zip.clone(), sums.clone()))
+}
+
+fn summary(release: &Release, size: u64) -> GithubUpdate {
+    let current = current();
+    let available = match (tag_commit(&release.tag_name), current.as_deref()) {
+        (Some(tag), Some(own)) => !tag.eq_ignore_ascii_case(own),
+        _ => true,
+    };
+    GithubUpdate {
+        available,
+        tag: release.tag_name.clone(),
+        title: release.name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| release.tag_name.clone()),
+        published: release.published_at.clone(),
+        size,
+        current,
+    }
+}
+
+pub fn check() -> Result<GithubUpdate> {
+    let release = latest(&client()?)?;
+    let (zip, _) = assets(&release)?;
+    Ok(summary(&release, zip.size))
+}
+
+fn emit(app: &AppHandle, bytes: u64, total: Option<u64>) {
+    let _ = app.emit(
+        "update-progress",
+        Progress { stage: "downloading", message: "Downloading update…".into(), bytes, total },
+    );
+}
+
+fn fetch(client: &Client, url: &str, dest: &Path, limit: u64, mut progress: impl FnMut(u64)) -> Result<String> {
+    let mut response = client.get(url).send()?.error_for_status()?;
+    let total = response.content_length();
+    ensure!(total.is_none_or(|n| n <= limit), "Download exceeds its size limit");
+    let mut file = File::create(dest).with_context(|| format!("Creating {}", dest.display()))?;
+    let mut digest = Sha256::new();
+    let mut buffer = vec![0; 1 << 16];
+    let mut done = 0u64;
+    loop {
+        let read = response.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        done += read as u64;
+        ensure!(done <= limit, "Download exceeds its size limit");
+        digest.update(&buffer[..read]);
+        file.write_all(&buffer[..read])?;
+        progress(done);
+    }
+    file.sync_all()?;
+    Ok(format!("{:x}", digest.finalize()))
+}
+
+fn expected_hash(sums: &str, name: &str) -> Option<String> {
+    sums.lines()
+        .filter_map(|line| line.split_once(char::is_whitespace))
+        .find(|(_, file)| file.trim().trim_start_matches('*') == name)
+        .map(|(hash, _)| hash.trim().to_ascii_lowercase())
+        .filter(|hash| hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// Downloads the latest release into `dir` and returns the ZIP's path. The
+/// folder keeps only the newest download.
+pub fn download(app: &AppHandle, dir: &Path) -> Result<PathBuf> {
+    let client = client()?;
+    let release = latest(&client)?;
+    let (zip, sums) = assets(&release)?;
+    fs::create_dir_all(dir).with_context(|| format!("Creating {}", dir.display()))?;
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if is_package(&name) || name == SUMS || name.ends_with(".part") {
+                let _ = fs::remove_file(entry.path());
+            }
+        }
+    }
+    let sums_path = dir.join(SUMS);
+    fetch(&client, &sums.browser_download_url, &sums_path, MAX_SUMS, |_| {})?;
+    let expected = expected_hash(&fs::read_to_string(&sums_path)?, &zip.name)
+        .with_context(|| format!("SHA256SUMS.txt in the release does not list {}", zip.name))?;
+    let part = dir.join(format!("{}.part", zip.name));
+    emit(app, 0, Some(zip.size));
+    let mut last = 0;
+    let actual = fetch(&client, &zip.browser_download_url, &part, super::MAX_RELEASE_ZIP, |done| {
+        if done - last >= 1 << 20 || done == zip.size {
+            last = done;
+            emit(app, done, Some(zip.size));
+        }
+    })
+    .context("Downloading the update")?;
+    if actual != expected {
+        let _ = fs::remove_file(&part);
+        bail!("The downloaded {} does not match SHA256SUMS.txt. Try again.", zip.name);
+    }
+    let path = dir.join(&zip.name);
+    fs::rename(&part, &path)?;
+    Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn release(tag: &str, assets: &[(&str, &str)]) -> Release {
+        Release {
+            tag_name: tag.into(),
+            name: Some("VI Launcher v0.7.3".into()),
+            published_at: None,
+            assets: assets
+                .iter()
+                .map(|(name, url)| Asset { name: (*name).into(), browser_download_url: (*url).into(), size: 10 })
+                .collect(),
+        }
+    }
+
+    const ZIP_URL: &str = "https://github.com/AkashCS12/Launcher/releases/download/vi-0123456789ab/VI-Launcher-v0.7.3-win64.zip";
+    const SUMS_URL: &str = "https://github.com/AkashCS12/Launcher/releases/download/vi-0123456789ab/SHA256SUMS.txt";
+
+    #[test]
+    fn finds_the_package_and_refuses_foreign_urls() {
+        let ok = release("vi-0123456789ab", &[("VI-Launcher-v0.7.3-win64.zip", ZIP_URL), (SUMS, SUMS_URL)]);
+        assert_eq!(assets(&ok).unwrap().0.name, "VI-Launcher-v0.7.3-win64.zip");
+        let foreign = release("vi-0123456789ab", &[("VI-Launcher-v0.7.3-win64.zip", "https://evil.example/x.zip"), (SUMS, SUMS_URL)]);
+        assert!(assets(&foreign).is_err());
+        assert!(assets(&release("vi-0123456789ab", &[("vodka-win64.zip", ZIP_URL), (SUMS, SUMS_URL)])).is_err());
+        assert!(assets(&release("vi-0123456789ab", &[("VI-Launcher-v0.7.3-win64.zip", ZIP_URL)])).is_err());
+    }
+
+    #[test]
+    fn compares_release_tags_with_the_build_commit() {
+        assert_eq!(tag_commit("vi-0123456789ab"), Some("0123456789ab"));
+        assert_eq!(tag_commit("v0.7.3"), None);
+        let ok = release("vi-0123456789ab", &[]);
+        let update = summary(&ok, 10);
+        match current() {
+            Some(own) => assert_eq!(update.available, own != "0123456789ab"),
+            None => assert!(update.available),
+        }
+    }
+
+    #[test]
+    fn reads_sha256sums() {
+        let hash = "a".repeat(64);
+        let sums = format!("{hash}  VI-Launcher-v0.7.3-win64.zip\n");
+        assert_eq!(expected_hash(&sums, "VI-Launcher-v0.7.3-win64.zip").as_deref(), Some(hash.as_str()));
+        assert_eq!(expected_hash(&sums, "other.zip"), None);
+        assert_eq!(expected_hash("zz  VI-Launcher-v0.7.3-win64.zip", "VI-Launcher-v0.7.3-win64.zip"), None);
+    }
+}

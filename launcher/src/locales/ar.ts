@@ -1433,5 +1433,14 @@ export default {
   "Include community runtimes": "تضمين أوقات تشغيل المجتمع",
   "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "ملفات غير موقّعة من مشاريع المجتمع على GitHub، يتم التحقق منها ببصمات SHA-256 مثبّتة.",
   "Community file: unsigned, checked against a pinned SHA-256.": "ملف من المجتمع: غير موقّع، تم التحقق منه ببصمة SHA-256 مثبّتة.",
-  "{0} of {1} runtimes installed. Failed: {2}": "تم تثبيت {0} من {1}. فشل: {2}"
+  "{0} of {1} runtimes installed. Failed: {2}": "تم تثبيت {0} من {1}. فشل: {2}",
+  "Check GitHub for updates": "البحث عن تحديثات على GitHub",
+  "Only the launcher changes. VI.exe stays the same, so your shader cache stays warm.": "يتغيّر المشغّل فقط. يبقى VI.exe كما هو، لذا تبقى ذاكرة المظللات المؤقتة جاهزة.",
+  "This build updates VI.exe, so the first start takes longer while shaders are checked again.": "يحدّث هذا الإصدار VI.exe، لذا يستغرق التشغيل الأول وقتًا أطول أثناء إعادة فحص المظللات.",
+  "You have the latest build ({0}).": "لديك أحدث إصدار ({0}).",
+  "Download {0}?": "تنزيل {0}؟",
+  "A newer build is on GitHub.": "يتوفر إصدار أحدث على GitHub.",
+  "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "يتم التحقق منه باستخدام SHA256SUMS.txt من الإصدار نفسه قبل تثبيت أي شيء.",
+  "Download": "تنزيل",
+  "Downloading update…": "جارٍ تنزيل التحديث…"
 } satisfies Record<string, string>

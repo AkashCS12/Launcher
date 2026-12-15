@@ -1,4 +1,4 @@
-name: Publish build to branch
+name: Publish build
 
 on:
   workflow_run:
@@ -40,3 +40,23 @@ jobs:
           git add -A
           git commit -q -m "Build output of run $RUN_ID"
           git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" build-output
+
+      # Public releases are what Check GitHub for updates reads.
+      - name: Publish a GitHub release
+        env:
+          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          sha=$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)
+          zip=$(ls VI-Launcher-v*-win64.zip)
+          version=${zip#VI-Launcher-v}
+          version=${version%-win64.zip}
+          tag="vi-${sha:0:12}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$zip" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "$zip" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$sha" --latest \
+              --title "VI Launcher v$version ($(date -u +%Y-%m-%d), ${sha:0:7})" \
+              --notes "Built from $sha by run $RUN_ID. Install with Update from ZIP or Check GitHub for updates in VI Launcher."
+          fi

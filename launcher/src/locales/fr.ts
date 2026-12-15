@@ -1680,5 +1680,14 @@ export default {
   "Include community runtimes": "Inclure les runtimes communautaires",
   "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "Fichiers non signés de projets communautaires GitHub, vérifiés avec des empreintes SHA-256 fixées.",
   "Community file: unsigned, checked against a pinned SHA-256.": "Fichier communautaire : non signé, vérifié avec un SHA-256 fixé.",
-  "{0} of {1} runtimes installed. Failed: {2}": "{0} runtimes installés sur {1}. Échecs : {2}"
+  "{0} of {1} runtimes installed. Failed: {2}": "{0} runtimes installés sur {1}. Échecs : {2}",
+  "Check GitHub for updates": "Chercher des mises à jour sur GitHub",
+  "Only the launcher changes. VI.exe stays the same, so your shader cache stays warm.": "Seul le launcher change. VI.exe reste identique, votre cache de shaders reste donc valide.",
+  "This build updates VI.exe, so the first start takes longer while shaders are checked again.": "Cette version met à jour VI.exe : le premier lancement sera plus long pendant la nouvelle vérification des shaders.",
+  "You have the latest build ({0}).": "Vous avez la dernière version ({0}).",
+  "Download {0}?": "Télécharger {0} ?",
+  "A newer build is on GitHub.": "Une version plus récente est disponible sur GitHub.",
+  "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "Elle est vérifiée avec le SHA256SUMS.txt de la même publication avant toute installation.",
+  "Download": "Télécharger",
+  "Downloading update…": "Téléchargement de la mise à jour…"
 } satisfies Record<string, string>

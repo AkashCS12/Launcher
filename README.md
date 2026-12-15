@@ -4,9 +4,10 @@ VI Launcher is Akash Gupta's build of [VODKA](https://github.com/skuza-oss/vodka
 
 ## What is different
 
-- **Offline updates from a ZIP.** VI Launcher never checks for updates online. To update, open the version menu (bottom left) or **Settings → VI Launcher** and choose **Update from ZIP…**, then pick a newer VI Launcher ZIP. It checks the ZIP against `SHA256SUMS.txt` when that file sits beside it, makes sure both executables come from the same build, and replaces only the program files and shader pack. Settings, saves (backed up first), shader cache, runtimes and mods stay. If anything fails, the previous version is put back.
+- **Two ways to update.** Open the version menu (bottom left) or **Settings → VI Launcher**. **Check GitHub for updates** looks at the latest release of [AkashCS12/Launcher](https://github.com/AkashCS12/Launcher/releases), only when you press it, downloads the ZIP with its `SHA256SUMS.txt` and checks the hash. **Update from ZIP…** installs a ZIP you pick. Either way the launcher checks the ZIP against `SHA256SUMS.txt` when that file sits beside it, makes sure both executables come from the same build, and replaces only the program files and shader pack. Builds that don't change the game runtime ship the identical `VI.exe`, so your shader cache stays warm and the first start after the update is as fast as before. Settings, saves (backed up first), shader cache, runtimes and mods stay. If anything fails, the previous version is put back.
 - **One-click runtimes.** **Install all** on the Runtimes page installs every missing runtime and keeps going if one download fails. Microsoft, SDL, NVIDIA, AMD and Intel files always come from the vendor over HTTPS, and every file must match its pinned SHA-256. Community runtimes (MFG-Unlocker, DLSS INT8, dlss-unlocked) are unsigned, so they download only after you turn on **Include community runtimes**; they are pinned by SHA-256 too. With it off they show a **Copy** link and **Import file**.
 - **No community, release, driver or issue links**, and no automatic administrator prompt on Play. Apply the NVIDIA shader profile from **PC Setup** when you want it.
+- **DLSS 5 file check.** PC Setup flags any `nvngx_dlssnr.dll` that NVIDIA's loader would reject (next to `VI.exe`, in `dlss` or `streamline`) and moves it into `_disabled` with one click.
 - **System tray while playing.** With **Minimize Launcher While Playing** on, the launcher hides in the tray while the game runs and comes back when you quit. Closing the window during play also sends it to the tray. Right-click the tray icon for **Show VI Launcher** or **Stop the game and quit**.
 - **Themes.** Vice Sunset, Ocean Drive, Neon Nights, Leonida Day, and **Smart**, which follows Windows dark and light mode. The logo's glow takes each theme's colour.
 
@@ -29,7 +30,7 @@ Optional: from an administrator PowerShell, `scripts\block-network.ps1` adds a W
 
 ## Updating
 
-Run **Build from source** in the repository's GitHub Actions. The finished ZIP and `SHA256SUMS.txt` appear on the `build-output` branch. Download both into one folder, then use **Update from ZIP…** in the launcher. Official VODKA ZIPs are refused, because installing one would replace VI Launcher with the upstream launcher.
+Run **Build from source** in the repository's GitHub Actions. Each finished build is published as a GitHub Release (and on the `build-output` branch) with its ZIP and `SHA256SUMS.txt`. In the launcher press **Check GitHub for updates**, or download both files into one folder and use **Update from ZIP…**. Official VODKA ZIPs are refused, because installing one would replace VI Launcher with the upstream launcher.
 
 The full VODKA documentation (mods, ultrawide, keyboard and mouse, performance notes, Linux) is in [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md). File names there refer to `vodka.exe` and `vodka-launcher.exe`, now `VI.exe` and `VI-Launcher.exe`.
 

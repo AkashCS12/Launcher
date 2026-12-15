@@ -1698,5 +1698,14 @@ export default {
   "Include community runtimes": "Включать среды выполнения от сообщества",
   "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "Неподписанные файлы из проектов сообщества на GitHub, проверяемые по закреплённым хешам SHA-256.",
   "Community file: unsigned, checked against a pinned SHA-256.": "Файл от сообщества: без подписи, проверен по закреплённому SHA-256.",
-  "{0} of {1} runtimes installed. Failed: {2}": "Установлено {0} из {1}. Не удалось: {2}"
+  "{0} of {1} runtimes installed. Failed: {2}": "Установлено {0} из {1}. Не удалось: {2}",
+  "Check GitHub for updates": "Проверить обновления на GitHub",
+  "Only the launcher changes. VI.exe stays the same, so your shader cache stays warm.": "Меняется только лаунчер. VI.exe остаётся прежним, поэтому кэш шейдеров сохраняется.",
+  "This build updates VI.exe, so the first start takes longer while shaders are checked again.": "Эта сборка обновляет VI.exe, поэтому первый запуск займёт больше времени, пока шейдеры проверяются заново.",
+  "You have the latest build ({0}).": "У вас последняя сборка ({0}).",
+  "Download {0}?": "Скачать {0}?",
+  "A newer build is on GitHub.": "На GitHub есть более новая сборка.",
+  "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "Перед установкой она проверяется по SHA256SUMS.txt из того же релиза.",
+  "Download": "Скачать",
+  "Downloading update…": "Загрузка обновления…"
 } satisfies Record<string, string>

@@ -1651,5 +1651,14 @@ export default {
   "Include community runtimes": "커뮤니티 런타임 포함",
   "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "커뮤니티 GitHub 프로젝트의 서명되지 않은 파일로, 고정된 SHA-256 해시로 확인합니다.",
   "Community file: unsigned, checked against a pinned SHA-256.": "커뮤니티 파일: 서명되지 않음, 고정된 SHA-256으로 확인됨.",
-  "{0} of {1} runtimes installed. Failed: {2}": "{1}개 중 {0}개 런타임 설치됨. 실패: {2}"
+  "{0} of {1} runtimes installed. Failed: {2}": "{1}개 중 {0}개 런타임 설치됨. 실패: {2}",
+  "Check GitHub for updates": "GitHub에서 업데이트 확인",
+  "Only the launcher changes. VI.exe stays the same, so your shader cache stays warm.": "런처만 바뀝니다. VI.exe는 그대로이므로 셰이더 캐시가 유지됩니다.",
+  "This build updates VI.exe, so the first start takes longer while shaders are checked again.": "이 빌드는 VI.exe를 업데이트하므로 셰이더를 다시 확인하는 동안 첫 실행이 더 오래 걸립니다.",
+  "You have the latest build ({0}).": "최신 빌드입니다 ({0}).",
+  "Download {0}?": "{0}을(를) 다운로드할까요?",
+  "A newer build is on GitHub.": "GitHub에 더 새로운 빌드가 있습니다.",
+  "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "설치 전에 같은 릴리스의 SHA256SUMS.txt로 확인합니다.",
+  "Download": "다운로드",
+  "Downloading update…": "업데이트 다운로드 중…"
 } satisfies Record<string, string>

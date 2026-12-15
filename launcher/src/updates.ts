@@ -5,7 +5,7 @@ import { t } from './i18n'
 import { flushPendingWrites } from './pages/settings'
 import { el, formatBytes, isBusyProcess, tx } from './render'
 import { state } from './state'
-import { type UpdateInfo, type ZipUpdate } from './types'
+import { type GithubUpdate, type UpdateInfo, type ZipUpdate } from './types'
 import { esc } from './ui'
 import { views } from './views'
 import { invoke } from '@tauri-apps/api/core'
@@ -39,7 +39,8 @@ function updateMenu(): string {
       <p>${tx('Installed v{0}', state.boot.appVersion)}</p>
       ${state.boot.platform?.updateMode === 'manual' ? `
       <p>${tx('VI Launcher never checks for updates online. It only goes online when you install a runtime.')}</p>
-      ${state.boot.platform?.zipUpdate ? `<button type="button" data-action="update-from-zip" id="menu-zip">${icons.upload}${tx('Update from ZIP…')}</button>` : ''}` : `
+      ${state.boot.platform?.zipUpdate ? `<button type="button" data-action="update-from-github" id="menu-github">${icons.download}${tx('Check GitHub for updates')}</button>
+      <button type="button" data-action="update-from-zip" id="menu-zip">${icons.upload}${tx('Update from ZIP…')}</button>` : ''}` : `
       <button type="button" data-action="review-update" id="menu-update" hidden></button>
       <button type="button" data-action="check-update" id="menu-check">${icons.refresh}${tx('Check for updates')}</button>
       <button type="button" data-action="previous-versions" id="menu-versions">${icons.revert}${tx('Other versions')}</button>
@@ -334,27 +335,25 @@ async function updateFromZip(): Promise<void> {
   })
   const zip = Array.isArray(picked) ? picked[0] : picked
   if (!zip || state.updateInstalling) return
-  const larpExe = state.config.paths.larpExe
-  let info: ZipUpdate
-  try {
-    info = await invoke<ZipUpdate>('inspect_update_zip', { larpExe, zip })
-  } catch (error) {
-    setNotice(error, true)
-    return
-  }
-  const version = info.version ?? info.build
+  await reviewZip(zip)
+}
+
+function changeNote(info: ZipUpdate): string {
+  if (!info.runtimeChanged && !info.launcherChanged) return tx('This is the build you already have. Installing it again repairs the program files.')
+  if (!info.runtimeChanged) return tx('Only the launcher changes. VI.exe stays the same, so your shader cache stays warm.')
+  return tx('This build updates VI.exe, so the first start takes longer while shaders are checked again.')
+}
+
+function choose(title: string, body: string, confirm: string, onConfirm: () => void): void {
   const dialog = document.createElement('dialog')
   dialog.className = 'version-picker'
   dialog.setAttribute('aria-labelledby', 'version-title')
   dialog.innerHTML = `
-    <h2 id="version-title">${tx('Install VI Launcher v{0}?', version)}</h2>
-    <p>${tx('Installed v{0}', info.currentVersion)} · <bdi dir="ltr">${esc(info.build)}</bdi></p>
-    ${info.installedBuild === info.build ? `<p>${tx('This is the build you already have. Installing it again repairs the program files.')}</p>` : ''}
-    <p>${info.checksum === 'verified' ? tx('Checked against SHA256SUMS.txt.') : tx('No SHA256SUMS.txt beside this ZIP, so only its contents were validated.')}</p>
-    <p>${tx('Your settings, saves, shader cache, runtimes and mods stay. If anything fails, the current version is put back.')}</p>
+    <h2 id="version-title">${title}</h2>
+    ${body}
     <div class="version-actions">
       <button class="btn" type="button" autofocus>${tx('Cancel')}</button>
-      <button class="btn primary" type="button">${tx('Update & Restart')}</button>
+      <button class="btn primary" type="button">${confirm}</button>
     </div>`
   const [cancel, next] = dialog.querySelectorAll('button')
   dialog.onkeydown = guardRepeat
@@ -363,10 +362,80 @@ async function updateFromZip(): Promise<void> {
   next.onclick = event => {
     if (!dialog.open || event.detail > 1) return
     dialog.close()
-    void installZip(zip)
+    onConfirm()
   }
   document.querySelector('#app')!.append(dialog)
   dialog.showModal()
+}
+
+// Validates a ZIP in the backend, then asks before anything changes.
+async function reviewZip(zip: string): Promise<void> {
+  let info: ZipUpdate
+  try {
+    info = await invoke<ZipUpdate>('inspect_update_zip', { larpExe: state.config.paths.larpExe, zip })
+  } catch (error) {
+    setNotice(error, true)
+    return
+  }
+  choose(
+    tx('Install VI Launcher v{0}?', info.version ?? info.build),
+    `<p>${tx('Installed v{0}', info.currentVersion)} · <bdi dir="ltr">${esc(info.build)}</bdi></p>
+    <p>${changeNote(info)}</p>
+    <p>${info.checksum === 'verified' ? tx('Checked against SHA256SUMS.txt.') : tx('No SHA256SUMS.txt beside this ZIP, so only its contents were validated.')}</p>
+    <p>${tx('Your settings, saves, shader cache, runtimes and mods stay. If anything fails, the current version is put back.')}</p>`,
+    tx('Update & Restart'),
+    () => void installZip(zip),
+  )
+}
+
+// Asks GitHub for the latest published build. Nothing goes online unless the user presses Check.
+async function updateFromGithub(): Promise<void> {
+  if (!state.boot?.platform?.zipUpdate || state.updateInstalling || state.updateChecking ||
+    document.querySelector('dialog.version-picker')) return
+  if (updateBlocked()) return
+  state.updateChecking = true
+  drawUpdateUi()
+  let found: GithubUpdate
+  try {
+    found = await invoke<GithubUpdate>('check_github_update')
+  } catch (error) {
+    setNotice(error, true)
+    return
+  } finally {
+    state.updateChecking = false
+    drawUpdateUi()
+  }
+  if (!found.available) {
+    setNotice(t('You have the latest build ({0}).', found.title))
+    return
+  }
+  const date = found.published ? new Date(found.published).toLocaleDateString() : ''
+  choose(
+    tx('Download {0}?', found.title),
+    `<p>${tx('A newer build is on GitHub.')} ${date ? esc(date) + ' · ' : ''}${esc(formatBytes(found.size))}</p>
+    <p>${tx('It is checked against SHA256SUMS.txt from the same release before anything is installed.')}</p>`,
+    tx('Download'),
+    () => void downloadGithub(),
+  )
+}
+
+async function downloadGithub(): Promise<void> {
+  if (state.updateInstalling || updateBlocked()) return
+  setUpdateEditingLocked(true)
+  state.updateProgress = { stage: 'downloading', message: 'Downloading update…', bytes: 0, total: null }
+  views.updateChrome()
+  let zip: string
+  try {
+    zip = await invoke<string>('download_github_update')
+  } catch (error) {
+    setNotice(error, true)
+    return
+  } finally {
+    setUpdateEditingLocked(false)
+    state.updateProgress = undefined
+    views.updateChrome()
+  }
+  await reviewZip(zip)
 }
 
 async function installZip(zip: string): Promise<void> {
@@ -385,4 +454,4 @@ async function installZip(zip: string): Promise<void> {
   }
 }
 
-export { checkForUpdates, updateFromZip, dismissUpdate, drawUpdateUi, guardRepeat, showPreviousVersions, showUpdate, updateLocksClose, updateMenu }
+export { checkForUpdates, updateFromGithub, updateFromZip, dismissUpdate, drawUpdateUi, guardRepeat, showPreviousVersions, showUpdate, updateLocksClose, updateMenu }

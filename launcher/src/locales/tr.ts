@@ -1433,5 +1433,14 @@ export default {
   "Include community runtimes": "Topluluk çalışma zamanlarını dahil et",
   "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "Topluluk GitHub projelerinden imzasız dosyalar, sabitlenmiş SHA-256 özetleriyle denetlenir.",
   "Community file: unsigned, checked against a pinned SHA-256.": "Topluluk dosyası: imzasız, sabitlenmiş bir SHA-256 ile denetlendi.",
-  "{0} of {1} runtimes installed. Failed: {2}": "{1} çalışma zamanından {0} kuruldu. Başarısız: {2}"
+  "{0} of {1} runtimes installed. Failed: {2}": "{1} çalışma zamanından {0} kuruldu. Başarısız: {2}",
+  "Check GitHub for updates": "GitHub'da güncelleme ara",
+  "Only the launcher changes. VI.exe stays the same, so your shader cache stays warm.": "Yalnızca başlatıcı değişiyor. VI.exe aynı kalıyor, bu yüzden gölgelendirici önbelleğiniz korunur.",
+  "This build updates VI.exe, so the first start takes longer while shaders are checked again.": "Bu sürüm VI.exe'yi güncelliyor; gölgelendiriciler yeniden denetlenirken ilk açılış daha uzun sürer.",
+  "You have the latest build ({0}).": "En son sürüme sahipsiniz ({0}).",
+  "Download {0}?": "{0} indirilsin mi?",
+  "A newer build is on GitHub.": "GitHub'da daha yeni bir sürüm var.",
+  "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "Herhangi bir şey kurulmadan önce aynı sürümdeki SHA256SUMS.txt ile denetlenir.",
+  "Download": "İndir",
+  "Downloading update…": "Güncelleme indiriliyor…"
 } satisfies Record<string, string>

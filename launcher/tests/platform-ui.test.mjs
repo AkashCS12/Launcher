@@ -64,7 +64,7 @@ test('manual releases exclude updater calls and Agility even with a stale catalo
   assert.doesNotMatch(s.updateMenu(), /data-link|check-update|previous-versions/)
   assert.doesNotMatch(s.updateMenu(), /update-from-zip/)
   s.boot.platform.zipUpdate = true
-  assert.match(s.updateMenu(), /data-action="update-from-zip"[^]*Update from ZIP/)
+  assert.match(s.updateMenu(), /data-action="update-from-github"[^]*Check GitHub for updates[^]*data-action="update-from-zip"[^]*Update from ZIP/)
   s.boot.platform.zipUpdate = false
   await s.checkForUpdates(false)
   await s.checkForUpdates(true)

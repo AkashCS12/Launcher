@@ -8,7 +8,7 @@ Modifications by Akash Gupta, 2026, under the same license.
 
 Launcher (`launcher/`):
 
-- No online updater: the GitHub/mirror check, download and rollback history are removed. `src-tauri/src/updater.rs` and `updater/install.rs` keep upstream's journaled installer, fed from a VI Launcher ZIP the user picks (Update from ZIP…): SHA256SUMS.txt check when present, paired build IDs, VI.exe/VI-Launcher.exe names, official VODKA ZIPs refused.
+- Updater: upstream's automatic check, mirror and rollback history are removed. `src-tauri/src/updater.rs` and `updater/install.rs` keep upstream's journaled installer, fed from a VI Launcher ZIP: picked by the user (Update from ZIP…) or downloaded from this repository's latest GitHub Release on request (`updater/github.rs`, Check GitHub for updates). SHA256SUMS.txt check, paired build IDs, VI.exe/VI-Launcher.exe names, official VODKA ZIPs refused; the confirmation says whether VI.exe changes.
 - Runtime downloads: official vendor sources (Microsoft, SDL, NVIDIA, AMD, Intel) always; community packages only with the Include community runtimes switch; every file pinned by SHA-256. Install all installs every missing runtime and continues past failures.
 - Removed the community, releases, driver and GitHub issue links. Only the Linux SDK-license link remains.
 - Play no longer requests elevation for the NVIDIA profile. PC Setup still offers it.
@@ -23,7 +23,8 @@ Scripts and packaging:
 - The Windows package contains `VI.exe` and `VI-Launcher.exe`. The launcher still finds and migrates a `vodka.exe` beside it. The Linux repackager maps `VI.exe` back to `vodka.exe`.
 - `scripts/get-runtimes.ps1` no longer installs MFG-Unlocker by default.
 - Added `scripts/block-network.ps1` (optional Windows Firewall rule for `VI.exe`).
-- Upstream GitHub workflows replaced with `build-from-source.yml` and `publish-build.yml`.
+- Upstream GitHub workflows replaced with `build-from-source.yml` and `publish-build.yml`. The build ID is derived from the runtime's sources, and a build whose runtime sources are unchanged reuses the previous VI.exe and shader pack byte for byte. Each build is published as a GitHub Release. `.gitattributes` keeps files byte-exact on Windows, and `scripts/tests/shader-fingerprint.py` fails a build whose shader pack differs from SHADER_PACK_SHA256.
+- PC Setup check for stray `nvngx_dlssnr.dll` copies NGX would reject (`src-tauri/src/pcsetup/dlssnr.rs`), with a fix that moves them into `_disabled`.
 - New README; the upstream README is `docs/UPSTREAM-README.md`.
 
 Runtime (`crates/`, `apps/`, `shaders/`): unchanged.

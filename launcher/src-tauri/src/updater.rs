@@ -16,6 +16,7 @@ use tauri::AppHandle;
 use tempfile::NamedTempFile;
 use zip::ZipArchive;
 
+pub mod github;
 mod install;
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -74,6 +75,13 @@ pub struct ZipUpdate {
     pub installed_build: Option<String>,
     pub checksum: &'static str,
     pub shaders: usize,
+    /// VI.exe differs from the installed one, so the first start re-checks shaders.
+    pub runtime_changed: bool,
+    pub launcher_changed: bool,
+}
+
+fn differs(bytes: &[u8], installed: &Path) -> bool {
+    fs::read(installed).map_or(true, |old| old != bytes)
 }
 
 /// The old launcher can still be running when the new one starts. Retry
@@ -374,6 +382,8 @@ fn prepare(zip: &Path, core_exe: &Path) -> Result<(ZipUpdate, install::Package, 
         installed_build: installed_build_id(core_exe),
         checksum,
         shaders: shaders.len(),
+        runtime_changed: differs(package.core(), core_exe),
+        launcher_changed: std::env::current_exe().map_or(true, |exe| differs(launcher, &exe)),
     };
     Ok((info, package, shaders))
 }
