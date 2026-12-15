@@ -1,0 +1,180 @@
+diff -ru ../src/Kerosene-0.12.1-alpha/src/settings.cpp src/src/settings.cpp
+--- ../src/Kerosene-0.12.1-alpha/src/settings.cpp	2026-12-15 07:18:14.000000000 +0530
++++ src/src/settings.cpp	2026-12-15 11:25:17.350483207 +0530
+@@ -270,7 +270,7 @@
+     s.textNudge = std::max(-0.3f, std::min(0.3f, ini.getf("text_nudge", s.textNudge)));
+     s.experimental = ini.geti("experimental", s.experimental) != 0;
+     s.newTags = ini.geti("new_tags", s.newTags) != 0;
+-    updates::enabled() = ini.geti("update_check", 1) != 0;
++    updates::enabled() = false;
+     ui::setSeenNewList(ini.get("new_seen"));
+     for (int i = 0; i < int(ui::Hotkey::Count); ++i) {
+         const ui::Hotkey h = ui::Hotkey(i);
+@@ -410,21 +410,6 @@
+             util::notify("Menu UI reset");
+         });
+     ui::get(advancedM)
+-        .toggle("Check for Updates", &updates::enabled(), "A few seconds after the game starts, Kerosene asks git.kerosene.gg "
+-                "(or GitHub) for the latest release: up to date, the version in the banner turns green; an update is out, it "
+-                "turns red and a notification says which. Only the release's version number is read; nothing is downloaded "
+-                "or sent.", [] {
+-            save();
+-            if (updates::enabled()) updates::checkNow();
+-        })
+-        .markNew("0.11.0")
+-        .action("Latest Release", "The latest release, as git.kerosene.gg or GitHub said at this start. Press to check "
+-                "again.", [] {
+-            if (!updates::enabled()) return util::notify("Check for Updates is off");
+-            updates::checkNow();
+-            util::notify("Checking for updates...");
+-        })
+-        .val([] { return updates::status(); })
+         .link("Addon Settings", addons::settingsMenu(), "Switch addons on and off, rescan for new ones, their limits.")
+         .link("Diagnostics", diag, "What this game build supports, checked live.")
+         .action("Reload Data Files", "Re-read vehicles.txt, peds.txt, bookmarks.txt and locations.txt from the Kerosene folder.", [] {
+diff -ru ../src/Kerosene-0.12.1-alpha/src/updates.cpp src/src/updates.cpp
+--- ../src/Kerosene-0.12.1-alpha/src/updates.cpp	2026-12-15 07:18:14.000000000 +0530
++++ src/src/updates.cpp	2026-12-15 11:25:31.031006377 +0530
+@@ -1,20 +1,5 @@
+-// Kerosene - the update check (0.11.0): is there a newer release than this one?
+-//
+-// Once a game start, a few seconds after Kerosene is ready, a background thread asks for the latest release's tag:
+-// git.kerosene.gg (our Forgejo) first, then GitHub's API, then GitHub's /releases/latest page (where it redirects to, for
+-// when the API is rate-limited). The first answer that is a version wins. Up to date (or this build is newer, a test
+-// build): the version in the banner turns green. Older: a notification says which version is out, and the version turns
+-// red. Nothing answered: the version stays as it was, and nothing is said (offline is fine).
+-//
+-// What it does and doesn't do, so nothing mistakes it for something else: one HTTPS GET per server through Windows'
+-// own WinHTTP, the standard proxy settings, a User-Agent naming Kerosene and its version, a few KB read at most. It
+-// downloads nothing else, writes nothing, starts no process, and sends nothing about you. Settings > Advanced > Check
+-// for Updates switches it off (update_check=0).
+-//
+-// The thread never touches the game or the menu: it leaves its answer in an atomic, and tick() (UI fiber) reads it. It
+-// holds a reference to Kerosene's own module while it runs, so a ViceHook reload can't unmap the code under it, and
+-// gives it back with FreeLibraryAndExitThread. Every network step has a timeout (4 s to connect, 6 s for the answer),
+-// so it ends within about half a minute at worst; the game never waits for it.
++// Kerosene - the update check, VI offline build: Kerosene never goes online. The check is off and does nothing;
++// the version comparison below is kept for the menu's banner.
+ #include "kerosene.h"
+ 
+ #include <atomic>
+@@ -22,10 +7,6 @@
+ #include <cstdlib>
+ #include <cstring>
+ 
+-#if defined(_WIN32) && defined(_MSC_VER)
+-#include <winhttp.h>
+-#pragma comment(lib, "winhttp.lib")
+-#endif
+ 
+ namespace updates {
+ namespace {
+@@ -35,7 +16,7 @@
+ std::atomic<int> g_run{int(Run::Idle)};
+ char g_tag[64] = {};        // the latest release's tag (the thread writes it before g_run turns Done)
+ char g_from[48] = {};       // which server answered
+-bool g_enabled = true;
++bool g_enabled = false;
+ bool g_told = false;        // the notification, once a start
+ bool g_read = false;        // this check's answer has been read (tick)
+ double g_startAt = -1.0;
+@@ -129,98 +110,11 @@
+     return t.size() <= 40 ? t : std::string();
+ }
+ 
+-#if defined(_WIN32) && defined(_MSC_VER)
+-// ---- the network (background thread only) ---------------------------------------------------------------------------
+-struct Answer { int status = 0; std::string body, location; };
+-
+-// One HTTPS GET. Redirects aren't followed (the third source reads where it would go). False: no answer at all.
+-bool get(const wchar_t* host, const wchar_t* path, Answer* out) {
+-    static const std::wstring agent = util::toWide("Kerosene/" KEROSENE_VERSION_STRING " (update check; https://kerosene.gg)");
+-    HINTERNET s = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+-    if (!s) s = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);  // before Windows 8.1
+-    if (!s) return false;
+-    WinHttpSetTimeouts(s, 4000, 4000, 4000, 6000);
+-    bool ok = false;
+-    HINTERNET c = WinHttpConnect(s, host, INTERNET_DEFAULT_HTTPS_PORT, 0);
+-    HINTERNET r = c ? WinHttpOpenRequest(c, L"GET", path, nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE) : nullptr;
+-    if (r) {
+-        DWORD noRedirect = WINHTTP_DISABLE_REDIRECTS;
+-        WinHttpSetOption(r, WINHTTP_OPTION_DISABLE_FEATURE, &noRedirect, sizeof noRedirect);
+-        if (WinHttpSendRequest(r, L"Accept: application/json\r\n", DWORD(-1L), WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
+-            WinHttpReceiveResponse(r, nullptr)) {
+-            DWORD code = 0, size = sizeof code;
+-            WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &code, &size, WINHTTP_NO_HEADER_INDEX);
+-            out->status = int(code);
+-            wchar_t loc[512] = {};
+-            DWORD locSize = sizeof loc;
+-            if (WinHttpQueryHeaders(r, WINHTTP_QUERY_LOCATION, WINHTTP_HEADER_NAME_BY_INDEX, loc, &locSize, WINHTTP_NO_HEADER_INDEX))
+-                out->location = util::toUtf8(loc);
+-            char buf[4096];
+-            for (;;) {  // a release's JSON is a few KB; the tag is near its start: 64 KB at most
+-                DWORD got = 0;
+-                if (!WinHttpReadData(r, buf, sizeof buf, &got) || got == 0) break;
+-                out->body.append(buf, got);
+-                if (out->body.size() > 65536) break;
+-            }
+-            ok = true;
+-        }
+-    }
+-    if (r) WinHttpCloseHandle(r);
+-    if (c) WinHttpCloseHandle(c);
+-    WinHttpCloseHandle(s);
+-    return ok;
+-}
+-
+-HMODULE g_self = nullptr;
+-
+-DWORD WINAPI worker(void*) {
+-    struct Source { const wchar_t* host; const wchar_t* path; const char* name; bool redirect; };
+-    static const Source kSources[] = {
+-        {L"git.kerosene.gg", L"/api/v1/repos/ACDevKit/Kerosene/releases/latest", "git.kerosene.gg", false},
+-        {L"api.github.com", L"/repos/ACDevkit/Kerosene/releases/latest", "GitHub", false},
+-        {L"github.com", L"/ACDevkit/Kerosene/releases/latest", "GitHub (release page)", true},
+-    };
+-    for (const Source& src : kSources) {
+-        Answer a;
+-        if (!get(src.host, src.path, &a)) continue;
+-        const std::string tag = src.redirect ? (a.status >= 300 && a.status < 400 ? tagFromLocation(a.location) : std::string())
+-                                             : (a.status == 200 ? tagFromJson(a.body) : std::string());
+-        Version v;
+-        if (tag.empty() || !parse(tag, &v)) continue;
+-        strncpy_s(g_tag, tag.c_str(), _TRUNCATE);
+-        strncpy_s(g_from, src.name, _TRUNCATE);
+-        break;
+-    }
+-    g_run.store(int(Run::Done), std::memory_order_release);
+-    FreeLibraryAndExitThread(g_self, 0);  // the reference start() took
+-}
+-
++// VI offline build: the update check never goes online. It finishes at once with no answer.
+ bool launch() {
+-    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, reinterpret_cast<LPCWSTR>(&worker), &g_self)) return false;
+-    HANDLE t = CreateThread(nullptr, 64 * 1024, worker, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
+-    if (!t) {
+-        FreeLibrary(g_self);
+-        return false;
+-    }
+-    SetThreadPriority(t, THREAD_PRIORITY_BELOW_NORMAL);
+-    CloseHandle(t);
+-    return true;
+-}
+-#else
+-// The simulator: KEROSENE_SIM_LATEST is the tag the servers "answer" (unset or empty: nobody answers).
+-bool launch() {
+-    const char* t = getenv("KEROSENE_SIM_LATEST");
+-    if (t && *t) {
+-        Version v;
+-        if (parse(t, &v)) {
+-            snprintf(g_tag, sizeof g_tag, "%s", t);
+-            snprintf(g_from, sizeof g_from, "%s", "the simulator");
+-        }
+-    }
+     g_run.store(int(Run::Done), std::memory_order_release);
+     return true;
+ }
+-#endif
+ 
+ void finish() {
+     Version cur, latest;

@@ -1,0 +1,61 @@
+name: Kerosene offline build
+on:
+  push:
+    branches: [kerosene-safe]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Build Kerosene.asi without the update check
+        shell: powershell
+        working-directory: kerosene
+        run: |
+          cmd /d /c "build.bat < nul"
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+          New-Item -ItemType Directory -Force ..\out\safe | Out-Null
+          Copy-Item build\Kerosene.asi ..\out\safe\Kerosene.asi
+
+      - name: Build the unmodified Kerosene.asi to compare with the release
+        shell: powershell
+        working-directory: kerosene
+        run: |
+          Remove-Item -Recurse -Force build
+          Copy-Item ..\original\updates.cpp src\updates.cpp -Force
+          Copy-Item ..\original\settings.cpp src\settings.cpp -Force
+          cmd /d /c "build.bat < nul"
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+          New-Item -ItemType Directory -Force ..\out\original | Out-Null
+          Copy-Item build\Kerosene.asi ..\out\original\Kerosene.asi
+
+      - name: Build ViceHook and its loader from source
+        shell: powershell
+        run: |
+          git clone -q -b larp-support https://github.com/ACDevkit/vicehook vh
+          git -C vh checkout -q cf3a3b08790937e9c1ebb50a180121cbe4e4e945
+          cmake -S vh -B vh\build -A x64
+          if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
+          cmake --build vh\build --config Release --target ViceHook ViceHookLoader
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+          New-Item -ItemType Directory -Force out\vicehook | Out-Null
+          Get-ChildItem vh\build -Recurse -Include ViceHook.dll, xinput1_4.dll | Where-Object { $_.FullName -match 'Release' } | Copy-Item -Destination out\vicehook
+          Get-ChildItem out -Recurse -File | Get-FileHash | Format-Table -AutoSize
+
+      - name: Publish the results
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b kerosene-output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Kerosene build of ${GITHUB_SHA}"
+          git push -f -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" kerosene-output
