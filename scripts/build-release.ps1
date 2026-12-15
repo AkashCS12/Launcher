@@ -191,8 +191,10 @@ if ($version -notmatch '^\d+\.\d+\.\d+$' -or $mismatches.Count) {
 # Resolve the installer tool before the long build: a missing NSIS should fail now,
 # not after the fat-LTO link and shader pass (the pnpm check below does the same).
 $makensis = if (-not $SkipInstaller) { Find-Makensis } else { $null }
-if ($BuildId -and $BuildId -cnotmatch ('^' + $commit.Substring(0, 12) + '-[0-9]{14}$')) {
-    throw 'BuildId must match the current commit and a 14-digit UTC timestamp.'
+# VI Launcher derives the ID from the runtime's sources (see build-from-source.yml),
+# so its prefix need not be the commit.
+if ($BuildId -and $BuildId -cnotmatch '^[0-9a-f]{12}-[0-9]{14}$') {
+    throw 'BuildId must be 12 lowercase hex digits, a dash and a 14-digit UTC timestamp.'
 }
 if ($WithLinux) {
     if (-not $LinuxLauncher -or $LinuxLauncherSha256 -notmatch '^[a-f0-9]{64}$') {
