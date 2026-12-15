@@ -43,6 +43,7 @@ import {
   refreshPcChecks,
   refreshRuntimes,
   runRuntimeAction,
+  setCommunityRuntimes,
 } from './pages/system'
 import {
   CORE_TOKEN_KEYS,
@@ -79,6 +80,7 @@ import {
   updateTopbarLiveChip,
 } from './shell'
 import { state } from './state'
+import { views } from './views'
 import {
   type Bootstrap,
   type Hardware,
@@ -204,7 +206,10 @@ function wireEvents(): void {
   app.addEventListener('change', event => {
     if (state.updateInstalling) return
     const target = event.target as HTMLInputElement | HTMLSelectElement
-    if (target.dataset.runnerField) {
+    if (target.dataset.communityRuntimes && target instanceof HTMLInputElement) {
+      setCommunityRuntimes(target.checked)
+      if (state.tab === 'System') views.renderPane()
+    } else if (target.dataset.runnerField) {
       void editRunner(target.dataset.runnerField, target.value).catch(error => setNotice(error, true))
     } else if (target.dataset.mod && target instanceof HTMLInputElement) {
       const action: ModChange = JSON.parse(decodeURIComponent(target.dataset.mod))

@@ -102,7 +102,8 @@ function gameRows(): string {
           <p class="setting-desc"><bdi dir="ltr">v${esc(state.boot?.appVersion ?? '')} · Akash Gupta · Based on VODKA by skuza (GPL-3.0)</bdi></p>
         </div>
         <div class="setting-control-cell">
-          <span class="runtime-tag" title="${tx('VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.')}">${tx('No auto-updates')}</span>
+          <span class="runtime-tag" title="${tx('VI Launcher never checks for updates online. It only goes online when you install a runtime.')}">${tx('No auto-updates')}</span>
+          ${state.boot?.platform?.zipUpdate ? `<button type="button" class="btn sm" data-action="update-from-zip">${icons.upload}${tx('Update from ZIP…')}</button>` : ''}
         </div>
       </div>
       ${renderLauncherRows()}

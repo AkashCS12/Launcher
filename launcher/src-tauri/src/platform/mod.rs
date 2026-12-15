@@ -23,6 +23,16 @@ use tauri::{State, async_runtime};
 /// The Linux shell owns the guest lifecycle, paths and preparation output.
 pub(crate) const WRAPPED: bool = cfg!(target_os = "linux");
 pub(crate) const UPDATES: bool = false;
+/// Installing a picked VI Launcher ZIP; the package is Windows-only.
+pub(crate) const ZIP_UPDATES: bool = cfg!(windows);
+
+pub(crate) fn authorize_zip_update() -> Reply<()> {
+    if ZIP_UPDATES {
+        Ok(())
+    } else {
+        Err("Update from ZIP is only available in the Windows launcher.".into())
+    }
+}
 #[cfg_attr(windows, allow(dead_code))]
 pub(crate) fn authorize_update() -> Reply<()> {
     if UPDATES {
@@ -39,6 +49,7 @@ pub(crate) fn runtime_allowed(id: &str) -> bool {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Capabilities {
     update_mode: &'static str,
+    zip_update: bool,
     archive: &'static str,
     profile: bool,
     agility: bool,
@@ -63,6 +74,7 @@ pub(crate) fn capabilities(base: &Path, c: &Config) -> Capabilities {
     let root = c.paths.larp_exe.parent().map(Path::to_owned);
     let facts = Capabilities {
         update_mode: "manual",
+        zip_update: ZIP_UPDATES,
         archive: "VI-Launcher-win64.zip",
         profile: true,
         agility: true,

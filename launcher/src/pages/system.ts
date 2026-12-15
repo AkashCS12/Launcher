@@ -24,6 +24,18 @@ import { open } from '@tauri-apps/plugin-dialog'
 
 import './system.css'
 
+function communityRuntimes(): boolean {
+  try { return localStorage.getItem('vi.communityRuntimes') === '1' } catch { return false }
+}
+
+function setCommunityRuntimes(on: boolean): void {
+  try { localStorage.setItem('vi.communityRuntimes', on ? '1' : '0') } catch { /* session only */ }
+}
+
+function installable(pkg: Package): boolean {
+  return pkg.trusted !== false || communityRuntimes()
+}
+
 function renderRuntimeBadgeHtml(status: string): string {
   if (state.runtimeLoading) return tx('Checking…')
   if (status === 'Verified') return tx('Verified')
@@ -48,16 +60,18 @@ function renderRuntimeRow(pkg: Package): string {
           <h3 class="runtime-title" id="package-${id}">${tx(pkg.title)}</h3>
         </div>
         ${pkg.detail && pkg.detail !== pkg.title ? `<p class="runtime-detail">${tx(pkg.detail)}</p>` : ''}
-        ${pkg.trusted === false ? `<p class="runtime-files-note">${tx('Third-party and unsigned: import only if you trust it.')}</p>` : ''}
+        ${pkg.trusted === false ? `<p class="runtime-files-note">${communityRuntimes()
+          ? tx('Community file: unsigned, checked against a pinned SHA-256.')
+          : tx('Third-party and unsigned: import only if you trust it.')}</p>` : ''}
         ${pkg.missing.length ? `<p class="runtime-files-note">${tx('Missing: {0}', pkg.missing.join(', '))}</p>` : ''}
         ${pkg.mismatched.length ? `<p class="runtime-files-note">${tx('SHA-256 differs: {0}', pkg.mismatched.join(', '))}</p>` : ''}
       </div>
       <div class="runtime-actions" role="group" aria-labelledby="package-${id}">
         <span class="component-status" id="badge-${id}" data-status="${esc(status)}">${renderRuntimeBadgeHtml(status)}</span>
-        ${pkg.status !== 'Verified' && pkg.trusted !== false ? `<button type="button" class="btn sm ${pkg.status === 'Installed' ? 'primary' : ''}" data-runtime="${id}" data-unavailable="${unavailable}">
+        ${pkg.status !== 'Verified' && installable(pkg) ? `<button type="button" class="btn sm ${pkg.status === 'Installed' ? 'primary' : ''}" data-runtime="${id}" data-unavailable="${unavailable}">
           ${pkg.status === 'Installed' ? tx('Repair') : icons.download + tx('Install')}
         </button>` : ''}
-        ${pkg.status !== 'Verified' && pkg.trusted === false && pkg.links?.length ? `<button type="button" class="btn sm ghost" data-action="copy-runtime-link" data-package="${id}" title="${tx('Copy download link')}" aria-label="${tx('Copy download link')}">${icons.copy}${tx('Copy')}</button>` : ''}
+        ${pkg.status !== 'Verified' && !installable(pkg) && pkg.links?.length ? `<button type="button" class="btn sm ghost" data-action="copy-runtime-link" data-package="${id}" title="${tx('Copy download link')}" aria-label="${tx('Copy download link')}">${icons.copy}${tx('Copy')}</button>` : ''}
         <button type="button" class="btn sm ghost icon-only component-more" id="more-${id}" popovertarget="actions-${id}" aria-label="${tx('More actions for {0}', t(pkg.title))}">⋯</button>
         <div popover="auto" id="actions-${id}" class="component-menu" role="group" aria-labelledby="package-${id}">
           <button type="button" class="btn sm ghost" data-runtime="import" data-package="${id}" data-unavailable="${unavailable}">${icons.upload}${tx('Import file…')}</button>
@@ -80,11 +94,24 @@ function renderRuntimes(): string {
   const root = larpRootDir()
   const { recommended, optional, pending, verified } = selectedRuntimes()
   const ready = !!root && state.runtimesChecked && !state.runtimeLoading
+  const missing = allPending().length
+  const community = state.packages.some(pkg => pkg.trusted === false)
   return `<div id="runtime-section" class="runtimes-stack">
     <div class="card-head">
       <h2 class="card-title">${tx('Runtimes')}</h2>
       <button type="button" class="btn sm" id="verify-runtimes" data-action="refresh-runtimes"${!root || state.runtimeBusy || state.runtimeLoading ? ' disabled' : ''}>${icons.shieldCheck}${tx('Verify all runtimes')}</button>
+      ${missing && ready ? `<button type="button" class="btn sm primary" data-runtime="every" id="install-all-runtimes"${state.runtimeBusy ? ' disabled' : ''}>${icons.download}${tx('Install all')} <bdi dir="ltr">(${missing})</bdi></button>` : ''}
     </div>
+    ${community ? `<label class="runtime-community">
+      <span class="switch">
+        <input type="checkbox" role="switch" id="community-runtimes" data-community-runtimes="1"${communityRuntimes() ? ' checked' : ''}${state.runtimeBusy ? ' disabled' : ''}>
+        <span class="switch-track" aria-hidden="true"></span>
+      </span>
+      <span class="runtime-community-text">
+        <span>${tx('Include community runtimes')}</span>
+        <small>${tx('Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.')}</small>
+      </span>
+    </label>` : ''}
     ${recommended.length ? `<section aria-labelledby="recommended-heading">
       <div class="card-head">
         <h2 class="card-title" id="recommended-heading">${tx('Recommended for your GPU')}</h2>
@@ -212,8 +239,17 @@ async function refreshRuntimes(rerender = true): Promise<void> {
   }
 }
 
+// Everything on the page that is not verified yet and may be downloaded.
+function allPending(): Package[] {
+  const { recommended, optional } = selectedRuntimes()
+  return [...recommended, ...optional].filter(pkg => pkg.status !== 'Verified' && installable(pkg))
+}
+
 async function installRuntimeIds(requested: string[]): Promise<void> {
-  const ids = requested.filter(id => state.packages.find(pkg => pkg.id === id)?.trusted !== false)
+  const ids = requested.filter(id => {
+    const pkg = state.packages.find(p => p.id === id)
+    return !pkg || installable(pkg)
+  })
   const manual = requested.filter(id => !ids.includes(id))
   if (manual.length && !ids.length) {
     setNotice(t('Third-party and unsigned: import only if you trust it.') + ' (' + manual.join(', ') + ')', true)
@@ -226,16 +262,30 @@ async function installRuntimeIds(requested: string[]): Promise<void> {
   setNotice()
   views.updateChrome()
 
+  // Keep going after a failure so one unreachable host never blocks the rest.
+  const failed: string[] = []
+  const errors: string[] = []
   try {
     const larpExe = state.config.paths.larpExe
+    const community = communityRuntimes()
     for (const id of ids) {
       state.runtimeProgress = { id, message: t('Installing {0}…', id), bytes: 0, total: null }
       views.updateChrome()
       drawRuntimeProgress()
-      state.packages = await invoke<Package[]>('install_runtimes', { larpExe, id })
+      try {
+        state.packages = await invoke<Package[]>('install_runtimes', { larpExe, id, community })
+      } catch (error) {
+        failed.push(t(state.packages.find(pkg => pkg.id === id)?.title ?? id))
+        errors.push(backendText(String(error)))
+      }
     }
     state.runtimesChecked = true
-    setNotice(t('Runtime installation complete.'))
+    if (failed.length) {
+      setNotice(t('{0} of {1} runtimes installed. Failed: {2}', ids.length - failed.length, ids.length, failed.join(', ')) + '\n' + errors.join('\n'), true)
+      await refreshRuntimes(false)
+    } else {
+      setNotice(t('Runtime installation complete.'))
+    }
   } catch (error) {
     setNotice(error, true)
     await refreshRuntimes(false)
@@ -259,6 +309,10 @@ async function runRuntimeAction(act: string, id?: string): Promise<void> {
   if (state.runtimeBusy || state.setupBusy || state.updateInstalling || isBusyProcess() || !state.config.paths.larpExe) return
   if (act === 'all') {
     await installRuntimeIds(selectedRuntimes().pending.map(pkg => pkg.id))
+    return
+  }
+  if (act === 'every') {
+    await installRuntimeIds(allPending().map(pkg => pkg.id))
     return
   }
   let files: string[] = []
@@ -290,7 +344,7 @@ async function runRuntimeAction(act: string, id?: string): Promise<void> {
     state.packages =
       act === 'import'
         ? await invoke<Package[]>('import_runtime', { larpExe, id, files })
-        : await invoke<Package[]>('install_runtimes', { larpExe, id: act })
+        : await invoke<Package[]>('install_runtimes', { larpExe, id: act, community: communityRuntimes() })
     state.runtimesChecked = true
     setNotice(act === 'import' ? t('Verified and imported runtime files.') : t('Runtime installation complete.'))
   } catch (error) {
@@ -533,6 +587,7 @@ async function runSetupAction(name: string, triggerBtn?: HTMLButtonElement): Pro
 export {
   drawRuntimeProgress,
   installRuntimeIds,
+  setCommunityRuntimes,
   openRuntimeFolder,
   refreshPcChecks,
   refreshRuntimes,

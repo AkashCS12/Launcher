@@ -431,12 +431,39 @@ async fn install_runtimes(
     state: State<'_, Launcher>,
     larp_exe: PathBuf,
     id: Option<String>,
+    community: Option<bool>,
 ) -> Reply<Vec<runtimes::Status>> {
     let state = state.inner().clone();
     async_runtime::spawn_blocking(move || {
         reply(runtime_operation(&state, &larp_exe, |root| {
             platform::validate_runtime(&larp_exe)?;
-            runtimes::install(&app, root, id.as_deref())
+            runtimes::install(&app, root, id.as_deref(), community.unwrap_or(false))
+        }))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn inspect_update_zip(larp_exe: PathBuf, zip: PathBuf) -> Reply<updater::ZipUpdate> {
+    platform::authorize_zip_update()?;
+    async_runtime::spawn_blocking(move || reply(updater::inspect_zip(&zip, &larp_exe)))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn install_update_zip(
+    app: AppHandle,
+    state: State<'_, Launcher>,
+    larp_exe: PathBuf,
+    zip: PathBuf,
+) -> Reply<updater::ZipUpdate> {
+    platform::authorize_zip_update()?;
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        reply(freeze_for_update(&state, || {
+            updater::install_zip_and_restart(&app, &state.base, &larp_exe, &zip)
         }))
     })
     .await
@@ -617,6 +644,7 @@ fn setup_launcher(app: &AppHandle) -> Result<()> {
     let base = platform::base_dir(&shortcut::launcher_path(app)?, || Ok(app.path().app_config_dir()?))?;
     app.manage(Launcher::new(base));
     instance::enter(app)?;
+    updater::cleanup_old_launcher();
     if let Err(error) = tray::create(app) {
         eprintln!("System tray unavailable, the launcher will minimize instead: {error}");
     }
@@ -688,6 +716,8 @@ fn main() {
             first_run::resolve_game_path,
             install_runtimes,
             import_runtime,
+            inspect_update_zip,
+            install_update_zip,
             open_logs,
             open_cache,
             list_mods,

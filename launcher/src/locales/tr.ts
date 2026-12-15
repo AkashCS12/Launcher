@@ -1364,7 +1364,6 @@ export default {
   "Neon Nights": "Neon Nights",
   "Leonida Day": "Leonida Day",
   "No auto-updates": "Otomatik güncelleme yok",
-  "VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.": "VI Launcher kendini asla güncellemez. Yalnızca bir çalışma zamanı kurarken ve yalnızca resmî sağlayıcıdan çevrimiçi olur.",
   "Check the VI core in Settings → Folders.": "Ayarlar → Klasörler bölümünde VI çekirdeğini kontrol edin.",
   "That is the launcher itself. Check the VI core in Settings → Folders.": "Bu, başlatıcının kendisi. Ayarlar → Klasörler bölümünde VI çekirdeğini kontrol edin.",
   "Balanced requires a newer VI core. Update or choose Fast or Full.": "Dengeli modu için daha yeni bir VI çekirdeği gerekiyor. Çekirdeği güncelleyin veya Hızlı ya da Tam modunu seçin.",
@@ -1420,5 +1419,19 @@ export default {
   "{0} running: it can swap triggers and bumpers or send each button twice. Close it while playing (VI reads Xbox, PlayStation and most pads directly).": "{0} çalışıyor. Tetiklerle omuz tuşlarının yerini değiştirebilir veya her tuş basışını iki kez iletebilir. Oynarken kapatın. VI, Xbox ve PlayStation kontrolcüleri dâhil çoğu kontrolcüyü doğrudan tanır.",
   "{0}. VI is tuned and tested on NVIDIA only.": "{0}. VI yalnızca NVIDIA kartlar için ayarlandı ve bu kartlarda test edildi.",
   "{0}. VI is tuned and tested on NVIDIA only; AMD cards often crash in the shader compiler. LarpCity has a separate AMD build.": "{0}. VI yalnızca NVIDIA kartlar için ayarlandı ve bu kartlarda test edildi. AMD kartlarda shader derleyicisi sık sık çöküyor. LarpCity'nin AMD için ayrı bir sürümü var.",
-  "VI {0} is available": "VI {0} kullanıma sunuldu"
+  "VI {0} is available": "VI {0} kullanıma sunuldu",
+  "VI Launcher never checks for updates online. It only goes online when you install a runtime.": "VI Launcher hiçbir zaman çevrimiçi güncelleme aramaz. Yalnızca bir çalışma zamanı kurduğunuzda internete bağlanır.",
+  "Update from ZIP…": "ZIP'ten güncelle…",
+  "Choose a VI Launcher ZIP": "Bir VI Launcher ZIP'i seçin",
+  "Install VI Launcher v{0}?": "VI Launcher v{0} kurulsun mu?",
+  "This is the build you already have. Installing it again repairs the program files.": "Bu zaten sahip olduğunuz sürüm. Yeniden kurmak program dosyalarını onarır.",
+  "Checked against SHA256SUMS.txt.": "SHA256SUMS.txt ile doğrulandı.",
+  "No SHA256SUMS.txt beside this ZIP, so only its contents were validated.": "Bu ZIP'in yanında SHA256SUMS.txt yok, bu yüzden yalnızca içeriği doğrulandı.",
+  "Your settings, saves, shader cache, runtimes and mods stay. If anything fails, the current version is put back.": "Ayarlarınız, kayıtlarınız, gölgelendirici önbelleği, çalışma zamanları ve modlar korunur. Bir şey ters giderse mevcut sürüm geri yüklenir.",
+  "Installing update…": "Güncelleme kuruluyor…",
+  "Install all": "Tümünü kur",
+  "Include community runtimes": "Topluluk çalışma zamanlarını dahil et",
+  "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "Topluluk GitHub projelerinden imzasız dosyalar, sabitlenmiş SHA-256 özetleriyle denetlenir.",
+  "Community file: unsigned, checked against a pinned SHA-256.": "Topluluk dosyası: imzasız, sabitlenmiş bir SHA-256 ile denetlendi.",
+  "{0} of {1} runtimes installed. Failed: {2}": "{1} çalışma zamanından {0} kuruldu. Başarısız: {2}"
 } satisfies Record<string, string>

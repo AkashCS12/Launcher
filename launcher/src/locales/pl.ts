@@ -1364,7 +1364,6 @@ export default {
   "Neon Nights": "Neon Nights",
   "Leonida Day": "Leonida Day",
   "No auto-updates": "Bez automatycznych aktualizacji",
-  "VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.": "VI Launcher nigdy nie aktualizuje się sam. Łączy się z internetem tylko podczas instalacji środowiska uruchomieniowego i tylko z oficjalnym dostawcą.",
   "Check the VI core in Settings → Folders.": "Sprawdź rdzeń VI w sekcji Ustawienia → Foldery.",
   "That is the launcher itself. Check the VI core in Settings → Folders.": "To sam launcher. Sprawdź rdzeń VI w sekcji Ustawienia → Foldery.",
   "Balanced requires a newer VI core. Update or choose Fast or Full.": "Tryb „Zrównoważony” wymaga nowszego rdzenia VI. Zaktualizuj go lub wybierz „Szybki” albo „Pełna”.",
@@ -1420,5 +1419,19 @@ export default {
   "{0} running: it can swap triggers and bumpers or send each button twice. Close it while playing (VI reads Xbox, PlayStation and most pads directly).": "Działa {0}. Może zamieniać spusty z przyciskami naramiennymi lub rejestrować każde naciśnięcie dwukrotnie. Zamknij ten program na czas gry. VI bezpośrednio obsługuje kontrolery Xbox, PlayStation i większość innych padów.",
   "{0}. VI is tuned and tested on NVIDIA only.": "{0}. VI zoptymalizowano i przetestowano wyłącznie na kartach NVIDIA.",
   "{0}. VI is tuned and tested on NVIDIA only; AMD cards often crash in the shader compiler. LarpCity has a separate AMD build.": "{0}. VI zoptymalizowano i przetestowano wyłącznie na kartach NVIDIA. Na kartach AMD często dochodzi do awarii kompilatora shaderów. LarpCity ma osobną wersję dla AMD.",
-  "VI {0} is available": "Dostępna jest wersja VI {0}"
+  "VI {0} is available": "Dostępna jest wersja VI {0}",
+  "VI Launcher never checks for updates online. It only goes online when you install a runtime.": "VI Launcher nigdy nie sprawdza aktualizacji w sieci. Łączy się tylko przy instalowaniu środowiska uruchomieniowego.",
+  "Update from ZIP…": "Aktualizuj z pliku ZIP…",
+  "Choose a VI Launcher ZIP": "Wybierz plik ZIP VI Launcher",
+  "Install VI Launcher v{0}?": "Zainstalować VI Launcher v{0}?",
+  "This is the build you already have. Installing it again repairs the program files.": "To ta sama kompilacja, którą już masz. Ponowna instalacja naprawi pliki programu.",
+  "Checked against SHA256SUMS.txt.": "Sprawdzono z SHA256SUMS.txt.",
+  "No SHA256SUMS.txt beside this ZIP, so only its contents were validated.": "Obok tego pliku ZIP nie ma SHA256SUMS.txt, więc sprawdzono tylko jego zawartość.",
+  "Your settings, saves, shader cache, runtimes and mods stay. If anything fails, the current version is put back.": "Ustawienia, zapisy, pamięć podręczna shaderów, środowiska uruchomieniowe i mody zostają. Jeśli coś się nie uda, przywrócona zostanie obecna wersja.",
+  "Installing update…": "Instalowanie aktualizacji…",
+  "Install all": "Zainstaluj wszystko",
+  "Include community runtimes": "Uwzględnij środowiska społeczności",
+  "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "Niepodpisane pliki z projektów społeczności na GitHubie, sprawdzane przypiętymi skrótami SHA-256.",
+  "Community file: unsigned, checked against a pinned SHA-256.": "Plik społeczności: niepodpisany, sprawdzony przypiętym SHA-256.",
+  "{0} of {1} runtimes installed. Failed: {2}": "Zainstalowano {0} z {1}. Nie udało się: {2}"
 } satisfies Record<string, string>

@@ -60,8 +60,12 @@ test('System opens the selected component or root by ID and never asks for a dir
 
 test('manual releases exclude updater calls and Agility even with a stale catalog', async () => {
   const s = fixture()
-  assert.match(s.updateMenu(), /never updates itself/)
+  assert.match(s.updateMenu(), /never checks for updates online/)
   assert.doesNotMatch(s.updateMenu(), /data-link|check-update|previous-versions/)
+  assert.doesNotMatch(s.updateMenu(), /update-from-zip/)
+  s.boot.platform.zipUpdate = true
+  assert.match(s.updateMenu(), /data-action="update-from-zip"[^]*Update from ZIP/)
+  s.boot.platform.zipUpdate = false
   await s.checkForUpdates(false)
   await s.checkForUpdates(true)
   await s.showPreviousVersions()

@@ -5,10 +5,11 @@ import { t } from './i18n'
 import { flushPendingWrites } from './pages/settings'
 import { el, formatBytes, isBusyProcess, tx } from './render'
 import { state } from './state'
-import { type UpdateInfo } from './types'
+import { type UpdateInfo, type ZipUpdate } from './types'
 import { esc } from './ui'
 import { views } from './views'
 import { invoke } from '@tauri-apps/api/core'
+import { open } from '@tauri-apps/plugin-dialog'
 
 const laterKey = 'vodka.updateLater'
 
@@ -37,7 +38,8 @@ function updateMenu(): string {
     <div class="action-menu" popover id="update-menu" role="group" aria-label="${tx('VI update')}">
       <p>${tx('Installed v{0}', state.boot.appVersion)}</p>
       ${state.boot.platform?.updateMode === 'manual' ? `
-      <p>${tx('VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.')}</p>` : `
+      <p>${tx('VI Launcher never checks for updates online. It only goes online when you install a runtime.')}</p>
+      ${state.boot.platform?.zipUpdate ? `<button type="button" data-action="update-from-zip" id="menu-zip">${icons.upload}${tx('Update from ZIP…')}</button>` : ''}` : `
       <button type="button" data-action="review-update" id="menu-update" hidden></button>
       <button type="button" data-action="check-update" id="menu-check">${icons.refresh}${tx('Check for updates')}</button>
       <button type="button" data-action="previous-versions" id="menu-versions">${icons.revert}${tx('Other versions')}</button>
@@ -307,4 +309,80 @@ async function installUpdate(version?: string): Promise<void> {
   }
 }
 
-export { checkForUpdates, dismissUpdate, drawUpdateUi, guardRepeat, showPreviousVersions, showUpdate, updateLocksClose, updateMenu }
+function updateBlocked(): boolean {
+  if (state.modsBusy || state.setupBusy) {
+    setNotice(t('Wait for the current task to finish before updating.'), true)
+  } else if (isBusyProcess()) {
+    setNotice(t('Stop VI before installing an update.'), true)
+  } else if (state.runtimeBusy) {
+    setNotice(t('Wait for runtime installation to finish before updating.'), true)
+  } else {
+    return false
+  }
+  return true
+}
+
+// Install a VI Launcher ZIP the user picked. The backend validates the whole
+// package first; nothing changes until the user confirms here.
+async function updateFromZip(): Promise<void> {
+  if (!state.boot?.platform?.zipUpdate || state.updateInstalling || document.querySelector('dialog.version-picker')) return
+  if (updateBlocked()) return
+  const picked = await open({
+    title: t('Choose a VI Launcher ZIP'),
+    multiple: false,
+    filters: [{ name: 'ZIP', extensions: ['zip'] }],
+  })
+  const zip = Array.isArray(picked) ? picked[0] : picked
+  if (!zip || state.updateInstalling) return
+  const larpExe = state.config.paths.larpExe
+  let info: ZipUpdate
+  try {
+    info = await invoke<ZipUpdate>('inspect_update_zip', { larpExe, zip })
+  } catch (error) {
+    setNotice(error, true)
+    return
+  }
+  const version = info.version ?? info.build
+  const dialog = document.createElement('dialog')
+  dialog.className = 'version-picker'
+  dialog.setAttribute('aria-labelledby', 'version-title')
+  dialog.innerHTML = `
+    <h2 id="version-title">${tx('Install VI Launcher v{0}?', version)}</h2>
+    <p>${tx('Installed v{0}', info.currentVersion)} · <bdi dir="ltr">${esc(info.build)}</bdi></p>
+    ${info.installedBuild === info.build ? `<p>${tx('This is the build you already have. Installing it again repairs the program files.')}</p>` : ''}
+    <p>${info.checksum === 'verified' ? tx('Checked against SHA256SUMS.txt.') : tx('No SHA256SUMS.txt beside this ZIP, so only its contents were validated.')}</p>
+    <p>${tx('Your settings, saves, shader cache, runtimes and mods stay. If anything fails, the current version is put back.')}</p>
+    <div class="version-actions">
+      <button class="btn" type="button" autofocus>${tx('Cancel')}</button>
+      <button class="btn primary" type="button">${tx('Update & Restart')}</button>
+    </div>`
+  const [cancel, next] = dialog.querySelectorAll('button')
+  dialog.onkeydown = guardRepeat
+  dialog.onclose = () => dialog.remove()
+  cancel.onclick = () => dialog.close()
+  next.onclick = event => {
+    if (!dialog.open || event.detail > 1) return
+    dialog.close()
+    void installZip(zip)
+  }
+  document.querySelector('#app')!.append(dialog)
+  dialog.showModal()
+}
+
+async function installZip(zip: string): Promise<void> {
+  if (state.updateInstalling || updateBlocked()) return
+  setUpdateEditingLocked(true)
+  state.updateProgress = { stage: 'installing', message: 'Installing update…', bytes: 0, total: null }
+  views.updateChrome()
+  try {
+    await flushPendingWrites()
+    await invoke<ZipUpdate>('install_update_zip', { larpExe: state.config.paths.larpExe, zip })
+  } catch (error) {
+    setUpdateEditingLocked(false)
+    state.updateProgress = undefined
+    setNotice(error, true)
+    views.updateChrome()
+  }
+}
+
+export { checkForUpdates, updateFromZip, dismissUpdate, drawUpdateUi, guardRepeat, showPreviousVersions, showUpdate, updateLocksClose, updateMenu }

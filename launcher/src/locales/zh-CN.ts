@@ -1561,7 +1561,6 @@ export default {
   "Neon Nights": "Neon Nights",
   "Leonida Day": "Leonida Day",
   "No auto-updates": "不自动更新",
-  "VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.": "VI Launcher 从不自动更新。只有在安装运行时时才会联网，并且只从官方厂商下载。",
   "Check the VI core in Settings → Folders.": "请在“设置 → 文件夹”中检查 VI 核心。",
   "That is the launcher itself. Check the VI core in Settings → Folders.": "你选择的是启动器本身。请在“设置 → 文件夹”中检查 VI 核心。",
   "Balanced requires a newer VI core. Update or choose Fast or Full.": "“平衡”需要更新版本的 VI 核心。请更新核心，或选择“快速”或“完整”。",
@@ -1622,5 +1621,19 @@ export default {
   "{0} running: it can swap triggers and bumpers or send each button twice. Close it while playing (VI reads Xbox, PlayStation and most pads directly).": "{0} 正在运行，可能会交换扳机键与肩键，或重复发送按键。游玩时请关闭它（VI 原生支持 Xbox、PlayStation 和多数手柄）。",
   "{0}. VI is tuned and tested on NVIDIA only.": "{0}。VI 仅在 NVIDIA 显卡上优化和测试。",
   "{0}. VI is tuned and tested on NVIDIA only; AMD cards often crash in the shader compiler. LarpCity has a separate AMD build.": "{0}。VI 仅在 NVIDIA 显卡上优化和测试；AMD 显卡常在着色器编译时崩溃。LarpCity 有单独的 AMD 版。",
-  "VI {0} is available": "VI {0} 已发布"
+  "VI {0} is available": "VI {0} 已发布",
+  "VI Launcher never checks for updates online. It only goes online when you install a runtime.": "VI Launcher 从不在线检查更新。它只在你安装运行库时联网。",
+  "Update from ZIP…": "从 ZIP 更新…",
+  "Choose a VI Launcher ZIP": "选择 VI Launcher ZIP",
+  "Install VI Launcher v{0}?": "安装 VI Launcher v{0}？",
+  "This is the build you already have. Installing it again repairs the program files.": "这就是你已安装的版本。重新安装会修复程序文件。",
+  "Checked against SHA256SUMS.txt.": "已通过 SHA256SUMS.txt 校验。",
+  "No SHA256SUMS.txt beside this ZIP, so only its contents were validated.": "此 ZIP 旁没有 SHA256SUMS.txt，因此只验证了其内容。",
+  "Your settings, saves, shader cache, runtimes and mods stay. If anything fails, the current version is put back.": "你的设置、存档、着色器缓存、运行库和模组都会保留。如果出现问题，会恢复当前版本。",
+  "Installing update…": "正在安装更新…",
+  "Install all": "全部安装",
+  "Include community runtimes": "包括社区运行库",
+  "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "来自社区 GitHub 项目的未签名文件，使用固定的 SHA-256 哈希校验。",
+  "Community file: unsigned, checked against a pinned SHA-256.": "社区文件：未签名，已用固定的 SHA-256 校验。",
+  "{0} of {1} runtimes installed. Failed: {2}": "已安装 {0}/{1} 个运行库。失败：{2}"
 } satisfies Record<string, string>

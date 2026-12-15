@@ -793,12 +793,14 @@ fn bulk_packages() -> impl Iterator<Item = &'static Package> {
         .filter(|p| p.trusted() && !p.is_nr() && crate::platform::runtime_allowed(p.id))
 }
 
-pub fn install(app: &AppHandle, root: &Path, id: Option<&str>) -> Result<()> {
+/// Official vendor packages always download. Community packages download
+/// only when the user opted in; their files are still pinned by SHA-256.
+pub fn install(app: &AppHandle, root: &Path, id: Option<&str>, community: bool) -> Result<()> {
     if let Some(id) = id {
         let package = lookup(id)?;
         ensure!(
-            package.trusted(),
-            "{} comes from a third-party source, so it is never downloaded automatically. Download it yourself and use Import file.",
+            community || package.trusted(),
+            "{} is a community runtime. Turn on Include community runtimes to install it, or use Import file.",
             package.title
         );
     }

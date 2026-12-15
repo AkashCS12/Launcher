@@ -1364,7 +1364,6 @@ export default {
   "Neon Nights": "Neon Nights",
   "Leonida Day": "Leonida Day",
   "No auto-updates": "لا تحديثات تلقائية",
-  "VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.": "لا يحدّث VI Launcher نفسه أبدًا. لا يتصل بالإنترنت إلا عند تثبيت وقت تشغيل، ومن المورّد الرسمي فقط.",
   "Check the VI core in Settings → Folders.": "تحقق من نواة VI في «الإعدادات» ← «المجلدات».",
   "That is the launcher itself. Check the VI core in Settings → Folders.": "هذا هو المشغّل نفسه. تحقق من نواة VI في «الإعدادات» ← «المجلدات».",
   "Balanced requires a newer VI core. Update or choose Fast or Full.": "يتطلب وضع «متوازن» إصدارًا أحدث من نواة VI. حدّث النواة أو اختر «سريع» أو «كامل».",
@@ -1420,5 +1419,19 @@ export default {
   "{0} running: it can swap triggers and bumpers or send each button twice. Close it while playing (VI reads Xbox, PlayStation and most pads directly).": "يعمل {0} حاليًا. قد يبدّل وظائف الزنادين وأزرار الكتف أو يرسل كل ضغطة مرتين. أغلقه أثناء اللعب، إذ يتعرّف VI مباشرةً على وحدات تحكم Xbox وPlayStation ومعظم وحدات التحكم الأخرى.",
   "{0}. VI is tuned and tested on NVIDIA only.": "{0}. جرى ضبط VI واختباره على بطاقات NVIDIA فقط.",
   "{0}. VI is tuned and tested on NVIDIA only; AMD cards often crash in the shader compiler. LarpCity has a separate AMD build.": "{0}. جرى ضبط VI واختباره على بطاقات NVIDIA فقط. كثيرًا ما تتعطل أداة تجميع المظللات على بطاقات AMD. يوفّر LarpCity نسخة خاصة ببطاقات AMD.",
-  "VI {0} is available": "يتوفر VI {0}"
+  "VI {0} is available": "يتوفر VI {0}",
+  "VI Launcher never checks for updates online. It only goes online when you install a runtime.": "لا يبحث VI Launcher عن تحديثات عبر الإنترنت أبدًا. لا يتصل بالإنترنت إلا عند تثبيت وقت تشغيل.",
+  "Update from ZIP…": "تحديث من ملف ZIP…",
+  "Choose a VI Launcher ZIP": "اختر ملف ZIP لـ VI Launcher",
+  "Install VI Launcher v{0}?": "تثبيت VI Launcher v{0}؟",
+  "This is the build you already have. Installing it again repairs the program files.": "هذا هو الإصدار نفسه المثبّت لديك. إعادة تثبيته تصلح ملفات البرنامج.",
+  "Checked against SHA256SUMS.txt.": "تم التحقق باستخدام SHA256SUMS.txt.",
+  "No SHA256SUMS.txt beside this ZIP, so only its contents were validated.": "لا يوجد SHA256SUMS.txt بجانب ملف ZIP هذا، لذا تم التحقق من محتواه فقط.",
+  "Your settings, saves, shader cache, runtimes and mods stay. If anything fails, the current version is put back.": "تبقى إعداداتك وحفظاتك وذاكرة المظللات المؤقتة وأوقات التشغيل والتعديلات كما هي. إذا فشل أي شيء، تُستعاد النسخة الحالية.",
+  "Installing update…": "جارٍ تثبيت التحديث…",
+  "Install all": "تثبيت الكل",
+  "Include community runtimes": "تضمين أوقات تشغيل المجتمع",
+  "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "ملفات غير موقّعة من مشاريع المجتمع على GitHub، يتم التحقق منها ببصمات SHA-256 مثبّتة.",
+  "Community file: unsigned, checked against a pinned SHA-256.": "ملف من المجتمع: غير موقّع، تم التحقق منه ببصمة SHA-256 مثبّتة.",
+  "{0} of {1} runtimes installed. Failed: {2}": "تم تثبيت {0} من {1}. فشل: {2}"
 } satisfies Record<string, string>

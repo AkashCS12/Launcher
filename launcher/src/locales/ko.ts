@@ -1577,7 +1577,6 @@ export default {
   "Neon Nights": "Neon Nights",
   "Leonida Day": "Leonida Day",
   "No auto-updates": "자동 업데이트 없음",
-  "VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.": "VI Launcher는 스스로 업데이트하지 않습니다. 런타임을 설치할 때만, 공식 공급업체에서만 온라인에 연결합니다.",
   "Check the VI core in Settings → Folders.": "설정 → 폴더에서 VI 코어를 확인하세요.",
   "That is the launcher itself. Check the VI core in Settings → Folders.": "런처 자체를 선택했습니다. 설정 → 폴더에서 VI 코어를 확인하세요.",
   "Balanced requires a newer VI core. Update or choose Fast or Full.": "균형 모드에는 더 최신 버전의 VI 코어가 필요합니다. 코어를 업데이트하거나 ‘빠르게’ 또는 ‘최고’를 선택하세요.",
@@ -1638,5 +1637,19 @@ export default {
   "{0} running: it can swap triggers and bumpers or send each button twice. Close it while playing (VI reads Xbox, PlayStation and most pads directly).": "{0} 실행 중: 트리거와 범퍼가 바뀌거나 버튼이 두 번 입력될 수 있습니다. 플레이 중에는 종료하세요 (VI는 Xbox, PlayStation 및 대부분의 패드를 직접 인식합니다).",
   "{0}. VI is tuned and tested on NVIDIA only.": "{0}. VI는 NVIDIA 전용으로 튜닝 및 테스트되었습니다.",
   "{0}. VI is tuned and tested on NVIDIA only; AMD cards often crash in the shader compiler. LarpCity has a separate AMD build.": "{0}. VI는 NVIDIA 전용으로 튜닝·테스트되었으며 AMD 카드는 셰이더 컴파일러에서 자주 충돌합니다. LarpCity의 별도 AMD 빌드를 사용하세요.",
-  "VI {0} is available": "VI {0} 버전 사용 가능"
+  "VI {0} is available": "VI {0} 버전 사용 가능",
+  "VI Launcher never checks for updates online. It only goes online when you install a runtime.": "VI Launcher는 온라인에서 업데이트를 확인하지 않습니다. 런타임을 설치할 때만 인터넷에 연결합니다.",
+  "Update from ZIP…": "ZIP으로 업데이트…",
+  "Choose a VI Launcher ZIP": "VI Launcher ZIP 선택",
+  "Install VI Launcher v{0}?": "VI Launcher v{0}을(를) 설치할까요?",
+  "This is the build you already have. Installing it again repairs the program files.": "이미 설치된 빌드입니다. 다시 설치하면 프로그램 파일이 복구됩니다.",
+  "Checked against SHA256SUMS.txt.": "SHA256SUMS.txt로 확인했습니다.",
+  "No SHA256SUMS.txt beside this ZIP, so only its contents were validated.": "이 ZIP 옆에 SHA256SUMS.txt가 없어 내용만 검증했습니다.",
+  "Your settings, saves, shader cache, runtimes and mods stay. If anything fails, the current version is put back.": "설정, 저장 데이터, 셰이더 캐시, 런타임, 모드는 그대로 유지됩니다. 문제가 생기면 현재 버전으로 되돌립니다.",
+  "Installing update…": "업데이트 설치 중…",
+  "Install all": "모두 설치",
+  "Include community runtimes": "커뮤니티 런타임 포함",
+  "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "커뮤니티 GitHub 프로젝트의 서명되지 않은 파일로, 고정된 SHA-256 해시로 확인합니다.",
+  "Community file: unsigned, checked against a pinned SHA-256.": "커뮤니티 파일: 서명되지 않음, 고정된 SHA-256으로 확인됨.",
+  "{0} of {1} runtimes installed. Failed: {2}": "{1}개 중 {0}개 런타임 설치됨. 실패: {2}"
 } satisfies Record<string, string>

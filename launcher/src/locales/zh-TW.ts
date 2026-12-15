@@ -1601,7 +1601,6 @@ export default {
   "Neon Nights": "Neon Nights",
   "Leonida Day": "Leonida Day",
   "No auto-updates": "不自動更新",
-  "VI Launcher never updates itself. It only goes online when you install a runtime, and only from the official vendor.": "VI Launcher 從不自動更新。只有在安裝執行階段時才會連網，而且只從官方廠商下載。",
   "Check the VI core in Settings → Folders.": "請在「設定 → 資料夾」中檢查 VI 核心。",
   "That is the launcher itself. Check the VI core in Settings → Folders.": "您選到的是啟動器本身。請在「設定 → 資料夾」中檢查 VI 核心。",
   "Balanced requires a newer VI core. Update or choose Fast or Full.": "「平衡」需要較新版的 VI 核心。請更新核心，或選擇「快速」或「完整」。",
@@ -1662,5 +1661,19 @@ export default {
   "{0} running: it can swap triggers and bumpers or send each button twice. Close it while playing (VI reads Xbox, PlayStation and most pads directly).": "{0} 正在執行，可能會交換扳機鍵與肩鍵，或重複傳送按鍵。遊玩時請關閉它（VI 原生支援 Xbox、PlayStation 和多數手把）。",
   "{0}. VI is tuned and tested on NVIDIA only.": "{0}。VI 僅在 NVIDIA 顯示卡上最佳化和測試。",
   "{0}. VI is tuned and tested on NVIDIA only; AMD cards often crash in the shader compiler. LarpCity has a separate AMD build.": "{0}。VI 僅在 NVIDIA 顯示卡上最佳化和測試；AMD 顯示卡常在著色器編譯時崩潰。LarpCity 有單獨的 AMD 版。",
-  "VI {0} is available": "VI {0} 已推出"
+  "VI {0} is available": "VI {0} 已推出",
+  "VI Launcher never checks for updates online. It only goes online when you install a runtime.": "VI Launcher 從不線上檢查更新。它只在你安裝執行階段元件時連網。",
+  "Update from ZIP…": "從 ZIP 更新…",
+  "Choose a VI Launcher ZIP": "選擇 VI Launcher ZIP",
+  "Install VI Launcher v{0}?": "要安裝 VI Launcher v{0} 嗎？",
+  "This is the build you already have. Installing it again repairs the program files.": "這就是你已安裝的版本。重新安裝會修復程式檔案。",
+  "Checked against SHA256SUMS.txt.": "已透過 SHA256SUMS.txt 驗證。",
+  "No SHA256SUMS.txt beside this ZIP, so only its contents were validated.": "此 ZIP 旁沒有 SHA256SUMS.txt，因此只驗證了其內容。",
+  "Your settings, saves, shader cache, runtimes and mods stay. If anything fails, the current version is put back.": "你的設定、存檔、著色器快取、執行階段元件與模組都會保留。若發生問題，會還原目前版本。",
+  "Installing update…": "正在安裝更新…",
+  "Install all": "全部安裝",
+  "Include community runtimes": "包含社群執行階段元件",
+  "Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.": "來自社群 GitHub 專案的未簽署檔案，以固定的 SHA-256 雜湊驗證。",
+  "Community file: unsigned, checked against a pinned SHA-256.": "社群檔案：未簽署，已用固定的 SHA-256 驗證。",
+  "{0} of {1} runtimes installed. Failed: {2}": "已安裝 {0}/{1} 個執行階段元件。失敗：{2}"
 } satisfies Record<string, string>

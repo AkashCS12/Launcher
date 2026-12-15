@@ -82,3 +82,16 @@
 @media (max-width: 900px) {
   .system-hardware { grid-template-columns: repeat(3, 1fr); }
 }
+
+.system-page .runtime-community {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.system-page .runtime-community .switch { flex: none; margin-top: 1px; }
+.system-page .runtime-community-text { display: grid; gap: 2px; min-width: 0; }
+.system-page .runtime-community-text > span { font-weight: 650; }
+.system-page .runtime-community-text small { color: var(--fg-muted); font-size: 12.5px; line-height: 1.45; }

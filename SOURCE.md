@@ -8,14 +8,14 @@ Modifications by Akash Gupta, 2026, under the same license.
 
 Launcher (`launcher/`):
 
-- No self-updater: `src-tauri/src/updater.rs` keeps only local helpers (build ID, close gate); `updater/` and the update commands are removed. The UI runs in its manual-update mode.
-- Runtime downloads are limited to official vendor sources (Microsoft, SDL, NVIDIA, AMD, Intel) and pinned SHA-256. Third-party packages are import-only, labelled, with a copyable link.
+- No online updater: the GitHub/mirror check, download and rollback history are removed. `src-tauri/src/updater.rs` and `updater/install.rs` keep upstream's journaled installer, fed from a VI Launcher ZIP the user picks (Update from ZIP…): SHA256SUMS.txt check when present, paired build IDs, VI.exe/VI-Launcher.exe names, official VODKA ZIPs refused.
+- Runtime downloads: official vendor sources (Microsoft, SDL, NVIDIA, AMD, Intel) always; community packages only with the Include community runtimes switch; every file pinned by SHA-256. Install all installs every missing runtime and continues past failures.
 - Removed the community, releases, driver and GitHub issue links. Only the Linux SDK-license link remains.
 - Play no longer requests elevation for the NVIDIA profile. PC Setup still offers it.
 - WebView2 starts with background networking, component updates, domain reliability and pings disabled.
 - System tray while the game runs (`src-tauri/src/tray.rs`, Windows `tray-icon` feature).
 - Vice Sunset, Ocean Drive, Neon Nights and Leonida Day themes, plus Smart (follows Windows light or dark mode).
-- VI Launcher branding: theme-tinted logo mark, app icon (`branding/vi-launcher-icon.svg`), titles, app identifier `app.akashcs12.vilauncher`, author credit.
+- VI Launcher branding: emblem logo (`branding/vi-launcher-icon.svg`, small-size variant `vi-launcher-icon-small.svg`) with a theme-tinted glow in the app, titles, app identifier `app.akashcs12.vilauncher`, author credit.
 - Launcher text says VI instead of VODKA, with translations. Messages matched against the runtime's own output keep its wording.
 
 Scripts and packaging:

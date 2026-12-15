@@ -90,6 +90,7 @@ export interface LinuxOptions {
 
 export interface PlatformFacts {
   updateMode: 'automatic' | 'manual'
+  zipUpdate?: boolean
   archive: string
   profile: boolean
   agility: boolean
@@ -142,6 +143,15 @@ export interface Bootstrap {
   singleKeyActions: string[]
   definitions: Definition[]
   notice: string | null
+}
+
+export interface ZipUpdate {
+  version: string | null
+  build: string
+  currentVersion: string
+  installedBuild: string | null
+  checksum: 'verified' | 'none'
+  shaders: number
 }
 
 export interface UpdateInfo {

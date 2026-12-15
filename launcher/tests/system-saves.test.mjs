@@ -7,7 +7,8 @@ import { t } from '../src/i18n.ts'
 
 const names = ['esc', 'tx', 'renderSetup', 'renderHardware', 'renderSetupRow', 'renderRuntimeRow', 'renderRuntimes',
   'renderRuntimeBadgeHtml', 'runtimeDot', 'runSetupAction', 'compactGpuName', 'formatBytes', 'larpRootDir',
-  'isBulkSetupFix', 'confirmSaveImport', 'confirmSaveRestore', 'slotCount', 'saveDate']
+  'isBulkSetupFix', 'confirmSaveImport', 'confirmSaveRestore', 'slotCount', 'saveDate',
+  'allPending', 'installable', 'communityRuntimes']
 const functions = statements.filter(n => ts.isFunctionDeclaration(n) && names.includes(n.name.text))
 assert.equal(functions.length, names.length)
 const script = launcherScript(functions.map(n => n.getText().replace(/^export /, '')).join('\n'))
@@ -59,6 +60,30 @@ test('components group by plan and preserve each secondary action and inline pro
   }
   s.runtimeBusy = true
   assert.match(s.renderRuntimes(), /data-action="refresh-runtimes" disabled/)
+})
+
+test('Install all covers every missing runtime and community files only when opted in', () => {
+  const s = fixture()
+  const community = { id: 'mfg', title: 'mfg', detail: 'mfg', status: 'Missing', missing: [], mismatched: [], trusted: false, links: ['https://example.invalid/mfg.zip'] }
+  s.packages.push(community)
+  s.selectedRuntimes = () => ({ recommended: s.packages.slice(0, 1), optional: s.packages.slice(1), verified: 1, pending: [] })
+  let stored = null
+  s.localStorage = { getItem: () => stored, setItem: (_, value) => { stored = value } }
+  let html = s.renderRuntimes()
+  assert.match(html, /data-runtime="every"[^]*Install all[^]*\(2\)/)
+  assert.match(html, /id="community-runtimes"(?![^>]*checked)/)
+  let row = html.split('id="package-mfg"')[1].split('</article>')[0]
+  assert.match(row, /copy-runtime-link/)
+  assert.doesNotMatch(row, /data-runtime="mfg"/)
+  assert.equal(s.allPending().map(p => p.id).join(), 'fx,extra')
+  stored = '1'
+  html = s.renderRuntimes()
+  assert.match(html, /data-runtime="every"[^]*\(3\)/)
+  assert.match(html, /id="community-runtimes"[^>]*checked/)
+  row = html.split('id="package-mfg"')[1].split('</article>')[0]
+  assert.match(row, /data-runtime="mfg"[^]*Install/)
+  assert.doesNotMatch(row, /copy-runtime-link/)
+  assert.equal(s.allPending().map(p => p.id).join(), 'fx,extra,mfg')
 })
 
 test('Recheck all refreshes both inventories and never wipes a save result', async () => {
