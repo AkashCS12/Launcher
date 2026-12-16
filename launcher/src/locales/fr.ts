@@ -1729,5 +1729,8 @@ export default {
   "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "Aucun build enregistré pour l’instant. Le build installé est enregistré avant chaque mise à jour, pour pouvoir revenir en arrière hors ligne.",
   "Point at a version to see what it changed.": "Pointez une version pour voir ce qu’elle a changé.",
   "No change notes for this build.": "Aucune note de changement pour ce build.",
-  "What changes": "Ce qui change"
+  "What changes": "Ce qui change",
+  "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "Seulement {0} Go de RAM + fichier d’échange libres. Les plus gourmands : {1}. Fermez ce dont vous n’avez pas besoin avant de jouer.",
+  "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "Seulement {0} Go de RAM + fichier d’échange libres. Fermez les autres applications avant de jouer.",
+  "{0} GB of RAM + pagefile free.": "{0} Go de RAM + fichier d’échange libres."
 } satisfies Record<string, string>

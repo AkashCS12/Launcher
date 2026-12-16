@@ -1701,5 +1701,8 @@ export default {
   "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "아직 저장된 빌드가 없습니다. 업데이트할 때마다 설치된 빌드를 저장하므로 오프라인에서도 되돌릴 수 있습니다.",
   "Point at a version to see what it changed.": "버전을 가리키면 변경 사항이 표시됩니다.",
   "No change notes for this build.": "이 빌드의 변경 사항 메모가 없습니다.",
-  "What changes": "변경 사항"
+  "What changes": "변경 사항",
+  "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "RAM + 페이지 파일 여유 공간이 {0}GB뿐입니다. 가장 많이 사용하는 앱: {1}. 플레이 전에 필요 없는 앱을 닫으세요.",
+  "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "RAM + 페이지 파일 여유 공간이 {0}GB뿐입니다. 플레이 전에 다른 앱을 닫으세요.",
+  "{0} GB of RAM + pagefile free.": "RAM + 페이지 파일 여유 공간 {0}GB."
 } satisfies Record<string, string>

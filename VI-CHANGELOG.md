@@ -2,6 +2,11 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Choose version, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.7.6 · update 3 (2026-12-16)
+- While the game runs and the launcher sits in the tray, its window gives its memory back to Windows (WebView2 low-memory mode), and takes it back when you open it again.
+- PC Setup → Memory and disk now shows how much RAM + pagefile is free. Under 16 GB it names the apps using the most memory, so you can close them before playing. Nothing is closed for you.
+- Same VI.exe as the previous build, so the shader cache stays warm.
+
 ## VI Launcher 0.7.6 · update 2 (2026-12-16)
 - Choose version: roll back to a build saved on this PC or install any build published on GitHub, with each build's changes shown on hover.
 - Before every update, the installed build is saved as a ZIP with its SHA256SUMS.txt (the last 3 are kept), so rolling back works offline.

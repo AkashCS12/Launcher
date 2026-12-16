@@ -1483,5 +1483,8 @@ export default {
   "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "Henüz kayıtlı derleme yok. Kurulu derleme her güncellemeden önce kaydedilir, böylece çevrimdışı geri dönebilirsiniz.",
   "Point at a version to see what it changed.": "Neyi değiştirdiğini görmek için bir sürümün üzerine gelin.",
   "No change notes for this build.": "Bu derleme için değişiklik notu yok.",
-  "What changes": "Neler değişiyor"
+  "What changes": "Neler değişiyor",
+  "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "Yalnızca {0} GB RAM + disk belleği boş. En çok kullananlar: {1}. Oynamadan önce gerekmeyenleri kapatın.",
+  "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "Yalnızca {0} GB RAM + disk belleği boş. Oynamadan önce diğer uygulamaları kapatın.",
+  "{0} GB of RAM + pagefile free.": "{0} GB RAM + disk belleği boş."
 } satisfies Record<string, string>

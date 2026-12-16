@@ -1632,5 +1632,8 @@ export default {
   "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "保存されたビルドはまだありません。更新のたびにインストール済みのビルドが保存されるため、オフラインでも元に戻せます。",
   "Point at a version to see what it changed.": "バージョンにカーソルを合わせると変更内容が表示されます。",
   "No change notes for this build.": "このビルドの変更メモはありません。",
-  "What changes": "変更内容"
+  "What changes": "変更内容",
+  "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "RAM + ページファイルの空きは {0} GB だけです。使用量が多いもの: {1}。プレイ前に不要なものを閉じてください。",
+  "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "RAM + ページファイルの空きは {0} GB だけです。プレイ前にほかのアプリを閉じてください。",
+  "{0} GB of RAM + pagefile free.": "RAM + ページファイルの空き: {0} GB。"
 } satisfies Record<string, string>

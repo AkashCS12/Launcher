@@ -1483,5 +1483,8 @@ export default {
   "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "لا توجد إصدارات محفوظة بعد. يُحفظ الإصدار المثبت قبل كل تحديث، لتتمكن من الرجوع إليه دون اتصال.",
   "Point at a version to see what it changed.": "أشر إلى إصدار لترى ما الذي غيّره.",
   "No change notes for this build.": "لا توجد ملاحظات تغيير لهذا الإصدار.",
-  "What changes": "ما الذي سيتغير"
+  "What changes": "ما الذي سيتغير",
+  "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "المتبقي {0} غيغابايت فقط من الذاكرة وملف الترحيل. الأكثر استخدامًا: {1}. أغلق ما لا تحتاج إليه قبل اللعب.",
+  "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "المتبقي {0} غيغابايت فقط من الذاكرة وملف الترحيل. أغلق التطبيقات الأخرى قبل اللعب.",
+  "{0} GB of RAM + pagefile free.": "{0} غيغابايت متاحة من الذاكرة وملف الترحيل."
 } satisfies Record<string, string>

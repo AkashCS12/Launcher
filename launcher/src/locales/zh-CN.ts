@@ -1685,5 +1685,8 @@ export default {
   "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "还没有已保存的版本。每次更新前都会保存已安装的版本，以便离线回滚。",
   "Point at a version to see what it changed.": "将指针移到某个版本上即可查看其更改内容。",
   "No change notes for this build.": "此版本没有更改说明。",
-  "What changes": "更改内容"
+  "What changes": "更改内容",
+  "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "内存 + 页面文件仅剩 {0} GB 可用。占用最多的是：{1}。开始游戏前请关闭不需要的程序。",
+  "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "内存 + 页面文件仅剩 {0} GB 可用。开始游戏前请关闭其他程序。",
+  "{0} GB of RAM + pagefile free.": "内存 + 页面文件可用 {0} GB。"
 } satisfies Record<string, string>

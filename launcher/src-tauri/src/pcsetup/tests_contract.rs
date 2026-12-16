@@ -28,7 +28,7 @@ fn windows_check_ids_and_fix_metadata() {
         check_shader_replace(&Config::default(), root),
         check_controllers(&["ds4windows.exe".into()]),
         check_overlays(&["rtss.exe".into()]).unwrap(),
-        check_memory(&facts, Path::new("")),
+        check_memory(&facts, Path::new(""), Vec::new),
     ];
     let actual = checks.map(|c| (c.id, c.status, c.fix, c.admin, c.reboot));
     use Status::{Bad, Ok, Warn};

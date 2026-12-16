@@ -414,6 +414,57 @@ pub(crate) struct Facts {
     pub(crate) adapters: usize,
     #[cfg(windows)]
     pub(crate) ram_gb: f64,
+    /// RAM + pagefile still free to commit (GiB).
+    #[cfg(windows)]
+    pub(crate) commit_free_gb: Option<f64>,
+}
+
+/// Free commit under which the memory check lists what uses the most.
+pub(crate) const LOW_COMMIT_GB: f64 = 16.0;
+
+/// Processes that are part of Windows or of this launcher: not worth naming.
+const MEMORY_SKIP: &[&str] = &[
+    "vi-launcher", "vi", "msedgewebview2", "powershell", "conhost", "dwm", "csrss", "winlogon", "fontdrvhost",
+    "explorer", "sihost", "ctfmon", "shellexperiencehost", "startmenuexperiencehost", "searchhost",
+    "textinputhost", "runtimebroker", "applicationframehost", "taskhostw", "smartscreen", "securityhealthsystray",
+    "systemsettings", "widgets", "lockapp", "dllhost", "audiodg",
+];
+
+/// Apps holding the most private memory, from `id|bytes|name` lines (one per
+/// process). Grouped by name, largest first, at least 0.3 GB each.
+pub(crate) fn memory_hogs(text: &str, own_pid: u32, limit: usize) -> Vec<(String, f64)> {
+    let mut apps: Vec<(String, u64)> = Vec::new();
+    for line in text.lines() {
+        let mut parts = line.trim().splitn(3, '|');
+        let (Some(pid), Some(bytes), Some(name)) = (parts.next(), parts.next(), parts.next()) else { continue };
+        let (Ok(pid), Ok(bytes)) = (pid.trim().parse::<u32>(), bytes.trim().parse::<u64>()) else { continue };
+        let name = name.trim();
+        if pid == own_pid || name.is_empty() || MEMORY_SKIP.contains(&name.to_ascii_lowercase().as_str()) {
+            continue;
+        }
+        match apps.iter_mut().find(|(n, _)| n.eq_ignore_ascii_case(name)) {
+            Some((_, total)) => *total += bytes,
+            None => apps.push((name.to_owned(), bytes)),
+        }
+    }
+    apps.sort_by(|a, b| b.1.cmp(&a.1));
+    apps.into_iter()
+        .map(|(n, b)| (n, b as f64 / (1u64 << 30) as f64))
+        .filter(|(_, gb)| *gb >= 0.3)
+        .take(limit)
+        .collect()
+}
+
+/// The memory check's sentence about free commit, and whether it warns.
+pub(crate) fn commit_note(free_gb: f64, hogs: &[(String, f64)]) -> (bool, String) {
+    if free_gb >= LOW_COMMIT_GB {
+        return (false, format!("{free_gb:.1} GB of RAM + pagefile free."));
+    }
+    if hogs.is_empty() {
+        return (true, format!("Only {free_gb:.1} GB of RAM + pagefile free. Close other apps before playing."));
+    }
+    let list = hogs.iter().map(|(n, gb)| format!("{n} {gb:.1} GB")).collect::<Vec<_>>().join(", ");
+    (true, format!("Only {free_gb:.1} GB of RAM + pagefile free. Using the most: {list}. Close what you don't need before playing."))
 }
 
 pub(crate) fn check_preset(facts: &Facts, console: &str, texture: &str) -> Option<Check> {
@@ -734,6 +785,20 @@ mod tests {
 #[cfg(test)]
 mod shared_tests {
     use super::*;
+
+    #[test]
+    fn memory_hogs_group_skip_and_rank() {
+        let text = "10|3221225472|chrome\n11|1073741824|chrome\n12|966367641|Discord\n13|104857600|Spotify\n\
+                    14|5368709120|msedgewebview2\n99|2147483648|VI-Launcher\n15|2147483648|explorer\nbad line\n16|x|steam";
+        let hogs = memory_hogs(text, 99, 3);
+        let names: Vec<_> = hogs.iter().map(|(n, gb)| format!("{n} {gb:.1}")).collect();
+        assert_eq!(names, ["chrome 4.0", "Discord 0.9"]);
+        let (warn, note) = commit_note(5.25, &hogs);
+        assert!(warn);
+        assert_eq!(note, "Only 5.2 GB of RAM + pagefile free. Using the most: chrome 4.0 GB, Discord 0.9 GB. Close what you don't need before playing.");
+        assert_eq!(commit_note(20.0, &hogs), (false, "20.0 GB of RAM + pagefile free.".to_owned()));
+        assert!(commit_note(3.0, &[]).1.ends_with("Close other apps before playing."));
+    }
 
     #[test]
     #[ignore = "requires the compiled shader pack built with the release DXC"]

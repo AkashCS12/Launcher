@@ -63,6 +63,35 @@ fn tray_visible<R: Runtime>(_: &AppHandle<R>, _: bool) -> bool {
     false
 }
 
+// While the game runs the launcher only needs its backend; the hidden page
+// can give its memory back. WebView2 restores it when the target is Normal.
+#[cfg(windows)]
+fn webview_memory<R: Runtime>(window: &tauri::WebviewWindow<R>, low: bool) {
+    let _ = window.with_webview(move |webview| {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+            ICoreWebView2_19,
+        };
+        use windows_core::Interface;
+        let level = if low {
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+        } else {
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+        };
+        // SAFETY: COM calls on the live controller, on the WebView's thread.
+        unsafe {
+            if let Ok(core) = webview.controller().CoreWebView2()
+                && let Ok(core) = core.cast::<ICoreWebView2_19>()
+            {
+                let _ = core.SetMemoryUsageTargetLevel(level);
+            }
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn webview_memory<R: Runtime>(_: &tauri::WebviewWindow<R>, _: bool) {}
+
 /// Hides the window behind the tray icon, or minimizes it without one.
 pub fn hide<R: Runtime>(app: &AppHandle<R>) {
     let Some(window) = app.get_webview_window("main") else {
@@ -70,12 +99,15 @@ pub fn hide<R: Runtime>(app: &AppHandle<R>) {
     };
     if !tray_visible(app, true) || window.hide().is_err() {
         let _ = window.minimize();
+    } else {
+        webview_memory(&window, true);
     }
 }
 
 /// Brings the window back and removes the tray icon.
 pub fn restore<R: Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
+        webview_memory(&window, false);
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();

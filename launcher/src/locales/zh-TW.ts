@@ -1725,5 +1725,8 @@ export default {
   "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "尚無已儲存的版本。每次更新前都會儲存已安裝的版本，方便離線回復。",
   "Point at a version to see what it changed.": "將指標移到某個版本上即可查看其變更內容。",
   "No change notes for this build.": "此版本沒有變更說明。",
-  "What changes": "變更內容"
+  "What changes": "變更內容",
+  "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "記憶體 + 分頁檔僅剩 {0} GB 可用。佔用最多的是：{1}。開始遊戲前請關閉不需要的程式。",
+  "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "記憶體 + 分頁檔僅剩 {0} GB 可用。開始遊戲前請關閉其他程式。",
+  "{0} GB of RAM + pagefile free.": "記憶體 + 分頁檔可用 {0} GB。"
 } satisfies Record<string, string>

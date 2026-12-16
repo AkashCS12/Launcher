@@ -1747,5 +1747,8 @@ export default {
   "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "Сохранённых сборок пока нет. Установленная сборка сохраняется перед каждым обновлением, чтобы откатиться можно было без интернета.",
   "Point at a version to see what it changed.": "Наведите на версию, чтобы увидеть, что в ней изменилось.",
   "No change notes for this build.": "Для этой сборки нет списка изменений.",
-  "What changes": "Что изменится"
+  "What changes": "Что изменится",
+  "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "Свободно всего {0} ГБ ОЗУ + файла подкачки. Больше всего занимают: {1}. Закройте лишнее перед игрой.",
+  "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "Свободно всего {0} ГБ ОЗУ + файла подкачки. Закройте другие приложения перед игрой.",
+  "{0} GB of RAM + pagefile free.": "Свободно {0} ГБ ОЗУ + файла подкачки."
 } satisfies Record<string, string>

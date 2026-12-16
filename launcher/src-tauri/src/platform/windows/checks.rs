@@ -142,6 +142,7 @@ pub(crate) fn facts() -> Facts {
         };
         if GlobalMemoryStatusEx(&mut memory).is_ok() {
             facts.ram_gb = memory.ullTotalPhys as f64 / (1u64 << 30) as f64;
+            facts.commit_free_gb = Some(memory.ullAvailPageFile as f64 / (1u64 << 30) as f64);
         }
     }
     facts
@@ -469,7 +470,14 @@ pub(crate) fn free_gb(path: &Path) -> Option<f64> {
     Some(free_bytes as f64 / (1u64 << 30) as f64)
 }
 
-pub(crate) fn check_memory(facts: &Facts, cache_dir: &Path) -> Check {
+/// Apps holding the most private memory (commit) in the user's session.
+pub(crate) fn memory_users() -> Vec<(String, f64)> {
+    const SCRIPT: &str = "Get-Process | Where-Object { $_.SessionId -ne 0 } | ForEach-Object { '{0}|{1}|{2}' -f $_.Id, $_.PrivateMemorySize64, $_.ProcessName }";
+    let text = run("powershell.exe", &["-NoProfile", "-NonInteractive", "-Command", SCRIPT]).unwrap_or_default();
+    crate::pcsetup::memory_hogs(&text, std::process::id(), 3)
+}
+
+pub(crate) fn check_memory(facts: &Facts, cache_dir: &Path, users: impl FnOnce() -> Vec<(String, f64)>) -> Check {
     let title = "Memory and disk";
     let mut notes = Vec::new();
     let mut status = Status::Ok;
@@ -480,6 +488,14 @@ pub(crate) fn check_memory(facts: &Facts, cache_dir: &Path) -> Check {
         } else {
             notes.push(format!("{:.0} GB RAM.", facts.ram_gb));
         }
+    }
+    if let Some(free) = facts.commit_free_gb {
+        let users = if free < crate::pcsetup::LOW_COMMIT_GB { users() } else { Vec::new() };
+        let (warn, note) = crate::pcsetup::commit_note(free, &users);
+        if warn {
+            status = Status::Warn;
+        }
+        notes.push(note);
     }
     if let Some(free) = (!cache_dir.as_os_str().is_empty())
         .then(|| free_gb(cache_dir))
@@ -519,7 +535,7 @@ pub(crate) fn run_checks(config: &Config, root: &Path, console: &str, texture: &
     checks.extend(crate::pcsetup::dlssnr::check(root, config.paths.larp_exe.parent()));
     checks.push(check_controllers(&procs));
     checks.extend(check_overlays(&procs));
-    checks.push(check_memory(&facts, &config.paths.cache_dir));
+    checks.push(check_memory(&facts, &config.paths.cache_dir, memory_users));
     checks
 }
 
