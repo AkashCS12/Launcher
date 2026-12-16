@@ -1,8 +1,9 @@
-# VODKA 0.7.3 shader pack
+# VODKA 0.7.6 shader pack
 
-`shader-replace/` is copied unchanged from the official VODKA v0.7.3 Windows release
-(`vodka-win64.zip`, build `8ae22b02f19c-20261214171456`), GPL-3.0-or-later, by skuza and
-contributors. It is compiled from `shaders/replace` at tag v0.7.3.
+`shader-replace/` is copied unchanged from the official VODKA v0.7.6 Windows release
+(`vodka-win64.zip`, build `0f331e0875b1-20261216010048`), GPL-3.0-or-later, by skuza and
+contributors. It is compiled from `shaders/replace` at tag v0.7.6, and is byte-identical to
+the v0.7.3 pack.
 
 VI Launcher ships these files instead of compiling them again, because a different DXC
 version produces different DXIL, and the launcher's shader check expects this exact pack

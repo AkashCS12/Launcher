@@ -72,7 +72,7 @@ jobs:
       - name: Use the official shader pack
         run: |
           Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-          $pack = Resolve-Path third-party\vodka-shader-pack-0.7.3
+          $pack = Resolve-Path third-party\vodka-shader-pack-0.7.6
           $zip = [IO.Compression.ZipFile]::Open((Resolve-Path dist\vodka-win64.zip), 'Update')
           try {
             foreach ($entry in @($zip.Entries | Where-Object { $_.FullName.StartsWith('shader-replace/') })) { $entry.Delete() }

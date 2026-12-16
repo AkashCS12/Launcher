@@ -1,7 +1,7 @@
 # Source provenance
 
-VI Launcher is a modified copy of VODKA v0.7.3 from https://github.com/skuza-oss/vodka
-(tag `v0.7.3`, commit `8ae22b02f19c15bf0da60a8f0d4fb076004e88f7`), licensed GPL-3.0-or-later.
+VI Launcher is a modified copy of VODKA v0.7.6 from https://github.com/skuza-oss/vodka
+(tag `v0.7.6`, commit `0f331e0875b1fec4acfb663a098a4d4bd7bc0fdc`), licensed GPL-3.0-or-later.
 Modifications by Akash Gupta, 2026, under the same license.
 
 ## Changes from upstream
@@ -9,14 +9,14 @@ Modifications by Akash Gupta, 2026, under the same license.
 Launcher (`launcher/`):
 
 - Updater: upstream's automatic check, mirror and rollback history are removed. `src-tauri/src/updater.rs` and `updater/install.rs` keep upstream's journaled installer, fed from a VI Launcher ZIP: picked by the user (Update from ZIP…) or downloaded from this repository's latest GitHub Release on request (`updater/github.rs`, Check GitHub for updates). SHA256SUMS.txt check, paired build IDs, VI.exe/VI-Launcher.exe names, official VODKA ZIPs refused; the confirmation says whether VI.exe changes.
-- Runtime downloads: official vendor sources (Microsoft, SDL, NVIDIA, AMD, Intel) always; community packages only with the Include community runtimes switch; every file pinned by SHA-256. Install all installs every missing runtime and continues past failures.
+- Runtime downloads: official vendor sources (Microsoft, SDL, NVIDIA, AMD, Intel) always, plus NVIDIA's signed Reflex 2 Frame Warp DLL from the `latewarp-` releases of skuza-oss/vodka-runtimes; community packages only with the Include community runtimes switch; every file pinned by SHA-256. Install all installs every missing runtime and continues past failures.
 - Removed the community, releases, driver and GitHub issue links. Only the Linux SDK-license link remains.
 - Play no longer requests elevation for the NVIDIA profile. PC Setup still offers it.
 - WebView2 starts with background networking, component updates, domain reliability and pings disabled.
 - System tray while the game runs (`src-tauri/src/tray.rs`, Windows `tray-icon` feature).
 - Vice Sunset, Ocean Drive, Neon Nights and Leonida Day themes, plus Smart (follows Windows light or dark mode).
 - VI Launcher branding: VI logo provided by Akash Gupta (`branding/vi-logo.png`, app icon `branding/vi-launcher-icon.png`) with a theme-tinted glow in the app, titles, app identifier `app.akashcs12.vilauncher`, author credit.
-- Launcher text says VI instead of VODKA, with translations. Messages matched against the runtime's own output keep its wording.
+- Launcher text says VI instead of VODKA, with translations in all 13 languages. Messages matched against the runtime's own output keep its wording.
 
 Scripts and packaging:
 
@@ -29,8 +29,8 @@ Scripts and packaging:
 
 Runtime (`crates/`, `apps/`, `shaders/`): unchanged.
 
-Shader pack: the package ships the official VODKA 0.7.3 `shader-replace` folder unchanged (`third-party/vodka-shader-pack-0.7.3/`), because the build runner's DXC produces different DXIL and the launcher checks for the exact official pack.
+Shader pack: the package ships the official VODKA 0.7.6 `shader-replace` folder unchanged (`third-party/vodka-shader-pack-0.7.6/`), because the build runner's DXC produces different DXIL and the launcher checks for the exact official pack.
 
 To compare with upstream:
 
-    git clone https://github.com/skuza-oss/vodka && cd vodka && git checkout v0.7.3
+    git clone https://github.com/skuza-oss/vodka && cd vodka && git checkout v0.7.6

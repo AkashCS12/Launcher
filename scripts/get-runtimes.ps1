@@ -6,8 +6,8 @@ Directory containing VI.exe. Defaults to the parent of the scripts directory.
 .PARAMETER Components
 Runtimes to install as an array or comma-separated list.
 Defaults to D3D12, DLSS, Streamline, FSR, XeSS, and SDL3, all from their official vendors.
-Use DLSSRR for DLSS Ray Reconstruction. MFG and DLSSINT8 are third-party, unsigned DLLs:
-name them explicitly only if you trust them.
+Use DLSSRR and DLSSLATEWARP for the optional NVIDIA runtimes. MFG and DLSSINT8 are third-party,
+unsigned DLLs: name them explicitly only if you trust them.
 .EXAMPLE
 .\scripts\get-runtimes.ps1 -Components D3D12,DLSS,Streamline,MFG,SDL3
 .EXAMPLE
@@ -20,7 +20,7 @@ param(
     [string]$Destination,
     [ArgumentCompleter({
         param($command, $parameter, $word)
-        'D3D12', 'DLSS', 'DLSSRR', 'DLSSINT8', 'Streamline', 'MFG', 'FSR', 'XeSS', 'SDL3' -like "$word*"
+        'D3D12', 'DLSS', 'DLSSRR', 'DLSSLATEWARP', 'DLSSINT8', 'Streamline', 'MFG', 'FSR', 'XeSS', 'SDL3' -like "$word*"
     })]
     [string[]]$Components = @('D3D12', 'DLSS', 'Streamline', 'FSR', 'XeSS', 'SDL3'),
     [switch]$Help
@@ -71,6 +71,15 @@ $runtimes = @{
         Base = "$dlss/lib/Windows_x86_64/rel"
         Files = @(
             (New-RuntimeFile 'nvngx_dlssd.dll' 'b49435ae346f227feafe7bbe937d88277ea0ee7323975ec06488f377fdb46cee')
+        )
+    }
+    DLSSLATEWARP = @{
+        Label = 'NVIDIA Reflex 2 Frame Warp 310.7'
+        Folder = 'dlss'
+        Signer = 'NVIDIA Corporation'
+        Base = 'https://github.com/skuza-oss/vodka-runtimes/releases/download/latewarp-310.7'
+        Files = @(
+            (New-RuntimeFile 'nvngx_latewarp.dll' '4cd075c1602458f731480db39c8c84965fb15c36e77c5ecc3304a6c199a893d2')
         )
     }
     DLSSINT8 = @{

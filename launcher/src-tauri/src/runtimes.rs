@@ -80,6 +80,8 @@ const TRUSTED_SOURCES: &[&str] = &[
     "https://github.com/NVIDIA-RTX/",
     "https://github.com/GPUOpen-LibrariesAndSDKs/",
     "https://github.com/intel/",
+    // NVIDIA's own Authenticode-signed nvngx_latewarp.dll, rehosted by VODKA and pinned by SHA-256.
+    "https://github.com/skuza-oss/vodka-runtimes/releases/download/latewarp-",
 ];
 
 impl Package {
@@ -191,6 +193,20 @@ const PACKAGES: &[Package] = &[
             "nvngx_dlssd.dll",
             "",
             "b49435ae346f227feafe7bbe937d88277ea0ee7323975ec06488f377fdb46cee",
+        )],
+    },
+    Package {
+        id: "dlss-latewarp",
+        title: "NVIDIA Reflex 2 Frame Warp 310.7",
+        detail: "Reduces camera input latency on RTX cards (optional).",
+        folder: "dlss",
+        source: Source::Files {
+            base: "https://github.com/skuza-oss/vodka-runtimes/releases/download/latewarp-310.7",
+        },
+        members: &[Member::new(
+            "nvngx_latewarp.dll",
+            "",
+            "4cd075c1602458f731480db39c8c84965fb15c36e77c5ecc3304a6c199a893d2",
         )],
     },
     // The two openNR 310.9.16 reference hashes identify the signed input and
@@ -890,7 +906,7 @@ mod tests {
     #[test]
     fn only_official_vendor_sources_download_automatically() {
         let trusted: Vec<_> = PACKAGES.iter().filter(|p| p.trusted()).map(|p| p.id).collect();
-        for id in ["agility", "sdl", "dlss", "dlss-rr", "fsr", "xess", "streamline"] {
+        for id in ["agility", "sdl", "dlss", "dlss-rr", "dlss-latewarp", "fsr", "xess", "streamline"] {
             assert!(trusted.contains(&id), "{id}");
         }
         for id in ["mfg", "dlss-int8", "dlss-nr", "dlss-nr-compat"] {
