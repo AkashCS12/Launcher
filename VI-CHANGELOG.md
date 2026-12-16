@@ -1,6 +1,6 @@
 # VI Launcher changes
 
-Each build adds its section at the top. The launcher shows the top section of the build you hover in Choose version, next to the engine changes from CHANGELOG.md.
+Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
 ## VI Launcher 0.7.6 · update 3 (2026-12-16)
 - While the game runs and the launcher sits in the tray, its window gives its memory back to Windows (WebView2 low-memory mode), and takes it back when you open it again.
