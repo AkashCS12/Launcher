@@ -1486,5 +1486,17 @@ export default {
   "What changes": "Co się zmieni",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "Wolne tylko {0} GB RAM + pliku stronicowania. Najwięcej używają: {1}. Zamknij przed grą to, czego nie potrzebujesz.",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "Wolne tylko {0} GB RAM + pliku stronicowania. Zamknij inne aplikacje przed grą.",
-  "{0} GB of RAM + pagefile free.": "Wolne {0} GB RAM + pliku stronicowania."
+  "{0} GB of RAM + pagefile free.": "Wolne {0} GB RAM + pliku stronicowania.",
+  "Game Boost": "Game Boost",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "Podczas gry: tryb zasilania Windows przechodzi na Najlepszą wydajność przy podłączonym zasilaczu, a launcher oddaje grze swoją pamięć. Twój tryb wraca po zamknięciu gry.",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "Zostaw puste dla trybu Auto: pamięć podręczna przestaje rosnąć, zanim na dysku zostanie mniej niż 25 GB, aby Windows mógł powiększyć plik stronicowania.",
+  "Played {0}": "Czas gry {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "Ostatnia sesja {0} · Najdłuższa {1} · Sesje: {2}",
+  "{0} h {1} min": "{0} godz. {1} min",
+  "{0} min": "{0} min",
+  "Background recording": "Nagrywanie w tle",
+  "Off.": "Wyłączone.",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "Xbox Game Bar nagrywa w tle ostatnie minuty gry, co kosztuje FPS.",
+  "Background recording turned off. It applies the next time the game starts.": "Nagrywanie w tle wyłączone. Zadziała przy następnym uruchomieniu gry.",
+  "DirectStorage cache: {0} GB.": "Pamięć podręczna DirectStorage: {0} GB."
 } satisfies Record<string, string>

@@ -1750,5 +1750,17 @@ export default {
   "What changes": "Что изменится",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "Свободно всего {0} ГБ ОЗУ + файла подкачки. Больше всего занимают: {1}. Закройте лишнее перед игрой.",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "Свободно всего {0} ГБ ОЗУ + файла подкачки. Закройте другие приложения перед игрой.",
-  "{0} GB of RAM + pagefile free.": "Свободно {0} ГБ ОЗУ + файла подкачки."
+  "{0} GB of RAM + pagefile free.": "Свободно {0} ГБ ОЗУ + файла подкачки.",
+  "Game Boost": "Игровой буст",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "Во время игры: при питании от сети режим питания Windows переключается на «Максимальная производительность», а лаунчер отдаёт свою память игре. Ваш режим вернётся после закрытия игры.",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "Оставьте пустым для режима «Авто»: кэш перестаёт расти, прежде чем на диске останется меньше 25 ГБ, чтобы Windows могла увеличить файл подкачки.",
+  "Played {0}": "Сыграно {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "Последний сеанс {0} · Самый долгий {1} · Сеансов: {2}",
+  "{0} h {1} min": "{0} ч {1} мин",
+  "{0} min": "{0} мин",
+  "Background recording": "Фоновая запись",
+  "Off.": "Выключена.",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "Xbox Game Bar записывает последние минуты игры в фоне, а это снижает FPS.",
+  "Background recording turned off. It applies the next time the game starts.": "Фоновая запись выключена. Изменение вступит в силу при следующем запуске игры.",
+  "DirectStorage cache: {0} GB.": "Кэш DirectStorage: {0} ГБ."
 } satisfies Record<string, string>

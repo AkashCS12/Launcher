@@ -464,6 +464,8 @@ pub(super) fn build(
     }
     if let Some(cap) = launch.dstorage_cache_gb {
         child.env("LARP_DSTORAGE_CACHE_GB", cap.to_string());
+    } else if let Some(cap) = auto_dstorage_cap(&config.paths.cache_dir) {
+        child.env("LARP_DSTORAGE_CACHE_GB", cap.to_string());
     }
 
     if kind == Kind::Shaders {
@@ -484,4 +486,64 @@ pub(super) fn build(
         child.arg("-skipToIIS");
     }
     Ok(child)
+}
+
+/// Disk the DirectStorage store leaves free, so Windows can still grow the
+/// pagefile (and the game's other caches have room).
+const KEEP_FREE_GB: u64 = 25;
+/// The runtime's own cap when nothing is set.
+const DEFAULT_DSTORAGE_CAP_GB: u64 = 256;
+
+/// Cap for an unset "DirectStorage Cache Cap": what the store already holds
+/// plus the free disk beyond [`KEEP_FREE_GB`]. `None` leaves the runtime's
+/// default. A cap below the store's size only stops new entries; nothing
+/// stored is removed.
+pub(crate) fn dstorage_cap_gb(store_bytes: u64, free_bytes: u64) -> Option<u64> {
+    const GIB: u64 = 1 << 30;
+    let headroom = free_bytes.saturating_sub(KEEP_FREE_GB * GIB);
+    let cap = store_bytes.saturating_add(headroom) / GIB;
+    (cap < DEFAULT_DSTORAGE_CAP_GB).then_some(cap)
+}
+
+pub(crate) fn dir_bytes(dir: &Path) -> u64 {
+    let Ok(entries) = std::fs::read_dir(dir) else { return 0 };
+    entries
+        .flatten()
+        .map(|entry| match entry.file_type() {
+            Ok(kind) if kind.is_dir() => dir_bytes(&entry.path()),
+            Ok(_) => entry.metadata().map_or(0, |m| m.len()),
+            Err(_) => 0,
+        })
+        .sum()
+}
+
+#[cfg(windows)]
+fn auto_dstorage_cap(cache_dir: &Path) -> Option<u64> {
+    let free = crate::platform::checks::free_gb(cache_dir)?;
+    dstorage_cap_gb(dir_bytes(&cache_dir.join("dstorage")), (free * (1u64 << 30) as f64) as u64)
+}
+
+#[cfg(not(windows))]
+fn auto_dstorage_cap(_: &Path) -> Option<u64> {
+    None
+}
+
+#[cfg(test)]
+mod dstorage_cap_tests {
+    use super::*;
+    const GIB: u64 = 1 << 30;
+
+    #[test]
+    fn auto_cap_keeps_disk_free_for_the_pagefile() {
+        assert_eq!(dstorage_cap_gb(0, 500 * GIB), None, "plenty of space: runtime default");
+        assert_eq!(dstorage_cap_gb(10 * GIB, 40 * GIB), Some(25));
+        assert_eq!(dstorage_cap_gb(30 * GIB, 20 * GIB), Some(30), "full disk: the store stops growing");
+        assert_eq!(dstorage_cap_gb(0, 10 * GIB), Some(0));
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("a")).unwrap();
+        std::fs::write(dir.path().join("a").join("data"), vec![0u8; 1000]).unwrap();
+        std::fs::write(dir.path().join("index"), vec![0u8; 24]).unwrap();
+        assert_eq!(dir_bytes(dir.path()), 1024);
+        assert_eq!(dir_bytes(&dir.path().join("missing")), 0);
+    }
 }

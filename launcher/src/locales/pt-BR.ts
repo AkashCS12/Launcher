@@ -1486,5 +1486,17 @@ export default {
   "What changes": "O que muda",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "Só {0} GB de RAM + arquivo de paginação livres. Os que mais usam: {1}. Feche o que não precisar antes de jogar.",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "Só {0} GB de RAM + arquivo de paginação livres. Feche outros apps antes de jogar.",
-  "{0} GB of RAM + pagefile free.": "{0} GB de RAM + arquivo de paginação livres."
+  "{0} GB of RAM + pagefile free.": "{0} GB de RAM + arquivo de paginação livres.",
+  "Game Boost": "Game Boost",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "Enquanto você joga: o modo de energia do Windows vai para Melhor desempenho na tomada, e o launcher cede sua memória ao jogo. Seu modo volta quando o jogo fecha.",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "Deixe em branco para Auto: o cache para de crescer antes que o disco fique com menos de 25 GB livres, para que o Windows ainda possa aumentar o arquivo de paginação.",
+  "Played {0}": "Jogado {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "Última sessão {0} · Mais longa {1} · {2} sessões",
+  "{0} h {1} min": "{0} h {1} min",
+  "{0} min": "{0} min",
+  "Background recording": "Gravação em segundo plano",
+  "Off.": "Desativada.",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "A Xbox Game Bar grava em segundo plano os últimos minutos de jogo, o que custa FPS.",
+  "Background recording turned off. It applies the next time the game starts.": "Gravação em segundo plano desativada. Vale a partir da próxima vez que o jogo iniciar.",
+  "DirectStorage cache: {0} GB.": "Cache do DirectStorage: {0} GB."
 } satisfies Record<string, string>

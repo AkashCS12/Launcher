@@ -54,6 +54,7 @@ export interface LaunchOptions {
   perfOverlay: boolean
   hidePipelineBanner: boolean
   autoMinimize: boolean
+  gameBoost: boolean
   gameLanguage: string
   ultrawide: boolean
   disableNativeMods: boolean
@@ -295,4 +296,12 @@ export interface SaveSource {
   label: string
   slots: number
   newest: number
+}
+
+export interface PlayStats {
+  totalSeconds: number
+  sessions: number
+  lastSeconds: number
+  longestSeconds: number
+  lastEnded: number | null
 }

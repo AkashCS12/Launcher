@@ -97,6 +97,8 @@ pub struct LaunchOptions {
     pub perf_overlay: bool,
     pub hide_pipeline_banner: bool,
     pub auto_minimize: bool,
+    /// Best performance power mode while playing, and a leaner launcher.
+    pub game_boost: bool,
     pub game_language: String,
     pub ultrawide: bool,
     pub disable_native_mods: bool,
@@ -139,6 +141,7 @@ impl Default for LaunchOptions {
             perf_overlay: false,
             hide_pipeline_banner: false,
             auto_minimize: true,
+            game_boost: true,
             game_language: "auto".into(),
             ultrawide: false,
             disable_native_mods: false,

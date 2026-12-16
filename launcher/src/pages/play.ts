@@ -24,7 +24,8 @@ import {
 import { playWhenDone, shadersReady } from '../preparation'
 import { ShaderStats } from '../shaderStats'
 import { state } from '../state'
-import { type LogLine, type ProcessKind } from '../types'
+import { type LogLine, type PlayStats, type ProcessKind } from '../types'
+import { invoke } from '@tauri-apps/api/core'
 import { esc } from '../ui'
 import { type Page, views } from '../views'
 import { renderFitHint } from '../vram-fit'
@@ -154,6 +155,12 @@ function renderFactsBarInner(): string {
     <button type="button" class="fact-item clickable" id="fact-${id}" ${action}>
       <span class="dot ${dot}"></span><span>${esc(label)}</span>
     </button>`
+  const stats = state.playStats
+  const played = stats && stats.sessions ? `
+    <span class="fact-item" id="fact-playtime" title="${esc(t('Last session {0} · Longest {1} · {2} sessions',
+      playTime(stats.lastSeconds), playTime(stats.longestSeconds), stats.sessions))}">
+      <span class="dot ok"></span><span>${esc(t('Played {0}', playTime(stats.totalSeconds)))}</span>
+    </span>` : ''
   return [
     fact('game', gameProblem ? 'warn' : 'ok', t('Game folder'), `data-jump-settings="game" data-focus-path="gameDir" title="${esc(state.config.paths.gameDir)}"`),
     fact('runtimes', !checked ? 'hollow' : pending.length ? 'warn' : 'ok',
@@ -164,12 +171,34 @@ function renderFactsBarInner(): string {
       preparing || ready ? 'data-tab="Logs"' : 'popovertarget="launch-menu"'),
     fact('pc', problems ? 'warn' : state.setupChecks.length ? 'ok' : 'hollow',
       state.setupChecks.length ? t('PC recommendations · {0}', problems) : t('Review PC recommendations'), 'data-tab="Setup"'),
+    played,
   ].join('')
+}
+
+function playTime(seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  return minutes >= 60 ? t('{0} h {1} min', Math.floor(minutes / 60), minutes % 60) : t('{0} min', minutes)
+}
+
+// Read once, then again each time a game session ends.
+let statsLoaded = false
+let wasPlaying = false
+function refreshPlayStats(): void {
+  const playing = isPlaying()
+  if (!playing && (!statsLoaded || wasPlaying)) {
+    statsLoaded = true
+    void invoke<PlayStats>('play_stats').then(stats => {
+      state.playStats = stats
+      updateFactsBar()
+    }).catch(() => {})
+  }
+  wasPlaying = playing
 }
 
 const lastFacts = new WeakMap<HTMLElement, string>()
 
 function updateFactsBar(): void {
+  refreshPlayStats()
   const bar = el('play-facts')
   if (!bar) return
   bar.hidden = state.tab !== 'Play' || showFirstRun() || isPlaying()

@@ -206,6 +206,12 @@ export const launchFields: LaunchFieldMeta[] = [
     control: 'toggle',
   },
   {
+    key: 'gameBoost',
+    label: 'Game Boost',
+    description: 'While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.',
+    control: 'toggle',
+  },
+  {
     key: 'skipIntro',
     label: 'Skip Intro Movies',
     description: '',
@@ -314,10 +320,10 @@ export const launchFields: LaunchFieldMeta[] = [
   {
     key: 'dstorageCacheGb',
     label: 'DirectStorage Cache Cap',
-    description: '',
+    description: 'Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.',
     control: 'integer',
     min: 0,
-    placeholder: '256',
+    placeholder: 'Auto',
     unit: 'GB',
   },
   {
@@ -525,7 +531,7 @@ export const upscalingTabFields: string[] = [
 ]
 
 /** Game & everyday paths tab (launch preference + core user directories). */
-export const gameTabLaunchFields: string[] = ['gameLanguage', 'autoMinimize', 'skipIntro', 'weatherFix', 'rainFix', 'rain_fix']
+export const gameTabLaunchFields: string[] = ['gameLanguage', 'autoMinimize', 'gameBoost', 'skipIntro', 'weatherFix', 'rainFix', 'rain_fix']
 export const gameTabPathKeys: (keyof Paths)[] = ['gameDir', 'larpExe', 'dataDir', 'cacheDir', 'bindings']
 
 /** Advanced tuning fields moved cleanly out of everyday tabs. */

@@ -1635,5 +1635,17 @@ export default {
   "What changes": "変更内容",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "RAM + ページファイルの空きは {0} GB だけです。使用量が多いもの: {1}。プレイ前に不要なものを閉じてください。",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "RAM + ページファイルの空きは {0} GB だけです。プレイ前にほかのアプリを閉じてください。",
-  "{0} GB of RAM + pagefile free.": "RAM + ページファイルの空き: {0} GB。"
+  "{0} GB of RAM + pagefile free.": "RAM + ページファイルの空き: {0} GB。",
+  "Game Boost": "ゲームブースト",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "プレイ中: 電源接続時は Windows の電源モードを「最適なパフォーマンス」にし、ランチャーのメモリをゲームに譲ります。ゲームを終了すると電源モードは元に戻ります。",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "空欄で自動: ドライブの空きが 25 GB を下回る前にキャッシュの増加を止め、Windows がページファイルを拡張できるようにします。",
+  "Played {0}": "プレイ時間 {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "前回 {0} · 最長 {1} · {2} 回",
+  "{0} h {1} min": "{0} 時間 {1} 分",
+  "{0} min": "{0} 分",
+  "Background recording": "バックグラウンド録画",
+  "Off.": "オフ。",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "Xbox Game Bar がプレイの直近数分をバックグラウンドで録画し続けており、FPS が低下します。",
+  "Background recording turned off. It applies the next time the game starts.": "バックグラウンド録画をオフにしました。次回のゲーム起動から適用されます。",
+  "DirectStorage cache: {0} GB.": "DirectStorage キャッシュ: {0} GB。"
 } satisfies Record<string, string>

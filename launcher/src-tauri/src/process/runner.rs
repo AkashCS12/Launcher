@@ -143,6 +143,7 @@ impl Runner {
             status: Status::starting(kind),
         };
         let runner = self.clone();
+        let base = base.to_path_buf();
         output.message(format!("Starting {}", kind.label()));
         thread::spawn(move || {
             output.note(format!(
@@ -150,7 +151,13 @@ impl Runner {
                 kind.label(),
                 config.paths.larp_exe.display()
             ));
+            let boost = (kind == Kind::Play && config.launch.game_boost)
+                .then(|| crate::boost::Session::begin(&base));
+            if boost.as_ref().is_some_and(crate::boost::Session::raised) {
+                output.note("Game Boost: Windows power mode is Best performance until the game closes.");
+            }
             let result = runner.run(&ctx, first, &config, &root, nvidia, &mut output);
+            drop(boost);
             if kind == Kind::Play && config.launch.auto_minimize {
                 crate::tray::restore(&output.app);
             }
@@ -344,6 +351,7 @@ impl Runner {
             .unwrap_or_default()
             .as_secs();
         let mut running = crate::platform::RunningChild::spawn(command, &mut output.installation)?;
+        let spawned = Instant::now();
         // The Unix wrapper's PID cannot identify a guest crash record.
         let pid = if !crate::platform::WRAPPED {
             running.child.id()
@@ -445,6 +453,10 @@ impl Runner {
                 if exit.is_some() {
                     output.installation.reaped();
                     exited_at = Some(Instant::now());
+                    if output.status.kind == Kind::Play {
+                        let base = output.app.state::<crate::Launcher>().base.clone();
+                        crate::playtime::record(&base, spawned.elapsed());
+                    }
                 }
             }
             if lines.is_empty()

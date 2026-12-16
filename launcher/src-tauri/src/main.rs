@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod bindings;
+mod boost;
 mod budget;
 mod config;
 mod cpu;
@@ -11,6 +12,7 @@ mod instance;
 mod mods;
 mod pcsetup;
 mod platform;
+mod playtime;
 mod process;
 mod quick_play;
 mod runtimes;
@@ -471,6 +473,11 @@ async fn download_github_update(app: AppHandle, state: State<'_, Launcher>) -> R
 }
 
 #[tauri::command]
+fn play_stats(state: State<'_, Launcher>) -> playtime::PlayStats {
+    playtime::read(&state.base)
+}
+
+#[tauri::command]
 async fn saved_versions(state: State<'_, Launcher>, larp_exe: PathBuf) -> Reply<Vec<updater::history::SavedVersion>> {
     platform::authorize_zip_update()?;
     let base = state.base.clone();
@@ -692,6 +699,7 @@ fn setup_launcher(app: &AppHandle) -> Result<()> {
     app.manage(Launcher::new(base));
     instance::enter(app)?;
     updater::cleanup_old_launcher();
+    boost::recover(&app.state::<Launcher>().base);
     if let Err(error) = tray::create(app) {
         eprintln!("System tray unavailable, the launcher will minimize instead: {error}");
     }
@@ -768,6 +776,7 @@ fn main() {
             check_github_update,
             download_github_update,
             saved_versions,
+            play_stats,
             github_versions,
             download_github_version,
             open_logs,

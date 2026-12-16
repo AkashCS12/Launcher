@@ -17,6 +17,7 @@ import {
   type RuntimeProgress,
   type SaveSource,
   type SettingsTab,
+  type PlayStats,
   type SetupCheck,
   type Tab,
   type UpdateInfo,
@@ -103,6 +104,7 @@ class LauncherState {
   modsBusy = false
   modsRequest = 0
   setupChecks: SetupCheck[] = []
+  playStats: PlayStats | null = null
   setupLoading = false
   setupRevision = 0
   passedChecksOpen = false

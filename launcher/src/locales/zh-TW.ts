@@ -1728,5 +1728,17 @@ export default {
   "What changes": "變更內容",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "記憶體 + 分頁檔僅剩 {0} GB 可用。佔用最多的是：{1}。開始遊戲前請關閉不需要的程式。",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "記憶體 + 分頁檔僅剩 {0} GB 可用。開始遊戲前請關閉其他程式。",
-  "{0} GB of RAM + pagefile free.": "記憶體 + 分頁檔可用 {0} GB。"
+  "{0} GB of RAM + pagefile free.": "記憶體 + 分頁檔可用 {0} GB。",
+  "Game Boost": "遊戲加速",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "遊戲期間：接上電源時將 Windows 電源模式設為「最佳效能」，啟動器把記憶體讓給遊戲。遊戲關閉後恢復你的電源模式。",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "留空為自動：在磁碟剩餘空間低於 25 GB 之前停止擴大快取，讓 Windows 仍可擴大分頁檔。",
+  "Played {0}": "已遊玩 {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "上次 {0} · 最長 {1} · 共 {2} 次",
+  "{0} h {1} min": "{0} 小時 {1} 分鐘",
+  "{0} min": "{0} 分鐘",
+  "Background recording": "背景錄製",
+  "Off.": "已關閉。",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "Xbox Game Bar 正在背景持續錄製最近幾分鐘的遊戲畫面，會降低幀率。",
+  "Background recording turned off. It applies the next time the game starts.": "已關閉背景錄製，下次啟動遊戲時生效。",
+  "DirectStorage cache: {0} GB.": "DirectStorage 快取：{0} GB。"
 } satisfies Record<string, string>

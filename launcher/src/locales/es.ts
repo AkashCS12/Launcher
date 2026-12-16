@@ -1486,5 +1486,17 @@ export default {
   "What changes": "Qué cambia",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "Solo quedan {0} GB de RAM + archivo de paginación. Lo que más usa: {1}. Cierra lo que no necesites antes de jugar.",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "Solo quedan {0} GB de RAM + archivo de paginación. Cierra otras aplicaciones antes de jugar.",
-  "{0} GB of RAM + pagefile free.": "{0} GB de RAM + archivo de paginación libres."
+  "{0} GB of RAM + pagefile free.": "{0} GB de RAM + archivo de paginación libres.",
+  "Game Boost": "Game Boost",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "Mientras juegas: el modo de energía de Windows pasa a Máximo rendimiento si está enchufado, y el launcher cede su memoria al juego. Tu modo de energía vuelve al cerrar el juego.",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "Déjalo vacío para Auto: la caché deja de crecer antes de que la unidad tenga menos de 25 GB libres, para que Windows pueda ampliar el archivo de paginación.",
+  "Played {0}": "Jugado {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "Última sesión {0} · La más larga {1} · {2} sesiones",
+  "{0} h {1} min": "{0} h {1} min",
+  "{0} min": "{0} min",
+  "Background recording": "Grabación en segundo plano",
+  "Off.": "Desactivada.",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "Xbox Game Bar graba en segundo plano los últimos minutos de juego, lo que cuesta FPS.",
+  "Background recording turned off. It applies the next time the game starts.": "Grabación en segundo plano desactivada. Se aplica la próxima vez que se inicie el juego.",
+  "DirectStorage cache: {0} GB.": "Caché de DirectStorage: {0} GB."
 } satisfies Record<string, string>

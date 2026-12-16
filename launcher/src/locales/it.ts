@@ -1486,5 +1486,17 @@ export default {
   "What changes": "Cosa cambia",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "Solo {0} GB di RAM + file di paging liberi. Usano di più: {1}. Chiudi ciò che non ti serve prima di giocare.",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "Solo {0} GB di RAM + file di paging liberi. Chiudi le altre app prima di giocare.",
-  "{0} GB of RAM + pagefile free.": "{0} GB di RAM + file di paging liberi."
+  "{0} GB of RAM + pagefile free.": "{0} GB di RAM + file di paging liberi.",
+  "Game Boost": "Game Boost",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "Mentre giochi: la modalità di alimentazione di Windows passa a Prestazioni migliori con l’alimentatore collegato, e il launcher cede la sua memoria al gioco. La tua modalità torna alla chiusura del gioco.",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "Lascia vuoto per Auto: la cache smette di crescere prima che sul disco restino meno di 25 GB liberi, così Windows può ancora ampliare il file di paging.",
+  "Played {0}": "Giocato {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "Ultima sessione {0} · Più lunga {1} · {2} sessioni",
+  "{0} h {1} min": "{0} h {1} min",
+  "{0} min": "{0} min",
+  "Background recording": "Registrazione in background",
+  "Off.": "Disattivata.",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "Xbox Game Bar registra in background gli ultimi minuti di gioco, e questo costa FPS.",
+  "Background recording turned off. It applies the next time the game starts.": "Registrazione in background disattivata. Vale dal prossimo avvio del gioco.",
+  "DirectStorage cache: {0} GB.": "Cache DirectStorage: {0} GB."
 } satisfies Record<string, string>

@@ -1486,5 +1486,17 @@ export default {
   "What changes": "Neler değişiyor",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "Yalnızca {0} GB RAM + disk belleği boş. En çok kullananlar: {1}. Oynamadan önce gerekmeyenleri kapatın.",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "Yalnızca {0} GB RAM + disk belleği boş. Oynamadan önce diğer uygulamaları kapatın.",
-  "{0} GB of RAM + pagefile free.": "{0} GB RAM + disk belleği boş."
+  "{0} GB of RAM + pagefile free.": "{0} GB RAM + disk belleği boş.",
+  "Game Boost": "Oyun Desteği",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "Oynarken: fiş takılıysa Windows güç modu En iyi performansa geçer ve başlatıcı belleğini oyuna bırakır. Oyun kapanınca güç modunuz geri gelir.",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "Otomatik için boş bırakın: sürücüde 25 GB’tan az boş alan kalmadan önbellek büyümeyi durdurur, böylece Windows disk belleğini büyütebilir.",
+  "Played {0}": "Oynandı: {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "Son oturum {0} · En uzun {1} · {2} oturum",
+  "{0} h {1} min": "{0} sa {1} dk",
+  "{0} min": "{0} dk",
+  "Background recording": "Arka planda kayıt",
+  "Off.": "Kapalı.",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "Xbox Game Bar oyunun son dakikalarını arka planda kaydediyor ve bu FPS’e mal oluyor.",
+  "Background recording turned off. It applies the next time the game starts.": "Arka planda kayıt kapatıldı. Oyun bir sonraki başlatılışında geçerli olur.",
+  "DirectStorage cache: {0} GB.": "DirectStorage önbelleği: {0} GB."
 } satisfies Record<string, string>

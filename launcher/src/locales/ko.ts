@@ -1704,5 +1704,17 @@ export default {
   "What changes": "변경 사항",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "RAM + 페이지 파일 여유 공간이 {0}GB뿐입니다. 가장 많이 사용하는 앱: {1}. 플레이 전에 필요 없는 앱을 닫으세요.",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "RAM + 페이지 파일 여유 공간이 {0}GB뿐입니다. 플레이 전에 다른 앱을 닫으세요.",
-  "{0} GB of RAM + pagefile free.": "RAM + 페이지 파일 여유 공간 {0}GB."
+  "{0} GB of RAM + pagefile free.": "RAM + 페이지 파일 여유 공간 {0}GB.",
+  "Game Boost": "게임 부스트",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "플레이 중: 전원이 연결되어 있으면 Windows 전원 모드를 최고 성능으로 바꾸고, 런처는 메모리를 게임에 양보합니다. 게임을 닫으면 전원 모드가 원래대로 돌아옵니다.",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "비워 두면 자동: 드라이브 여유 공간이 25GB 미만이 되기 전에 캐시가 더 커지지 않아 Windows가 페이지 파일을 늘릴 수 있습니다.",
+  "Played {0}": "플레이 시간 {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "최근 세션 {0} · 최장 {1} · {2}회",
+  "{0} h {1} min": "{0}시간 {1}분",
+  "{0} min": "{0}분",
+  "Background recording": "백그라운드 녹화",
+  "Off.": "꺼짐.",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "Xbox Game Bar가 최근 몇 분의 플레이를 백그라운드에서 계속 녹화하고 있어 FPS가 떨어집니다.",
+  "Background recording turned off. It applies the next time the game starts.": "백그라운드 녹화를 껐습니다. 다음에 게임을 시작할 때 적용됩니다.",
+  "DirectStorage cache: {0} GB.": "DirectStorage 캐시: {0}GB."
 } satisfies Record<string, string>

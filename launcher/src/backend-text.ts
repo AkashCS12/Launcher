@@ -20,6 +20,7 @@ const formattedMessages: readonly [RegExp, string][] = [
   [/\bOnly ([\d.]+) GB of RAM \+ pagefile free\. Using the most: (.+?)\. Close what you don't need before playing\./, "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing."],
   [/\bOnly ([\d.]+) GB of RAM \+ pagefile free\. Close other apps before playing\./, 'Only {0} GB of RAM + pagefile free. Close other apps before playing.'],
   [/\b([\d.]+) GB of RAM \+ pagefile free\./, '{0} GB of RAM + pagefile free.'],
+  [/\bDirectStorage cache: (\d+) GB\./, 'DirectStorage cache: {0} GB.'],
   [/Only (\d+) GB free on the shader cache drive: keep at least 20 GB free\.$/, 'Only {0} GB free on the shader cache drive: keep at least 20 GB free.'],
   [/\b(\d+) GB free on the shader cache drive\.$/, '{0} GB free on the shader cache drive.'],
   [/^Fetching checksums for v([^\s]+)…$/, 'Fetching checksums for v{0}…'],

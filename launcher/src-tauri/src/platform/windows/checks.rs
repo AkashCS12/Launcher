@@ -509,8 +509,70 @@ pub(crate) fn check_memory(facts: &Facts, cache_dir: &Path, users: impl FnOnce()
         } else {
             notes.push(format!("{free:.0} GB free on the shader cache drive."));
         }
+        let store = crate::process::dir_bytes(&cache_dir.join("dstorage")) as f64 / (1u64 << 30) as f64;
+        if store >= 1.0 {
+            notes.push(format!("DirectStorage cache: {store:.0} GB."));
+        }
     }
     Check::new("memory", title, status, notes.join(" "))
+}
+
+const GAME_DVR_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\GameDVR";
+
+/// Xbox Game Bar's "Record what happened" (HistoricalCaptureEnabled).
+pub(crate) fn background_recording() -> Option<u32> {
+    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
+    use windows::core::{HSTRING, w};
+
+    let mut data = 0u32;
+    let mut size = std::mem::size_of_val(&data) as u32;
+    // SAFETY: the requested type and the buffer are both one DWORD.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            &HSTRING::from(GAME_DVR_KEY),
+            w!("HistoricalCaptureEnabled"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&raw mut data).cast()),
+            Some(&mut size),
+        )
+    };
+    (status.is_ok() && size == 4).then_some(data)
+}
+
+fn stop_background_recording() -> Result<()> {
+    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_DWORD, RegSetKeyValueW};
+    use windows::core::{HSTRING, w};
+
+    let off = 0u32;
+    // SAFETY: one DWORD with its exact size.
+    unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            &HSTRING::from(GAME_DVR_KEY),
+            w!("HistoricalCaptureEnabled"),
+            REG_DWORD.0,
+            Some((&raw const off).cast()),
+            4,
+        )
+        .ok()?;
+    }
+    Ok(())
+}
+
+pub(crate) fn recording_check(value: Option<u32>) -> Check {
+    let title = "Background recording";
+    match value {
+        Some(1) => Check::new(
+            "recording",
+            title,
+            Status::Warn,
+            "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.",
+        )
+        .fix("Turn off", false, false),
+        _ => Check::new("recording", title, Status::Ok, "Off."),
+    }
 }
 
 /// Every check, for the launcher's config and the settings it read.
@@ -536,6 +598,7 @@ pub(crate) fn run_checks(config: &Config, root: &Path, console: &str, texture: &
     checks.push(check_controllers(&procs));
     checks.extend(check_overlays(&procs));
     checks.push(check_memory(&facts, &config.paths.cache_dir, memory_users));
+    checks.push(recording_check(background_recording()));
     checks
 }
 
@@ -546,6 +609,7 @@ pub(crate) enum SetupFix<'a> {
     GpuPref(&'a Path),
     Shaders,
     DlssNr,
+    Recording,
 }
 
 // An explicit fix can arrive independently of the last automatic check.
@@ -557,6 +621,7 @@ pub(crate) fn setup_fix<'a>(id: &str, exe: &'a Path) -> Result<SetupFix<'a>> {
         "gpupref" => Ok(SetupFix::GpuPref(setup_runner(exe)?)),
         "shaders" => Ok(SetupFix::Shaders),
         "dlssnr" => Ok(SetupFix::DlssNr),
+        "recording" => Ok(SetupFix::Recording),
         other => bail!("Nothing to apply for {other}"),
     }
 }
@@ -604,6 +669,10 @@ pub(crate) fn apply(id: &str, config: &Config, root: &Path) -> Result<String> {
         }
         SetupFix::Shaders => crate::pcsetup::shaders::clean_shaders(config, root),
         SetupFix::DlssNr => crate::pcsetup::dlssnr::move_aside(root, config.paths.larp_exe.parent()),
+        SetupFix::Recording => {
+            stop_background_recording().context("Windows refused the Game Bar setting.")?;
+            Ok("Background recording turned off. It applies the next time the game starts.".into())
+        }
     }
 }
 

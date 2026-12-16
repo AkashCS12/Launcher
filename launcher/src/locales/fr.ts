@@ -1732,5 +1732,17 @@ export default {
   "What changes": "Ce qui change",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "Seulement {0} Go de RAM + fichier d’échange libres. Les plus gourmands : {1}. Fermez ce dont vous n’avez pas besoin avant de jouer.",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "Seulement {0} Go de RAM + fichier d’échange libres. Fermez les autres applications avant de jouer.",
-  "{0} GB of RAM + pagefile free.": "{0} Go de RAM + fichier d’échange libres."
+  "{0} GB of RAM + pagefile free.": "{0} Go de RAM + fichier d’échange libres.",
+  "Game Boost": "Game Boost",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "Pendant que vous jouez : le mode d’alimentation de Windows passe à Performances optimales sur secteur, et le launcher cède sa mémoire au jeu. Votre mode revient quand le jeu se ferme.",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "Laissez vide pour Auto : le cache cesse de grossir avant qu’il reste moins de 25 Go libres sur le disque, pour que Windows puisse agrandir le fichier d’échange.",
+  "Played {0}": "Joué {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "Dernière session {0} · Plus longue {1} · {2} sessions",
+  "{0} h {1} min": "{0} h {1} min",
+  "{0} min": "{0} min",
+  "Background recording": "Enregistrement en arrière-plan",
+  "Off.": "Désactivé.",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "La Xbox Game Bar enregistre en arrière-plan les dernières minutes de jeu, ce qui coûte des FPS.",
+  "Background recording turned off. It applies the next time the game starts.": "Enregistrement en arrière-plan désactivé. Cela s’applique au prochain lancement du jeu.",
+  "DirectStorage cache: {0} GB.": "Cache DirectStorage : {0} Go."
 } satisfies Record<string, string>

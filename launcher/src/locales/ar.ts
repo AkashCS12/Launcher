@@ -1486,5 +1486,17 @@ export default {
   "What changes": "ما الذي سيتغير",
   "Only {0} GB of RAM + pagefile free. Using the most: {1}. Close what you don't need before playing.": "المتبقي {0} غيغابايت فقط من الذاكرة وملف الترحيل. الأكثر استخدامًا: {1}. أغلق ما لا تحتاج إليه قبل اللعب.",
   "Only {0} GB of RAM + pagefile free. Close other apps before playing.": "المتبقي {0} غيغابايت فقط من الذاكرة وملف الترحيل. أغلق التطبيقات الأخرى قبل اللعب.",
-  "{0} GB of RAM + pagefile free.": "{0} غيغابايت متاحة من الذاكرة وملف الترحيل."
+  "{0} GB of RAM + pagefile free.": "{0} غيغابايت متاحة من الذاكرة وملف الترحيل.",
+  "Game Boost": "تعزيز الألعاب",
+  "While you play: Windows power mode goes to Best performance when plugged in, and the launcher hands its memory to the game. Your power mode comes back when the game closes.": "أثناء اللعب: يتحول وضع الطاقة في Windows إلى أفضل أداء عند توصيل الشاحن، ويمنح المشغّل ذاكرته للعبة. يعود وضع الطاقة لديك عند إغلاق اللعبة.",
+  "Leave blank for Auto: the cache stops growing before the drive has less than 25 GB free, so Windows can still grow the pagefile.": "اتركه فارغًا للوضع التلقائي: يتوقف نمو ذاكرة التخزين المؤقت قبل أن تقل المساحة الحرة على القرص عن 25 غيغابايت، ليتمكن Windows من توسيع ملف الترحيل.",
+  "Played {0}": "وقت اللعب {0}",
+  "Last session {0} · Longest {1} · {2} sessions": "آخر جلسة {0} · الأطول {1} · {2} جلسات",
+  "{0} h {1} min": "{0} س {1} د",
+  "{0} min": "{0} د",
+  "Background recording": "التسجيل في الخلفية",
+  "Off.": "متوقف.",
+  "Xbox Game Bar keeps recording the last minutes of play in the background, which costs FPS.": "يواصل Xbox Game Bar تسجيل آخر دقائق اللعب في الخلفية، مما يقلل الإطارات في الثانية.",
+  "Background recording turned off. It applies the next time the game starts.": "تم إيقاف التسجيل في الخلفية. يسري ذلك عند تشغيل اللعبة في المرة القادمة.",
+  "DirectStorage cache: {0} GB.": "ذاكرة DirectStorage المؤقتة: {0} غيغابايت."
 } satisfies Record<string, string>

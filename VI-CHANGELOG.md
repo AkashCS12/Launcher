@@ -2,6 +2,14 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.7.6 · update 4 (2026-12-17)
+- Game Boost (Settings → Game, on by default): while you play plugged in, Windows power mode goes to Best performance so the CPU and GPU can boost higher. Your own power mode comes back when the game closes, or on the next launcher start if the launcher was closed by force. The launcher also hands its own memory to the game.
+- DirectStorage cache cap now defaults to Auto: the cache stops growing before the drive drops under 25 GB free, so Windows can still grow the pagefile. Nothing already cached is deleted.
+- New PC Setup check: Xbox Game Bar background recording ("Record what happened") costs FPS; one click turns it off.
+- PC Setup → Memory and disk shows how big the DirectStorage cache is.
+- Play time on the Play page: total time played, with your last and longest session on hover.
+- Same VI.exe as the previous build, so the shader cache stays warm.
+
 ## VI Launcher 0.7.6 · update 3 (2026-12-16)
 - While the game runs and the launcher sits in the tray, its window gives its memory back to Windows (WebView2 low-memory mode), and takes it back when you open it again.
 - PC Setup → Memory and disk now shows how much RAM + pagefile is free. Under 16 GB it names the apps using the most memory, so you can close them before playing. Nothing is closed for you.
