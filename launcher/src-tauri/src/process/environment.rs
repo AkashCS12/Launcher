@@ -517,13 +517,15 @@ pub(crate) fn dir_bytes(dir: &Path) -> u64 {
         .sum()
 }
 
-#[cfg(windows)]
+// Launch-command tests stay independent of the test machine's free space;
+// the cap itself is tested through dstorage_cap_gb.
+#[cfg(all(windows, not(test)))]
 fn auto_dstorage_cap(cache_dir: &Path) -> Option<u64> {
     let free = crate::platform::checks::free_gb(cache_dir)?;
     dstorage_cap_gb(dir_bytes(&cache_dir.join("dstorage")), (free * (1u64 << 30) as f64) as u64)
 }
 
-#[cfg(not(windows))]
+#[cfg(any(not(windows), test))]
 fn auto_dstorage_cap(_: &Path) -> Option<u64> {
     None
 }
