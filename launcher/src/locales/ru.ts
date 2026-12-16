@@ -1740,5 +1740,12 @@ export default {
   "A newer build is on GitHub.": "На GitHub есть более новая сборка.",
   "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "Перед установкой она проверяется по SHA256SUMS.txt из того же релиза.",
   "Download": "Скачать",
-  "Downloading update…": "Загрузка обновления…"
+  "Downloading update…": "Загрузка обновления…",
+  "Saved on this PC": "Сохранены на этом ПК",
+  "On GitHub": "На GitHub",
+  "Load builds from GitHub": "Загрузить сборки с GitHub",
+  "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "Сохранённых сборок пока нет. Установленная сборка сохраняется перед каждым обновлением, чтобы откатиться можно было без интернета.",
+  "Point at a version to see what it changed.": "Наведите на версию, чтобы увидеть, что в ней изменилось.",
+  "No change notes for this build.": "Для этой сборки нет списка изменений.",
+  "What changes": "Что изменится"
 } satisfies Record<string, string>

@@ -1476,5 +1476,12 @@ export default {
   "A newer build is on GitHub.": "يتوفر إصدار أحدث على GitHub.",
   "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "يتم التحقق منه باستخدام SHA256SUMS.txt من الإصدار نفسه قبل تثبيت أي شيء.",
   "Download": "تنزيل",
-  "Downloading update…": "جارٍ تنزيل التحديث…"
+  "Downloading update…": "جارٍ تنزيل التحديث…",
+  "Saved on this PC": "محفوظة على هذا الكمبيوتر",
+  "On GitHub": "على GitHub",
+  "Load builds from GitHub": "تحميل الإصدارات من GitHub",
+  "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "لا توجد إصدارات محفوظة بعد. يُحفظ الإصدار المثبت قبل كل تحديث، لتتمكن من الرجوع إليه دون اتصال.",
+  "Point at a version to see what it changed.": "أشر إلى إصدار لترى ما الذي غيّره.",
+  "No change notes for this build.": "لا توجد ملاحظات تغيير لهذا الإصدار.",
+  "What changes": "ما الذي سيتغير"
 } satisfies Record<string, string>

@@ -17,12 +17,17 @@ use tempfile::NamedTempFile;
 use zip::ZipArchive;
 
 pub mod github;
+pub mod history;
 mod install;
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const CORE_EXE: &str = "VI.exe";
 pub const LAUNCHER_EXE: &str = "VI-Launcher.exe";
 
+/// VI's own changelog in a package; its top section is that build's changes.
+pub const NOTES: &str = "VI-CHANGELOG.md";
+const MAX_NOTES: u64 = 1024 * 1024;
+const MAX_NOTES_SHOWN: usize = 4000;
 const MAX_RUNTIME_SIZE: u64 = 128 * 1024 * 1024;
 const MAX_RELEASE_ZIP: u64 = 256 * 1024 * 1024;
 const MAX_RELEASE_MEMBER: u64 = 128 * 1024 * 1024;
@@ -65,6 +70,66 @@ fn build_stamp(exe: &[u8]) -> Result<&[u8]> {
     stamp.context("Missing build ID")
 }
 
+fn member_text(archive: &mut ZipArchive<File>, name: &str) -> Option<String> {
+    let member = archive.by_name(name).ok()?;
+    if member.size() > MAX_NOTES {
+        return None;
+    }
+    let mut text = String::new();
+    member.take(MAX_NOTES).read_to_string(&mut text).ok()?;
+    Some(text)
+}
+
+/// The first `## ` section of a Markdown changelog: its heading and lines.
+fn top_section(text: &str) -> Option<(&str, Vec<&str>)> {
+    let mut lines = text.lines();
+    let heading = lines.by_ref().find_map(|l| l.strip_prefix("## "))?.trim();
+    Some((heading, lines.take_while(|l| !l.starts_with("## ")).collect()))
+}
+
+/// Plain text for the version picker: drops Markdown emphasis and turns
+/// headings into plain lines, capped so a huge release body stays readable.
+pub(crate) fn plain_notes(text: &str) -> Option<String> {
+    let mut out = String::new();
+    for line in text.lines() {
+        let line = line.trim_end();
+        let line = line.trim_start_matches('#').trim_start();
+        let line = line.replace("**", "").replace('`', "");
+        if line.is_empty() && (out.is_empty() || out.ends_with("\n\n")) {
+            continue;
+        }
+        if out.len() + line.len() > MAX_NOTES_SHOWN {
+            out.push('…');
+            break;
+        }
+        out.push_str(&line);
+        out.push('\n');
+    }
+    let out = out.trim().to_owned();
+    (!out.is_empty()).then_some(out)
+}
+
+/// What a package changes: the top section of VI-CHANGELOG.md, then the
+/// engine release title and its section headings from CHANGELOG.md.
+pub(crate) fn package_notes(file: File) -> Option<String> {
+    let mut archive = ZipArchive::new(file).ok()?;
+    let mut out = Vec::new();
+    if let Some(text) = member_text(&mut archive, NOTES)
+        && let Some((heading, body)) = top_section(&text)
+    {
+        out.push(heading.to_owned());
+        out.extend(body.into_iter().filter(|l| !l.trim().is_empty()).map(str::to_owned));
+        out.push(String::new());
+    }
+    if let Some(text) = member_text(&mut archive, "CHANGELOG.md")
+        && let Some((heading, body)) = top_section(&text)
+    {
+        out.push(format!("Engine: VODKA {}", heading.replacen(" - ", " — ", 1)));
+        out.extend(body.into_iter().filter_map(|l| l.strip_prefix("### ")).map(|h| format!("- {}", h.trim())));
+    }
+    plain_notes(&out.join("\n"))
+}
+
 /// What a picked ZIP would install, shown before anything changes.
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -78,6 +143,7 @@ pub struct ZipUpdate {
     /// VI.exe differs from the installed one, so the first start re-checks shaders.
     pub runtime_changed: bool,
     pub launcher_changed: bool,
+    pub notes: Option<String>,
 }
 
 fn differs(bytes: &[u8], installed: &Path) -> bool {
@@ -188,7 +254,7 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
     let first = iter.next()?.as_os_str().to_str()?;
     let second = iter.next();
     match (first, second) {
-        (CORE_EXE | LAUNCHER_EXE | "LICENSE" | "README.md" | "CHANGELOG.md", None) => Some(clean),
+        (CORE_EXE | LAUNCHER_EXE | "LICENSE" | "README.md" | "CHANGELOG.md" | NOTES, None) => Some(clean),
         ("linux", Some(file))
             if iter.next().is_none()
                 && matches!(file.as_os_str().to_str()?, "setup.sh" | "run.sh" | "common.sh" | "README.md") =>
@@ -384,6 +450,7 @@ fn prepare(zip: &Path, core_exe: &Path) -> Result<(ZipUpdate, install::Package, 
         shaders: shaders.len(),
         runtime_changed: differs(package.core(), core_exe),
         launcher_changed: std::env::current_exe().map_or(true, |exe| differs(launcher, &exe)),
+        notes: package_notes(open_zip(zip)?),
     };
     Ok((info, package, shaders))
 }
@@ -411,6 +478,11 @@ pub fn install_zip_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, zi
     let transaction = begin_file_transaction()?;
     crate::save_import::before_update(base, info.version.as_deref().unwrap_or(&info.build))
         .context("Backing up saves before installing the update")?;
+    // Keep the build being replaced so it can be rolled back offline. A failed
+    // copy must not block the update itself.
+    if let Err(error) = history::snapshot(base, &root) {
+        eprintln!("Could not save the installed build for rollback: {error:#}");
+    }
     {
         let _installation = crate::instance::lock_install_pair(&root, &current)?;
         install::apply(package, &root, Some(&current), |exe| {

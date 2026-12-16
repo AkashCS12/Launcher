@@ -1678,5 +1678,12 @@ export default {
   "A newer build is on GitHub.": "GitHub 上有更新的版本。",
   "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "安装前会用同一发布中的 SHA256SUMS.txt 进行校验。",
   "Download": "下载",
-  "Downloading update…": "正在下载更新…"
+  "Downloading update…": "正在下载更新…",
+  "Saved on this PC": "已保存在此电脑",
+  "On GitHub": "GitHub 上",
+  "Load builds from GitHub": "从 GitHub 加载版本",
+  "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "还没有已保存的版本。每次更新前都会保存已安装的版本，以便离线回滚。",
+  "Point at a version to see what it changed.": "将指针移到某个版本上即可查看其更改内容。",
+  "No change notes for this build.": "此版本没有更改说明。",
+  "What changes": "更改内容"
 } satisfies Record<string, string>

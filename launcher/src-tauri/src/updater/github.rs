@@ -28,6 +28,8 @@ struct Release {
     tag_name: String,
     name: Option<String>,
     published_at: Option<String>,
+    #[serde(default)]
+    body: Option<String>,
     assets: Vec<Asset>,
 }
 
@@ -47,6 +49,7 @@ pub struct GithubUpdate {
     pub published: Option<String>,
     pub size: u64,
     pub current: Option<String>,
+    pub notes: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -85,9 +88,9 @@ fn trusted_url(url: &str) -> bool {
     url.starts_with(&format!("https://github.com/{REPO}/releases/download/"))
 }
 
-fn latest(client: &Client) -> Result<Release> {
+fn api<T: serde::de::DeserializeOwned>(client: &Client, path: &str) -> Result<T> {
     let response = client
-        .get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
+        .get(format!("https://api.github.com/repos/{REPO}/{path}"))
         .header("Accept", "application/vnd.github+json")
         .send()
         .context("Could not reach GitHub")?;
@@ -98,22 +101,44 @@ fn latest(client: &Client) -> Result<Release> {
     serde_json::from_str(&body).context("GitHub sent an unexpected reply")
 }
 
+fn latest(client: &Client) -> Result<Release> {
+    api(client, "releases/latest")
+}
+
+fn tagged(client: &Client, tag: &str) -> Result<Release> {
+    ensure!(tag_commit(tag).is_some(), "{tag} is not a VI Launcher build tag");
+    let release: Release = api(client, &format!("releases/tags/{tag}"))?;
+    ensure!(release.tag_name == tag, "GitHub returned a different release than {tag}");
+    Ok(release)
+}
+
+/// Published builds, newest first, for the version picker. `available` is
+/// false for the build this launcher came from.
+pub fn versions() -> Result<Vec<GithubUpdate>> {
+    let releases: Vec<Release> = api(&client()?, "releases?per_page=30")?;
+    Ok(releases
+        .iter()
+        .filter(|r| tag_commit(&r.tag_name).is_some())
+        .filter_map(|r| assets(r).ok().map(|(zip, _)| summary(r, zip.size)))
+        .collect())
+}
+
 fn assets(release: &Release) -> Result<(Asset, Asset)> {
     let zip = release
         .assets
         .iter()
         .find(|a| is_package(&a.name))
-        .context("The latest release has no VI Launcher ZIP")?;
+        .with_context(|| format!("{} has no VI Launcher ZIP", release.tag_name))?;
     let sums = release
         .assets
         .iter()
         .find(|a| a.name == SUMS)
-        .context("The latest release has no SHA256SUMS.txt")?;
+        .with_context(|| format!("{} has no SHA256SUMS.txt", release.tag_name))?;
     ensure!(
         trusted_url(&zip.browser_download_url) && trusted_url(&sums.browser_download_url),
-        "The latest release points outside {REPO}"
+        "{} points outside {REPO}", release.tag_name
     );
-    ensure!(zip.size <= super::MAX_RELEASE_ZIP && sums.size <= MAX_SUMS, "The latest release is too large");
+    ensure!(zip.size <= super::MAX_RELEASE_ZIP && sums.size <= MAX_SUMS, "{} is too large", release.tag_name);
     Ok((zip.clone(), sums.clone()))
 }
 
@@ -130,6 +155,7 @@ fn summary(release: &Release, size: u64) -> GithubUpdate {
         published: release.published_at.clone(),
         size,
         current,
+        notes: release.body.as_deref().and_then(super::plain_notes),
     }
 }
 
@@ -182,7 +208,18 @@ fn expected_hash(sums: &str, name: &str) -> Option<String> {
 pub fn download(app: &AppHandle, dir: &Path) -> Result<PathBuf> {
     let client = client()?;
     let release = latest(&client)?;
-    let (zip, sums) = assets(&release)?;
+    fetch_release(app, &client, &release, dir)
+}
+
+/// Downloads the build published under `tag` (`vi-<commit>`) into `dir`.
+pub fn download_tag(app: &AppHandle, dir: &Path, tag: &str) -> Result<PathBuf> {
+    let client = client()?;
+    let release = tagged(&client, tag)?;
+    fetch_release(app, &client, &release, dir)
+}
+
+fn fetch_release(app: &AppHandle, client: &Client, release: &Release, dir: &Path) -> Result<PathBuf> {
+    let (zip, sums) = assets(release)?;
     fs::create_dir_all(dir).with_context(|| format!("Creating {}", dir.display()))?;
     if let Ok(entries) = fs::read_dir(dir) {
         for entry in entries.flatten() {
@@ -194,13 +231,13 @@ pub fn download(app: &AppHandle, dir: &Path) -> Result<PathBuf> {
         }
     }
     let sums_path = dir.join(SUMS);
-    fetch(&client, &sums.browser_download_url, &sums_path, MAX_SUMS, |_| {})?;
+    fetch(client, &sums.browser_download_url, &sums_path, MAX_SUMS, |_| {})?;
     let expected = expected_hash(&fs::read_to_string(&sums_path)?, &zip.name)
         .with_context(|| format!("SHA256SUMS.txt in the release does not list {}", zip.name))?;
     let part = dir.join(format!("{}.part", zip.name));
     emit(app, 0, Some(zip.size));
     let mut last = 0;
-    let actual = fetch(&client, &zip.browser_download_url, &part, super::MAX_RELEASE_ZIP, |done| {
+    let actual = fetch(client, &zip.browser_download_url, &part, super::MAX_RELEASE_ZIP, |done| {
         if done - last >= 1 << 20 || done == zip.size {
             last = done;
             emit(app, done, Some(zip.size));
@@ -225,6 +262,7 @@ mod tests {
             tag_name: tag.into(),
             name: Some("VI Launcher v0.7.3".into()),
             published_at: None,
+            body: None,
             assets: assets
                 .iter()
                 .map(|(name, url)| Asset { name: (*name).into(), browser_download_url: (*url).into(), size: 10 })

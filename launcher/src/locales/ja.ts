@@ -1625,5 +1625,12 @@ export default {
   "A newer build is on GitHub.": "GitHub に新しいビルドがあります。",
   "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "インストール前に、同じリリースの SHA256SUMS.txt で検証します。",
   "Download": "ダウンロード",
-  "Downloading update…": "更新をダウンロード中…"
+  "Downloading update…": "更新をダウンロード中…",
+  "Saved on this PC": "この PC に保存済み",
+  "On GitHub": "GitHub",
+  "Load builds from GitHub": "GitHub からビルドを読み込む",
+  "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "保存されたビルドはまだありません。更新のたびにインストール済みのビルドが保存されるため、オフラインでも元に戻せます。",
+  "Point at a version to see what it changed.": "バージョンにカーソルを合わせると変更内容が表示されます。",
+  "No change notes for this build.": "このビルドの変更メモはありません。",
+  "What changes": "変更内容"
 } satisfies Record<string, string>

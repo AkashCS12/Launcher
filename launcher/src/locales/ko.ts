@@ -1694,5 +1694,12 @@ export default {
   "A newer build is on GitHub.": "GitHub에 더 새로운 빌드가 있습니다.",
   "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "설치 전에 같은 릴리스의 SHA256SUMS.txt로 확인합니다.",
   "Download": "다운로드",
-  "Downloading update…": "업데이트 다운로드 중…"
+  "Downloading update…": "업데이트 다운로드 중…",
+  "Saved on this PC": "이 PC에 저장됨",
+  "On GitHub": "GitHub",
+  "Load builds from GitHub": "GitHub에서 빌드 불러오기",
+  "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "아직 저장된 빌드가 없습니다. 업데이트할 때마다 설치된 빌드를 저장하므로 오프라인에서도 되돌릴 수 있습니다.",
+  "Point at a version to see what it changed.": "버전을 가리키면 변경 사항이 표시됩니다.",
+  "No change notes for this build.": "이 빌드의 변경 사항 메모가 없습니다.",
+  "What changes": "변경 사항"
 } satisfies Record<string, string>

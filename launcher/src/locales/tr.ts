@@ -1476,5 +1476,12 @@ export default {
   "A newer build is on GitHub.": "GitHub'da daha yeni bir sürüm var.",
   "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "Herhangi bir şey kurulmadan önce aynı sürümdeki SHA256SUMS.txt ile denetlenir.",
   "Download": "İndir",
-  "Downloading update…": "Güncelleme indiriliyor…"
+  "Downloading update…": "Güncelleme indiriliyor…",
+  "Saved on this PC": "Bu bilgisayarda kayıtlı",
+  "On GitHub": "GitHub’da",
+  "Load builds from GitHub": "Derlemeleri GitHub’dan yükle",
+  "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "Henüz kayıtlı derleme yok. Kurulu derleme her güncellemeden önce kaydedilir, böylece çevrimdışı geri dönebilirsiniz.",
+  "Point at a version to see what it changed.": "Neyi değiştirdiğini görmek için bir sürümün üzerine gelin.",
+  "No change notes for this build.": "Bu derleme için değişiklik notu yok.",
+  "What changes": "Neler değişiyor"
 } satisfies Record<string, string>

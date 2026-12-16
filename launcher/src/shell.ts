@@ -4,7 +4,7 @@ import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip
 import { applyGraphicsPreset } from './graphics-presets'
 import { handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
-import { checkForUpdates, updateFromGithub, updateFromZip, dismissUpdate, drawUpdateUi, guardRepeat, showPreviousVersions, showUpdate, updateLocksClose, updateMenu } from './updates'
+import { checkForUpdates, chooseVersion, updateFromGithub, updateFromZip, dismissUpdate, drawUpdateUi, guardRepeat, showPreviousVersions, showUpdate, updateLocksClose, updateMenu } from './updates'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
 import { setLanguage, t } from './i18n'
@@ -654,6 +654,9 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'update-from-github':
       await updateFromGithub()
       break
+    case 'choose-version':
+      await chooseVersion()
+      break
     case 'check-update':
       await checkForUpdates(true)
       break
@@ -770,7 +773,7 @@ function mountShell(): void {
     }
   }
   app.onkeydown = event => {
-    if ((event.target as Element).closest('#update-menu, #rail-update-btn, #update-banner, [data-action="previous-versions"]')) guardRepeat(event)
+    if ((event.target as Element).closest('#update-menu, #rail-update-btn, #update-banner, [data-action="previous-versions"], [data-action="choose-version"]')) guardRepeat(event)
   }
 }
 

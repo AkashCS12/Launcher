@@ -156,6 +156,17 @@ export interface ZipUpdate {
   shaders: number
   runtimeChanged: boolean
   launcherChanged: boolean
+  notes: string | null
+}
+
+export interface SavedVersion {
+  version: string
+  build: string
+  zip: string
+  size: number
+  saved: number | null
+  installed: boolean
+  notes: string | null
 }
 
 export interface GithubUpdate {
@@ -165,6 +176,7 @@ export interface GithubUpdate {
   published: string | null
   size: number
   current: string | null
+  notes: string | null
 }
 
 export interface UpdateInfo {

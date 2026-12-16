@@ -53,10 +53,19 @@ jobs:
           version=${zip#VI-Launcher-v}
           version=${version%-win64.zip}
           tag="vi-${sha:0:12}"
+          # Release notes: this build's VI changes, then the engine release headings.
+          {
+            unzip -p "$zip" VI-CHANGELOG.md 2>/dev/null | awk '/^## /{n++} n == 1' || true
+            echo
+            unzip -p "$zip" CHANGELOG.md | awk '/^## /{n++; if (n == 1) {sub(/^## /, "## Engine: VODKA "); print}; next} n == 1 && /^### /{sub(/^### /, "- "); print}' || true
+            echo
+            echo "Built from $sha by run $RUN_ID. Install with Update from ZIP, Check GitHub for updates or Other versions in VI Launcher."
+          } > notes.md
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$tag" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
             gh release upload "$tag" "$zip" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$tag" "$zip" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$sha" --latest \
               --title "VI Launcher v$version ($(date -u +%Y-%m-%d), ${sha:0:7})" \
-              --notes "Built from $sha by run $RUN_ID. Install with Update from ZIP or Check GitHub for updates in VI Launcher."
+              --notes-file notes.md
           fi

@@ -471,6 +471,35 @@ async fn download_github_update(app: AppHandle, state: State<'_, Launcher>) -> R
 }
 
 #[tauri::command]
+async fn saved_versions(state: State<'_, Launcher>, larp_exe: PathBuf) -> Reply<Vec<updater::history::SavedVersion>> {
+    platform::authorize_zip_update()?;
+    let base = state.base.clone();
+    async_runtime::spawn_blocking(move || {
+        let installed = updater::installed_build_id(&larp_exe);
+        Ok(updater::history::list(&base, installed.as_deref()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn github_versions() -> Reply<Vec<updater::github::GithubUpdate>> {
+    platform::authorize_zip_update()?;
+    async_runtime::spawn_blocking(|| reply(updater::github::versions()))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn download_github_version(app: AppHandle, state: State<'_, Launcher>, tag: String) -> Reply<PathBuf> {
+    platform::authorize_zip_update()?;
+    let dir = state.base.join("updates");
+    async_runtime::spawn_blocking(move || reply(updater::github::download_tag(&app, &dir, &tag)))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn install_update_zip(
     app: AppHandle,
     state: State<'_, Launcher>,
@@ -738,6 +767,9 @@ fn main() {
             install_update_zip,
             check_github_update,
             download_github_update,
+            saved_versions,
+            github_versions,
+            download_github_version,
             open_logs,
             open_cache,
             list_mods,

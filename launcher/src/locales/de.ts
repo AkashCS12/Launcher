@@ -1476,5 +1476,12 @@ export default {
   "A newer build is on GitHub.": "Auf GitHub gibt es einen neueren Build.",
   "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "Er wird vor der Installation mit der SHA256SUMS.txt desselben Release abgeglichen.",
   "Download": "Herunterladen",
-  "Downloading update…": "Update wird heruntergeladen…"
+  "Downloading update…": "Update wird heruntergeladen…",
+  "Saved on this PC": "Auf diesem PC gespeichert",
+  "On GitHub": "Auf GitHub",
+  "Load builds from GitHub": "Builds von GitHub laden",
+  "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "Noch keine gespeicherten Builds. Der installierte Build wird vor jedem Update gespeichert, damit du offline zurückwechseln kannst.",
+  "Point at a version to see what it changed.": "Zeige auf eine Version, um zu sehen, was sie geändert hat.",
+  "No change notes for this build.": "Keine Änderungshinweise für diesen Build.",
+  "What changes": "Was sich ändert"
 } satisfies Record<string, string>

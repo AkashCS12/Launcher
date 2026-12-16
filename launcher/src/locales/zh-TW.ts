@@ -1718,5 +1718,12 @@ export default {
   "A newer build is on GitHub.": "GitHub 上有較新的版本。",
   "It is checked against SHA256SUMS.txt from the same release before anything is installed.": "安裝前會以同一發佈中的 SHA256SUMS.txt 進行驗證。",
   "Download": "下載",
-  "Downloading update…": "正在下載更新…"
+  "Downloading update…": "正在下載更新…",
+  "Saved on this PC": "已儲存在這台電腦",
+  "On GitHub": "GitHub 上",
+  "Load builds from GitHub": "從 GitHub 載入版本",
+  "No saved builds yet. The installed build is saved before each update, so you can roll back offline.": "尚無已儲存的版本。每次更新前都會儲存已安裝的版本，方便離線回復。",
+  "Point at a version to see what it changed.": "將指標移到某個版本上即可查看其變更內容。",
+  "No change notes for this build.": "此版本沒有變更說明。",
+  "What changes": "變更內容"
 } satisfies Record<string, string>

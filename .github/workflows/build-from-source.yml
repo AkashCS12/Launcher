@@ -84,6 +84,16 @@ jobs:
             Write-Host "Packaged $($files.Count) official shader files."
           } finally { $zip.Dispose() }
 
+      # The launcher reads the top section to show what this build changes.
+      - name: Add the VI changelog
+        run: |
+          Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::Open((Resolve-Path dist\vodka-win64.zip), 'Update')
+          try {
+            foreach ($entry in @($zip.Entries | Where-Object { $_.FullName -eq 'VI-CHANGELOG.md' })) { $entry.Delete() }
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Resolve-Path VI-CHANGELOG.md), 'VI-CHANGELOG.md', [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+          } finally { $zip.Dispose() }
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         continue-on-error: true
         with:

@@ -1,0 +1,25 @@
+# VI Launcher changes
+
+Each build adds its section at the top. The launcher shows the top section of the build you hover in Choose version, next to the engine changes from CHANGELOG.md.
+
+## VI Launcher 0.7.6 · update 2 (2026-12-16)
+- Choose version: roll back to a build saved on this PC or install any build published on GitHub, with each build's changes shown on hover.
+- Before every update, the installed build is saved as a ZIP with its SHA256SUMS.txt (the last 3 are kept), so rolling back works offline.
+- The update confirmation shows what the incoming build changes.
+- Same VI.exe as the previous build, so the shader cache stays warm.
+
+## VI Launcher 0.7.6 (2026-12-16)
+- Engine updated to VODKA 0.7.6 (includes 0.7.4 and 0.7.5): fast-driving freeze and texture pop-in fix, NVIDIA driver cache freeze fix, 8 GB VRAM fix with DLSS Ray Reconstruction, audio kept off E-cores, smoother frame pacing.
+- New in the launcher: HDR brightness controls, Perf Alerts, VRAM fit bar with Trim to fit, Rain Fix, Reflex 2 Frame Warp.
+- NVIDIA Reflex 2 Frame Warp runtime (NVIDIA-signed, SHA-256 pinned) is included in Install all.
+- Japanese translations for all VI text.
+- The upstream update mirror stays removed.
+
+## VI Launcher 0.7.3 (2026-12-15)
+- First VI Launcher build, based on VODKA 0.7.3.
+- No automatic updates or web links. Runtimes download only from official vendors unless community runtimes are switched on, and every file is checked against a pinned SHA-256.
+- Install all runtimes in one click.
+- Update from ZIP and Check GitHub for updates. An update that keeps VI.exe keeps the shader cache warm.
+- Vice Sunset, Ocean Drive, Neon Nights, Leonida Day and Smart themes. System tray while playing. VI logo and branding.
+- PC Setup check for stray nvngx_dlssnr.dll copies that DLSS 5 rejects.
+- Ships the official shader pack, checked during every build.
