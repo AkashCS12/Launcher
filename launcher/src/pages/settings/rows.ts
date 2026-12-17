@@ -1,7 +1,7 @@
 import { renderPins } from '../../runner-settings'
 import {
   advancedEngineFields, advancedGroup, advancedGroups, advancedOverrideFields,
-  gameTabLaunchFields, gameTabPathKeys, icons,
+  extrasTabFields, gameTabLaunchFields, gameTabPathKeys, icons,
 } from '../../controls'
 import { LAUNCHER_LANGUAGES, t } from '../../i18n'
 import {
@@ -13,6 +13,7 @@ import { state } from '../../state'
 import { esc } from '../../ui'
 import { renderKeybindsTab } from '../keybinds'
 import { renderLauncherRows } from '../settings-launcher-rows'
+import { communityRuntimes } from '../system'
 import { renderDlssRuntimeCallouts, renderUpscalingPreset } from './presets'
 import type { Section } from './sections'
 
@@ -114,6 +115,24 @@ function gameRows(): string {
     </div>`
 }
 
+function extrasRows(): string {
+  const busy = state.runtimeBusy ? ' disabled' : ''
+  return `<p class="setting-desc extras-intro">${tx('Optional optimizations added by VI Launcher. Each one is safe to turn off; the game itself is not changed.')}</p>
+    <div class="flat-rows">
+      ${extrasTabFields.map(renderFieldByKey).join('')}
+      <div class="setting-row" data-row-key="communityRuntimes">
+        <div class="setting-info">
+          <span class="setting-label">${tx('Include community runtimes')}</span>
+          <p class="setting-desc">${tx('Unsigned files from community GitHub projects, checked against pinned SHA-256 hashes.')}</p>
+        </div>
+        <div class="setting-control-cell">
+          <span class="switch"><input type="checkbox" role="switch" id="extras-community-runtimes" data-community-runtimes="1"
+            aria-label="${tx('Include community runtimes')}"${communityRuntimes() ? ' checked' : ''}${busy}><span class="switch-track" aria-hidden="true"></span></span>
+        </div>
+      </div>
+    </div>`
+}
+
 function folderRows(): string {
   return `<div class="flat-rows">
       ${gameTabPathKeys.map(renderPathSettingRow).join('')}
@@ -157,6 +176,8 @@ export function renderSection(section: Section, filtering: boolean): string {
       return renderKeybindsTab()
     case 'game':
       return gameRows()
+    case 'extras':
+      return extrasRows()
     case 'folders':
       return folderRows()
     case 'advanced':

@@ -17,7 +17,7 @@ export type Language =
   | 'ko'
 export type Tab = 'Play' | 'Settings' | 'Saves' | 'Mods' | 'System' | 'Logs'
 export type ProcessKind = 'play' | 'shaders' | 'profile'
-export type SettingsTab = 'graphics' | 'upscaling' | 'quality' | 'effects' | 'keybinds' | 'controller' | 'game' | 'folders' | 'advanced' | 'experimental'
+export type SettingsTab = 'graphics' | 'upscaling' | 'quality' | 'effects' | 'keybinds' | 'controller' | 'game' | 'extras' | 'folders' | 'advanced' | 'experimental'
 export type SprintMode = 'click' | 'hold' | 'tap' | 'holda'
 export type PromptStyle = 'auto' | 'keys' | 'xbox' | 'playstation'
 export type AutoCenterMode = 'auto' | 'off' | 'on'
@@ -55,6 +55,11 @@ export interface LaunchOptions {
   hidePipelineBanner: boolean
   autoMinimize: boolean
   gameBoost: boolean
+  leanLauncher: boolean
+  keepDiskFree: boolean
+  memoryHints: boolean
+  recordingCheck: boolean
+  playTime: boolean
   gameLanguage: string
   ultrawide: boolean
   disableNativeMods: boolean
@@ -120,6 +125,8 @@ export interface Config {
   rememberWindowState: boolean
   paths: Paths
   launch: LaunchOptions
+  activeProfile: string
+  profiles: Record<string, { launch: LaunchOptions; settings: Values }>
   theme: Theme
   language: Language
 }
@@ -205,6 +212,8 @@ export interface Hardware {
   gpu: string | null
   vendorId: number | null
   vramBytes: number | null
+  driverVersion?: string
+  additionalAdapters?: { gpu: string, vramBytes: number, driverVersion?: string }[]
   logicalCores: number
   os: string
 }

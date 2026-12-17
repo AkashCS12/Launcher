@@ -1,10 +1,11 @@
 # VI Launcher
 
-VI Launcher is Akash Gupta's build of [VODKA](https://github.com/skuza-oss/vodka) v0.7.6 by skuza, built from source in [AkashCS12/Launcher](https://github.com/AkashCS12/Launcher). It runs an Xbox Series title natively on Windows. The game runtime is the unmodified VODKA runtime, renamed `VI.exe`. The launcher is `VI-Launcher.exe`.
+VI Launcher is Akash Gupta's build of [VODKA](https://github.com/skuza-oss/vodka) v0.7.7 by skuza, built from source in [AkashCS12/Launcher](https://github.com/AkashCS12/Launcher). It runs an Xbox Series title natively on Windows. The game runtime is the unmodified VODKA runtime, renamed `VI.exe`. The launcher is `VI-Launcher.exe`.
 
 ## What is different
 
 - **Two ways to update.** Open the version menu (bottom left) or **Settings → VI Launcher**. **Check GitHub for updates** looks at the latest release of [AkashCS12/Launcher](https://github.com/AkashCS12/Launcher/releases), only when you press it, downloads the ZIP with its `SHA256SUMS.txt` and checks the hash. **Update from ZIP…** installs a ZIP you pick. Either way the launcher checks the ZIP against `SHA256SUMS.txt` when that file sits beside it, makes sure both executables come from the same build, and replaces only the program files and shader pack. Builds that don't change the game runtime ship the identical `VI.exe`, so your shader cache stays warm and the first start after the update is as fast as before. Settings, saves (backed up first), shader cache, runtimes and mods stay. If anything fails, the previous version is put back.
+- **Extras tab.** Settings → Extras turns each VI optimization on or off.
 - **Game Boost.** While you play plugged in, Windows power mode goes to Best performance and comes back afterwards. The DirectStorage cache stops growing before the drive drops under 25 GB free, and PC Setup flags Xbox Game Bar background recording.
 - **Roll back or pick a version.** **Other versions** lists the last 3 builds you had installed (saved as ZIPs before each update, so this works offline) and, when you press Load builds from GitHub, every published build. Point at a build to see what it changed; installing one goes through the same checks as an update.
 - **One-click runtimes.** **Install all** on the Runtimes page installs every missing runtime and keeps going if one download fails. Microsoft, SDL, NVIDIA, AMD and Intel files always come from the vendor over HTTPS, and every file must match its pinned SHA-256. Community runtimes (MFG-Unlocker, DLSS INT8, dlss-unlocked) are unsigned, so they download only after you turn on **Include community runtimes**; they are pinned by SHA-256 too. With it off they show a **Copy** link and **Import file**.
@@ -21,7 +22,7 @@ VI Launcher is Akash Gupta's build of [VODKA](https://github.com/skuza-oss/vodka
 
 ## Quick start
 
-1. Check the download against `SHA256SUMS.txt`: `Get-FileHash -Algorithm SHA256 .\VI-Launcher-v0.7.6-win64.zip`.
+1. Check the download against `SHA256SUMS.txt`: `Get-FileHash -Algorithm SHA256 .\VI-Launcher-v0.7.7-win64.zip`.
 2. Extract the ZIP to a writable folder outside your game directory. Keep `VI-Launcher.exe` beside `VI.exe`.
 3. Start `VI-Launcher.exe`, choose your game folder, and press **Install all** on the Runtimes page.
 4. Review **PC Setup**, then press **Play**.

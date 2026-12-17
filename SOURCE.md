@@ -1,7 +1,7 @@
 # Source provenance
 
-VI Launcher is a modified copy of VODKA v0.7.6 from https://github.com/skuza-oss/vodka
-(tag `v0.7.6`, commit `0f331e0875b1fec4acfb663a098a4d4bd7bc0fdc`), licensed GPL-3.0-or-later.
+VI Launcher is a modified copy of VODKA v0.7.7 from https://github.com/skuza-oss/vodka
+(tag `v0.7.7`, commit `6a4f304a73eb96a7ba3504a956ec93f4d6527614`), licensed GPL-3.0-or-later.
 Modifications by Akash Gupta, 2026, under the same license.
 
 ## Changes from upstream
@@ -29,8 +29,8 @@ Scripts and packaging:
 
 Runtime (`crates/`, `apps/`, `shaders/`): unchanged.
 
-Shader pack: the package ships the official VODKA 0.7.6 `shader-replace` folder unchanged (`third-party/vodka-shader-pack-0.7.6/`), because the build runner's DXC produces different DXIL and the launcher checks for the exact official pack.
+Shader pack: the package ships the official VODKA 0.7.7 `shader-replace` folder unchanged (`third-party/vodka-shader-pack-0.7.7/`), because the build runner's DXC produces different DXIL and the launcher checks for the exact official pack.
 
 To compare with upstream:
 
-    git clone https://github.com/skuza-oss/vodka && cd vodka && git checkout v0.7.6
+    git clone https://github.com/skuza-oss/vodka && cd vodka && git checkout v0.7.7

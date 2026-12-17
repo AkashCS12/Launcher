@@ -120,7 +120,8 @@ impl Runner {
         let root = runtime_dir(&config.paths.larp_exe)?;
         let launcher = crate::shortcut::launcher_path(&app)?;
         let installation = crate::instance::lock_runner(&app, &root, &launcher)?;
-        let vendor = crate::hardware::detect().vendor_id;
+        let hardware = crate::hardware::detect();
+        let vendor = hardware.vendor_id;
         let nvidia = configure_for_vendor(&mut config, kind, vendor)?;
         self.check_cancelled()?;
         let first = planned(&ctx, &config, &root, kind, false)?;
@@ -141,6 +142,8 @@ impl Runner {
             log,
             history: self.history.clone(),
             status: Status::starting(kind),
+            lean_launcher: config.launch.lean_launcher,
+            play_time: config.launch.play_time,
         };
         let runner = self.clone();
         let base = base.to_path_buf();
@@ -151,8 +154,11 @@ impl Runner {
                 kind.label(),
                 config.paths.larp_exe.display()
             ));
-            let boost = (kind == Kind::Play && config.launch.game_boost)
-                .then(|| crate::boost::Session::begin(&base));
+            for line in crate::diagnostics::startup_gpu_lines(&hardware) {
+                output.note(line);
+            }
+            let boost = (kind == Kind::Play && (config.launch.game_boost || config.launch.lean_launcher))
+                .then(|| crate::boost::Session::begin(&base, config.launch.game_boost, config.launch.lean_launcher));
             if boost.as_ref().is_some_and(crate::boost::Session::raised) {
                 output.note("Game Boost: Windows power mode is Best performance until the game closes.");
             }
@@ -368,7 +374,7 @@ impl Runner {
                 "Starting the Linux runner"
             });
             if !crate::platform::WRAPPED && minimize_window {
-                crate::tray::hide(&output.app);
+                crate::tray::hide(&output.app, output.lean_launcher);
             }
         } else if output.status.kind == Kind::Profile {
             output.message("Applying NVIDIA shader profile");
@@ -413,7 +419,7 @@ impl Runner {
                     guest_started = true;
                     output.message("Game running");
                     if minimize_window {
-                        crate::tray::hide(&output.app);
+                        crate::tray::hide(&output.app, output.lean_launcher);
                     }
                 }
                 diagnostics.observe(output.status.kind, line, &lower);
@@ -453,7 +459,7 @@ impl Runner {
                 if exit.is_some() {
                     output.installation.reaped();
                     exited_at = Some(Instant::now());
-                    if output.status.kind == Kind::Play {
+                    if output.status.kind == Kind::Play && output.play_time {
                         let base = output.app.state::<crate::Launcher>().base.clone();
                         crate::playtime::record(&base, spawned.elapsed());
                     }

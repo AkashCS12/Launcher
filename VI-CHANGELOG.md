@@ -2,6 +2,12 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.7.7 (2026-12-17)
+- Engine updated to VODKA 0.7.7: GPU-specific shader caching, shareable settings profiles (export and import as JSON), Photo Mode PNG export, PGO speedups and 8 GB VRAM fixes. Upgrading needs one shader rebuild.
+- New Settings → Extras tab: every VI Launcher optimization can be switched on or off there (Game Boost, Lean Launcher While Playing, Keep Disk Space for the Pagefile, Name Memory-Heavy Apps, Check Background Recording, Track Play Time, community runtimes).
+- Ships the official 0.7.7 shader pack (one new shader) and checks it during every build.
+- The upstream online updater and community links stay removed.
+
 ## VI Launcher 0.7.6 · update 4 (2026-12-17)
 - Game Boost (Settings → Game, on by default): while you play plugged in, Windows power mode goes to Best performance so the CPU and GPU can boost higher. Your own power mode comes back when the game closes, or on the next launcher start if the launcher was closed by force. The launcher also hands its own memory to the game.
 - DirectStorage cache cap now defaults to Auto: the cache stops growing before the drive drops under 25 GB free, so Windows can still grow the pagefile. Nothing already cached is deleted.

@@ -93,13 +93,14 @@ fn webview_memory<R: Runtime>(window: &tauri::WebviewWindow<R>, low: bool) {
 fn webview_memory<R: Runtime>(_: &tauri::WebviewWindow<R>, _: bool) {}
 
 /// Hides the window behind the tray icon, or minimizes it without one.
-pub fn hide<R: Runtime>(app: &AppHandle<R>) {
+/// `lean` lowers the hidden page's memory until the window comes back.
+pub fn hide<R: Runtime>(app: &AppHandle<R>, lean: bool) {
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
     if !tray_visible(app, true) || window.hide().is_err() {
         let _ = window.minimize();
-    } else {
+    } else if lean {
         webview_memory(&window, true);
     }
 }

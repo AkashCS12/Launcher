@@ -104,15 +104,21 @@ pub(crate) struct Session {
 }
 
 impl Session {
-    pub(crate) fn begin(base: &Path) -> Self {
+    /// `power`: Best performance power mode. `lean`: trim the launcher.
+    pub(crate) fn begin(base: &Path, power: bool, lean: bool) -> Self {
         #[cfg(windows)]
         {
-            let raised = raise(base, &System);
-            win::trim_launcher();
+            let raised = power && raise(base, &System);
+            if lean {
+                win::trim_launcher();
+            }
             Self { base: base.to_path_buf(), raised }
         }
         #[cfg(not(windows))]
-        Self { base: base.to_path_buf(), raised: false }
+        {
+            let _ = (power, lean);
+            Self { base: base.to_path_buf(), raised: false }
+        }
     }
 
     pub(crate) fn raised(&self) -> bool {
