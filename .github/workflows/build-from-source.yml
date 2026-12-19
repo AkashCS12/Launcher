@@ -65,7 +65,7 @@ jobs:
       - name: Build portable release
         env:
           VI_COMMIT: ${{ github.sha }}
-        run: .\scripts\build-release.ps1 -SkipInstaller -BuildId ${{ steps.runtime.outputs.id }}
+        run: .\scripts\build-release.ps1 -SkipInstaller -DeferShaderPackCheck -BuildId ${{ steps.runtime.outputs.id }}
 
       # The runner's DXC makes different DXIL than the release toolchain, and
       # the launcher checks for the exact official pack, so ship that pack.
