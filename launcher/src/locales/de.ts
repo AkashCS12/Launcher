@@ -1997,5 +1997,7 @@ export default {
   "That is the launcher itself. Check the VI core in Settings → Launcher → Folders.": "Das ist der Launcher selbst. Prüfe den VI Core unter „Einstellungen → Launcher → Ordner“.",
   "Incomplete bundled shader pack ({0} missing) in {1}. Restore the matching pack or select the new VI.exe in Settings → Launcher → Folders → VI core. Missing files: {2}": "Unvollständiges Shader-Paket in {1} ({0} fehlen). Stelle das passende Paket wieder her oder wähle die neue VI.exe unter Einstellungen → Launcher → Ordner → VI Core. Fehlende Dateien: {2}",
   "Performance while playing": "Leistung beim Spielen",
-  "PC Setup hints": "Hinweise der PC-Einrichtung"
+  "PC Setup hints": "Hinweise der PC-Einrichtung",
+  "Ember": "Glut",
+  "Copy diagnostics to share when you ask for help. Personal paths are removed.": "Kopiere die Diagnose, um sie beim Fragen nach Hilfe zu teilen. Persönliche Pfade werden entfernt."
 } satisfies Record<string, string>

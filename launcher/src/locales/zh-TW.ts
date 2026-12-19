@@ -2231,5 +2231,7 @@ export default {
   "That is the launcher itself. Check the VI core in Settings → Launcher → Folders.": "您選到的是啟動器本身。請在「設定 → 啟動器 → 資料夾」中檢查 VI 核心。",
   "Incomplete bundled shader pack ({0} missing) in {1}. Restore the matching pack or select the new VI.exe in Settings → Launcher → Folders → VI core. Missing files: {2}": "{1} 中的著色器套件不完整（缺少 {0} 個檔案）。請還原相符的套件，或在「設定 → 啟動器 → 資料夾 → VI 核心」中選取新版 VI.exe。缺少的檔案：{2}",
   "Performance while playing": "遊戲時的效能",
-  "PC Setup hints": "電腦設定提示"
+  "PC Setup hints": "電腦設定提示",
+  "Ember": "餘燼",
+  "Copy diagnostics to share when you ask for help. Personal paths are removed.": "複製診斷資訊，以便在求助時分享。個人路徑會被移除。"
 } satisfies Record<string, string>

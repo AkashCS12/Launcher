@@ -662,7 +662,7 @@ function renderSetup(): string {
       </div>
       <aside class="side-card">
         <h2>${tx('Need help?')}</h2>
-        <p>${tx('Copy diagnostics and paste them in the VODKA community. Personal paths are removed.')}</p>
+        <p>${tx('Copy diagnostics to share when you ask for help. Personal paths are removed.')}</p>
         <button type="button" class="btn" data-action="copy-diagnostics">${icons.copy}<span>${tx('Copy diagnostics')}</span></button>
         <button type="button" class="btn ghost" data-action="open-logs">${icons.folder}<span>${tx('Open Logs Folder')}</span></button>
       </aside></div>

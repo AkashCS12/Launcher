@@ -1997,5 +1997,7 @@ export default {
   "That is the launcher itself. Check the VI core in Settings → Launcher → Folders.": "هذا هو المشغّل نفسه. تحقق من نواة VI في «الإعدادات» ← «المشغّل» ← «المجلدات».",
   "Incomplete bundled shader pack ({0} missing) in {1}. Restore the matching pack or select the new VI.exe in Settings → Launcher → Folders → VI core. Missing files: {2}": "حزمة المظللات غير مكتملة في {1} (ينقصها {0}). استعد الحزمة المطابقة أو اختر VI.exe الجديد في الإعدادات ← المشغّل ← المجلدات ← نواة VI. الملفات المفقودة: {2}",
   "Performance while playing": "الأداء أثناء اللعب",
-  "PC Setup hints": "تلميحات إعداد الكمبيوتر"
+  "PC Setup hints": "تلميحات إعداد الكمبيوتر",
+  "Ember": "جمر",
+  "Copy diagnostics to share when you ask for help. Personal paths are removed.": "انسخ التشخيصات لمشاركتها عند طلب المساعدة. تُزال المسارات الشخصية."
 } satisfies Record<string, string>

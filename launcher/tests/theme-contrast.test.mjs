@@ -29,7 +29,7 @@ test('both pickers offer the VI themes and the six named presets, none needing s
   assert.deepEqual(PALETTE_PRESETS.map(({ id, name }) => [id, name]), [
     ['vice-sunset', 'Vice Sunset'], ['ocean-drive', 'Ocean Drive'], ['neon-nights', 'Neon Nights'],
     ['leonida-day', 'Leonida Day'], ['smart', 'Smart'],
-    ['ember', 'VODKA'], ['obsidian', 'Obsidian'], ['paper', 'Paper'],
+    ['ember', 'Ember'], ['obsidian', 'Obsidian'], ['paper', 'Paper'],
     ['vice', 'Vice'], ['ocean', 'Ocean'], ['leonida', 'Leonida'],
   ])
   for (const { id, tokens, scheme } of PALETTE_PRESETS) {

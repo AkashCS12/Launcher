@@ -2139,5 +2139,7 @@ export default {
   "That is the launcher itself. Check the VI core in Settings → Launcher → Folders.": "選択したのはランチャー本体です。「設定 → ランチャー → フォルダー」で VI コアを確認してください。",
   "Incomplete bundled shader pack ({0} missing) in {1}. Restore the matching pack or select the new VI.exe in Settings → Launcher → Folders → VI core. Missing files: {2}": "{1} のシェーダーパックで {0} 個のファイルが不足しています。対応するパックを復元するか、「設定 → ランチャー → フォルダー → VI コア」で新しい VI.exe を選択してください。不足ファイル: {2}",
   "Performance while playing": "プレイ中のパフォーマンス",
-  "PC Setup hints": "PC セットアップのヒント"
+  "PC Setup hints": "PC セットアップのヒント",
+  "Ember": "エンバー",
+  "Copy diagnostics to share when you ask for help. Personal paths are removed.": "ヘルプを求めるときに共有できるよう診断情報をコピーします。個人的なパスは削除されます。"
 } satisfies Record<string, string>

@@ -1997,5 +1997,7 @@ export default {
   "That is the launcher itself. Check the VI core in Settings → Launcher → Folders.": "Bu, başlatıcının kendisi. Ayarlar → Başlatıcı → Klasörler bölümünde VI çekirdeğini kontrol edin.",
   "Incomplete bundled shader pack ({0} missing) in {1}. Restore the matching pack or select the new VI.exe in Settings → Launcher → Folders → VI core. Missing files: {2}": "{1} içindeki shader paketinde {0} dosya eksik. Eşleşen paketi geri yükleyin veya Ayarlar → Başlatıcı → Klasörler → VI çekirdeği bölümünden yeni VI.exe dosyasını seçin. Eksik dosyalar: {2}",
   "Performance while playing": "Oynarken performans",
-  "PC Setup hints": "PC Kurulumu ipuçları"
+  "PC Setup hints": "PC Kurulumu ipuçları",
+  "Ember": "Kor",
+  "Copy diagnostics to share when you ask for help. Personal paths are removed.": "Yardım isterken paylaşmak için tanılamayı kopyalayın. Kişisel yollar kaldırılır."
 } satisfies Record<string, string>

@@ -2251,5 +2251,7 @@ export default {
   "That is the launcher itself. Check the VI core in Settings → Launcher → Folders.": "Вы выбрали сам лаунчер. Проверьте ядро VI в разделе «Настройки → Лаунчер → Папки».",
   "Incomplete bundled shader pack ({0} missing) in {1}. Restore the matching pack or select the new VI.exe in Settings → Launcher → Folders → VI core. Missing files: {2}": "Неполный набор шейдеров в {1} (не хватает {0}). Восстановите нужный набор или выберите новый VI.exe в разделе «Настройки → Лаунчер → Папки → Ядро VI». Отсутствующие файлы: {2}",
   "Performance while playing": "Производительность в игре",
-  "PC Setup hints": "Подсказки «Настройки ПК»"
+  "PC Setup hints": "Подсказки «Настройки ПК»",
+  "Ember": "Угли",
+  "Copy diagnostics to share when you ask for help. Personal paths are removed.": "Скопируйте диагностику, чтобы поделиться ею, когда просите помощи. Личные пути удаляются."
 } satisfies Record<string, string>

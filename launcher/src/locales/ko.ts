@@ -2206,5 +2206,7 @@ export default {
   "That is the launcher itself. Check the VI core in Settings → Launcher → Folders.": "런처 자체를 선택했습니다. 설정 → 런처 → 폴더에서 VI 코어를 확인하세요.",
   "Incomplete bundled shader pack ({0} missing) in {1}. Restore the matching pack or select the new VI.exe in Settings → Launcher → Folders → VI core. Missing files: {2}": "{1}의 셰이더 팩에 파일 {0}개가 없습니다. 일치하는 팩을 복원하거나 설정 → 런처 → 폴더 → VI 코어에서 새 VI.exe를 선택하세요. 누락된 파일: {2}",
   "Performance while playing": "플레이 중 성능",
-  "PC Setup hints": "PC 설정 힌트"
+  "PC Setup hints": "PC 설정 힌트",
+  "Ember": "엠버",
+  "Copy diagnostics to share when you ask for help. Personal paths are removed.": "도움을 요청할 때 공유할 수 있도록 진단 정보를 복사합니다. 개인 경로는 제거됩니다."
 } satisfies Record<string, string>
