@@ -2003,7 +2003,7 @@ dependencies = [
 
 [[package]]
 name = "larp-launcher"
-version = "0.7.7"
+version = "0.8.1"
 dependencies = [
  "anyhow",
  "quick-xml",
@@ -2019,6 +2019,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-single-instance",
  "tempfile",
+ "tokio-util",
  "webview2-com",
  "windows 0.61.3",
  "windows-core 0.62.2",
@@ -4095,6 +4096,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "pin-project-lite",
  "tokio",
 ]

@@ -271,7 +271,11 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
             if iter.next().is_none()
                 && matches!(
                     file.as_os_str().to_str()?,
-                    "D3D12MA-LICENSE.txt" | "D3D12MA-NOTICES.txt" | "VI-Ultrawide-CREDITS.txt"
+                    "Archivo-OFL.txt"
+                        | "D3D12MA-LICENSE.txt"
+                        | "D3D12MA-NOTICES.txt"
+                        | "NIS-LICENSE.txt"
+                        | "VI-Ultrawide-CREDITS.txt"
                 ) =>
         {
             Some(clean)
@@ -500,6 +504,10 @@ pub fn install_zip_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, zi
 struct CloseGate(std::sync::Mutex<bool>);
 
 impl CloseGate {
+    fn busy(&self) -> bool {
+        matches!(self.0.try_lock(), Err(std::sync::TryLockError::WouldBlock))
+    }
+
     fn begin_close(&self) -> bool {
         match self.0.try_lock() {
             Ok(mut closing) => {
@@ -522,6 +530,10 @@ static CLOSE_GATE: CloseGate = CloseGate(std::sync::Mutex::new(false));
 
 pub(crate) fn begin_file_transaction() -> Result<std::sync::MutexGuard<'static, bool>> {
     CLOSE_GATE.begin_transaction()
+}
+
+pub fn busy() -> bool {
+    CLOSE_GATE.busy()
 }
 
 pub fn begin_close() -> bool {

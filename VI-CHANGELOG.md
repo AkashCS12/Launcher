@@ -2,6 +2,13 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.8.1 (2026-12-19)
+- Engine updated to VODKA 0.8.1 (0.8.0 plus a launcher hotfix). New from upstream: redesigned launcher with a top navigation bar, F9/F10 in-game overlays, console-quality presets, automatic install of the runtimes your GPU needs, a DXR (ray tracing) check, and a PC Setup review where system changes like the pagefile ask for your admin approval once.
+- Shader cache: upgrading from 0.7.7 keeps it. Only some NVIDIA shaders changed, so expect a short shader pass on the first launch.
+- All VI options stay in Settings → Extras. Automatic runtime installs never fetch community runtimes; turn those on in Extras if you want them.
+- VI themes (Vice Sunset, Ocean Drive, Neon Nights, Leonida Day, Smart) now sit next to the six upstream themes.
+- Ships the official 0.8.1 shader pack and checks it during every build. The upstream online updater and community links stay removed.
+
 ## VI Launcher 0.7.7 (2026-12-17)
 - Engine updated to VODKA 0.7.7: GPU-specific shader caching, shareable settings profiles (export and import as JSON), Photo Mode PNG export, PGO speedups and 8 GB VRAM fixes. Upgrading needs one shader rebuild.
 - New Settings → Extras tab: every VI Launcher optimization can be switched on or off there (Game Boost, Lean Launcher While Playing, Keep Disk Space for the Pagefile, Name Memory-Heavy Apps, Check Background Recording, Track Play Time, community runtimes).
