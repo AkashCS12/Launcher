@@ -671,6 +671,7 @@ pub(crate) fn recording_check(value: Option<u32>) -> Check {
         .fix("Turn off", false, false),
         _ => Check::new("recording", title, Status::Ok, "Off."),
     }
+}
 
 /// DXR readiness of the card shown here, with the runner's NVIDIA driver
 /// profile where there is one. Read-only: nothing is created beyond one

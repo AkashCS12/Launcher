@@ -388,8 +388,8 @@ fn only_an_unsupported_failed_preparation_can_fall_back_and_never_balanced() {
     let console = "error: unexpected argument '--console' found";
     for mode in ["fast", "balanced", "full"] {
         let message = decide(Kind::Shaders, mode, 2, console).unwrap_err().to_string();
-        assert!(message.contains("older release") && message.contains("bundled vodka.exe"));
-        assert!(message.contains("Settings → Launcher → Folders → VODKA core"));
+        assert!(message.contains("older release") && message.contains("bundled VI.exe"));
+        assert!(message.contains("Settings → Launcher → Folders → VI core"));
         assert!(decide(Kind::Shaders, mode, 2, &format!("prepare-shaders: {console}")).is_err());
     }
     assert!(!decide(Kind::Play, "fast", 2, console).unwrap());
