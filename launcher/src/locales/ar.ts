@@ -2184,4 +2184,6 @@ export default {
   "Before and after every game, VI copies saves that changed in only one engine to the other, so story progress carries over. If both changed, VI asks you first. What it replaces is kept as a backup in Saves.": "قبل كل لعبة وبعدها، ينسخ VI الحفظات التي تغيّرت في محرك واحد فقط إلى الآخر، ليستمر تقدّم القصة. إذا تغيّر الاثنان، يسألك VI أولًا. ما يستبدله يبقى نسخة احتياطية في الحفظات.",
   "Use one set of saves": "استخدام مجموعة حفظات واحدة",
   "Copies one engine's saves to the other right now. The replaced saves are kept as a backup in Saves.": "ينسخ حفظات أحد المحركين إلى الآخر الآن. تبقى الحفظات المستبدلة نسخة احتياطية في الحفظات.",
+  "Driving Texture Cache": "ذاكرة مؤقتة لنسيج القيادة",
+  "Keeps up to 8 GB of decoded textures on disk, so they are not decoded again on the CPU while you drive. It fills once and is then only read, so it never rewrites itself during play. It stays smaller when the drive is short of space.": "تحفظ على القرص ما يصل إلى 8 غيغابايت من النسيج المفكوك ضغطه، فلا يحتاج المعالج إلى فك ضغطه مجددًا أثناء القيادة. تمتلئ مرة واحدة ثم تُقرأ فقط، لذلك لا تُعاد كتابتها أبدًا أثناء اللعب. وتبقى أصغر عندما تكون المساحة الحرة على القرص قليلة.",
 } satisfies Record<string, string>

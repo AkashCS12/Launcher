@@ -2393,4 +2393,6 @@ export default {
   "Before and after every game, VI copies saves that changed in only one engine to the other, so story progress carries over. If both changed, VI asks you first. What it replaces is kept as a backup in Saves.": "VI는 게임 전후에 한 엔진에서만 바뀐 세이브를 다른 엔진으로 복사해 스토리 진행을 이어 줍니다. 두 엔진 모두 바뀌었다면 먼저 물어봅니다. 대체된 내용은 세이브 탭에 백업으로 남습니다.",
   "Use one set of saves": "세이브를 하나로 맞추기",
   "Copies one engine's saves to the other right now. The replaced saves are kept as a backup in Saves.": "한 엔진의 세이브를 지금 바로 다른 엔진으로 복사합니다. 대체된 세이브는 세이브 탭에 백업으로 남습니다.",
+  "Driving Texture Cache": "주행 텍스처 캐시",
+  "Keeps up to 8 GB of decoded textures on disk, so they are not decoded again on the CPU while you drive. It fills once and is then only read, so it never rewrites itself during play. It stays smaller when the drive is short of space.": "압축을 푼 텍스처를 최대 8GB까지 디스크에 보관해 주행 중 CPU가 다시 압축을 풀지 않도록 합니다. 한 번 채워진 뒤에는 읽기만 하므로 플레이 중에 다시 쓰지 않습니다. 드라이브 공간이 부족하면 더 작게 유지됩니다.",
 } satisfies Record<string, string>

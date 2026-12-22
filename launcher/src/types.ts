@@ -58,6 +58,7 @@ export interface LaunchOptions {
   gameBoost: boolean
   leanLauncher: boolean
   keepDiskFree: boolean
+  drivingCache: boolean
   memoryHints: boolean
   recordingCheck: boolean
   playTime: boolean

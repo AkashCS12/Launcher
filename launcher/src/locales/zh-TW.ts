@@ -2418,4 +2418,6 @@ export default {
   "Before and after every game, VI copies saves that changed in only one engine to the other, so story progress carries over. If both changed, VI asks you first. What it replaces is kept as a backup in Saves.": "每次遊戲前後，VI 會把只在一個引擎中變更過的存檔複製到另一個引擎，讓劇情進度保持同步。如果兩邊都變更了，VI 會先詢問你。被取代的內容會作為備份保留在「存檔」中。",
   "Use one set of saves": "統一使用一份存檔",
   "Copies one engine's saves to the other right now. The replaced saves are kept as a backup in Saves.": "立即把一個引擎的存檔複製到另一個引擎。被取代的存檔會作為備份保留在「存檔」中。",
+  "Driving Texture Cache": "駕駛紋理快取",
+  "Keeps up to 8 GB of decoded textures on disk, so they are not decoded again on the CPU while you drive. It fills once and is then only read, so it never rewrites itself during play. It stays smaller when the drive is short of space.": "在磁碟上保存最多 8 GB 已解壓的紋理，駕駛時 CPU 不必再次解壓。快取只填滿一次，之後只會讀取，遊戲中絕不會重寫。磁碟空間不足時會保持較小。",
 } satisfies Record<string, string>

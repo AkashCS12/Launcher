@@ -41,7 +41,7 @@ export const groups: Partial<Record<SettingsTab, Group[]>> = {
   ],
   extras: [
     ['Game engine', ['engine']],
-    ['Performance while playing', ['gameBoost', 'leanLauncher', 'keepDiskFree']],
+    ['Performance while playing', ['gameBoost', 'leanLauncher', 'keepDiskFree', 'drivingCache']],
     ['PC Setup hints', ['memoryHints', 'recordingCheck']],
     ['Launcher', ['playTime', 'communityRuntimes']],
   ],

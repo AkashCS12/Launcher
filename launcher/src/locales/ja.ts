@@ -2326,4 +2326,6 @@ export default {
   "Before and after every game, VI copies saves that changed in only one engine to the other, so story progress carries over. If both changed, VI asks you first. What it replaces is kept as a backup in Saves.": "VI はプレイの前後に、一方のエンジンでだけ変わったセーブをもう一方へコピーし、ストーリーの進行を引き継ぎます。両方で変わった場合は先に確認します。置き換えたものは「セーブ」にバックアップとして残ります。",
   "Use one set of saves": "セーブを一つにそろえる",
   "Copies one engine's saves to the other right now. The replaced saves are kept as a backup in Saves.": "一方のエンジンのセーブをすぐにもう一方へコピーします。置き換えたセーブは「セーブ」にバックアップとして残ります。",
+  "Driving Texture Cache": "運転時テクスチャキャッシュ",
+  "Keeps up to 8 GB of decoded textures on disk, so they are not decoded again on the CPU while you drive. It fills once and is then only read, so it never rewrites itself during play. It stays smaller when the drive is short of space.": "展開済みのテクスチャを最大 8 GB までディスクに保存し、運転中に CPU が同じテクスチャを再展開しなくて済むようにします。一度いっぱいになった後は読み取るだけなので、プレイ中に書き直されることはありません。ドライブの空きが少ない場合は小さく保たれます。",
 } satisfies Record<string, string>

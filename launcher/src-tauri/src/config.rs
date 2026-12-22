@@ -110,6 +110,7 @@ pub struct LaunchOptions {
     pub lean_launcher: bool,
     /// Extras: an unset DirectStorage cap keeps 25 GB free on the cache drive.
     pub keep_disk_free: bool,
+    pub driving_cache: bool,
     /// Extras: PC Setup names the apps holding the most memory.
     pub memory_hints: bool,
     /// Extras: PC Setup checks Xbox Game Bar background recording.
@@ -209,6 +210,7 @@ impl Default for LaunchOptions {
             game_boost: true,
             lean_launcher: true,
             keep_disk_free: true,
+            driving_cache: true,
             memory_hints: true,
             recording_check: true,
             play_time: true,

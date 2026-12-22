@@ -2184,4 +2184,6 @@ export default {
   "Before and after every game, VI copies saves that changed in only one engine to the other, so story progress carries over. If both changed, VI asks you first. What it replaces is kept as a backup in Saves.": "Przed każdą grą i po niej VI kopiuje do drugiego silnika zapisy, które zmieniły się tylko w jednym, aby postęp fabuły się przenosił. Jeśli zmieniły się w obu, VI najpierw pyta. To, co zastępuje, zostaje jako kopia zapasowa w Zapisach.",
   "Use one set of saves": "Użyj jednego zestawu zapisów",
   "Copies one engine's saves to the other right now. The replaced saves are kept as a backup in Saves.": "Od razu kopiuje zapisy jednego silnika do drugiego. Zastąpione zapisy zostają jako kopia zapasowa w Zapisach.",
+  "Driving Texture Cache": "Pamięć podręczna tekstur w jeździe",
+  "Keeps up to 8 GB of decoded textures on disk, so they are not decoded again on the CPU while you drive. It fills once and is then only read, so it never rewrites itself during play. It stays smaller when the drive is short of space.": "Przechowuje na dysku do 8 GB rozpakowanych tekstur, aby procesor nie musiał ich ponownie rozpakowywać podczas jazdy. Zapełnia się raz, a potem jest tylko odczytywana, więc nigdy nie zapisuje się od nowa w trakcie gry. Gdy na dysku brakuje miejsca, jest mniejsza.",
 } satisfies Record<string, string>

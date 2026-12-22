@@ -2,6 +2,10 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.9.0 · Smoother driving (2026-12-23)
+- New in Extras: Driving Texture Cache, on by default. VODKA 0.9.0 stopped keeping decoded textures on disk, so textures had to be decoded again on the CPU while driving. That raised CPU frame preparation and made driving stutter more than on 0.8.1. VI turns the cache back on with up to 8 GB, sized to the free space. It fills once and is then only read. It never rewrites itself during play, which is what caused the freezes upstream fixed.
+- Shared saves copy only saves that changed in one engine. If both changed, or the first time the two engines have different stories, VI copies nothing and asks which saves to keep. Every copy backs up what it replaces.
+
 ## VI Launcher 0.9.0 (2026-12-22)
 - Engine updated to VODKA 0.9.0: smooth frame pacing on by default, native triple buffering, fewer driving freezes (DirectStorage no longer rewrites its zlib cache during play), 16x anisotropic filtering, live DLSS 5 controls, sharper textures with upscaling, and many lighting, water, glass and VRAM fixes. In upstream's RTX 3070 test, CPU-bound FPS rose from 40.0 to 41.3.
 - Shader cache: upgrading from 0.8.1 keeps it. VI.exe changes, so the first launch runs a one-time shader update (about 10,900 of 25,900 NVIDIA programs changed).

@@ -237,6 +237,12 @@ export const launchFields: LaunchFieldMeta[] = [
     control: 'toggle',
   },
   {
+    key: 'drivingCache',
+    label: 'Driving Texture Cache',
+    description: 'Keeps up to 8 GB of decoded textures on disk, so they are not decoded again on the CPU while you drive. It fills once and is then only read, so it never rewrites itself during play. It stays smaller when the drive is short of space.',
+    control: 'toggle',
+  },
+  {
     key: 'memoryHints',
     label: 'Name Memory-Heavy Apps',
     description: 'When RAM + pagefile runs low, PC Setup names the apps using the most memory so you can close them before playing. Nothing is closed for you.',
@@ -599,7 +605,7 @@ export const upscalingTabFields: string[] = [
 
 /** Game & everyday paths tab (launch preference + core user directories). */
 // VI Launcher's own optimizations, each one switchable in Settings → Extras.
-export const extrasTabFields: string[] = ['gameBoost', 'leanLauncher', 'keepDiskFree', 'memoryHints', 'recordingCheck', 'playTime']
+export const extrasTabFields: string[] = ['gameBoost', 'leanLauncher', 'keepDiskFree', 'drivingCache', 'memoryHints', 'recordingCheck', 'playTime']
 
 export const gameTabLaunchFields: string[] = ['gameLanguage', 'autoMinimize', 'skipIntro', 'weatherFix', 'rainFix']
 export const gameTabPathKeys: (keyof Paths)[] = ['gameDir', 'larpExe', 'dataDir', 'cacheDir', 'bindings']

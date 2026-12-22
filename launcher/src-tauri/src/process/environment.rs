@@ -106,6 +106,9 @@ pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_MIP_BIAS",
     "LARP_KEPT_MIPS_MB",
     "LARP_DSTORAGE_CACHE_GB",
+    "LARP_DSTORAGE_STORE_ZLIB",
+    "LARP_DSTORAGE_ZLIB_CAP_MB",
+    "LARP_DSTORAGE_ZLIB_ROTATE",
 ];
 
 /// A `LARP_*` variable (its name in upper case) the launcher owns: cleared before each launch
@@ -545,6 +548,14 @@ fn build_for_adapter(
         child.env("LARP_DSTORAGE_CACHE_GB", cap.to_string());
     }
 
+    if launch.driving_cache
+        && let Some(cap_mb) = driving_cache_mb(&config.paths.cache_dir)
+    {
+        child.env("LARP_DSTORAGE_STORE_ZLIB", "1");
+        child.env("LARP_DSTORAGE_ZLIB_CAP_MB", cap_mb.to_string());
+        child.env("LARP_DSTORAGE_ZLIB_ROTATE", "0");
+    }
+
     if kind == Kind::Shaders {
         return Ok(child);
     }
@@ -580,6 +591,32 @@ pub(crate) fn dstorage_cap_gb(store_bytes: u64, free_bytes: u64) -> Option<u64> 
     let headroom = free_bytes.saturating_sub(KEEP_FREE_GB * GIB);
     let cap = store_bytes.saturating_add(headroom) / GIB;
     (cap < DEFAULT_DSTORAGE_CAP_GB).then_some(cap)
+}
+
+/// Largest decoded-zlib cache, MB. VODKA 0.8.1 kept 8 GB of these by default.
+const DRIVING_CACHE_MB: u64 = 8192;
+
+/// The decoded-zlib cache keeps textures read while driving on disk, so they are not
+/// inflated again on the CPU each time. Without rotation it fills once and then is only
+/// read, which avoids the rewrites that froze VODKA 0.9.0 pre-releases. The cap leaves
+/// the drive [`KEEP_FREE_GB`] free; `None` turns the cache off when there is no room.
+pub(crate) fn driving_cache_cap_mb(free_bytes: u64) -> Option<u64> {
+    const MIB: u64 = 1 << 20;
+    let room = free_bytes.saturating_sub(KEEP_FREE_GB << 30) / MIB;
+    let cap = room.min(DRIVING_CACHE_MB);
+    (cap >= 1024).then_some(cap)
+}
+
+#[cfg(all(windows, not(test)))]
+fn driving_cache_mb(cache_dir: &Path) -> Option<u64> {
+    let free = crate::platform::checks::free_gb(cache_dir)?;
+    driving_cache_cap_mb((free * (1u64 << 30) as f64) as u64)
+}
+
+// Launch-command tests stay independent of the test machine's free space.
+#[cfg(any(not(windows), test))]
+fn driving_cache_mb(_: &Path) -> Option<u64> {
+    None
 }
 
 pub(crate) fn dir_bytes(dir: &Path) -> u64 {
@@ -624,6 +661,13 @@ mod dstorage_cap_tests {
         std::fs::write(dir.path().join("index"), vec![0u8; 24]).unwrap();
         assert_eq!(dir_bytes(dir.path()), 1024);
         assert_eq!(dir_bytes(&dir.path().join("missing")), 0);
+    }
+
+    #[test]
+    fn driving_cache_fits_the_free_space() {
+        assert_eq!(driving_cache_cap_mb(500 * GIB), Some(8192));
+        assert_eq!(driving_cache_cap_mb(29 * GIB), Some(4096));
+        assert_eq!(driving_cache_cap_mb(25 * GIB), None, "no room above the pagefile reserve");
     }
 }
 
