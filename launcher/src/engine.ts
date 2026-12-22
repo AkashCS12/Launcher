@@ -3,10 +3,11 @@
 import { icons } from './controls'
 import { setNotice } from './feedback'
 import { t } from './i18n'
+import { confirmAction } from './confirm'
 import { saveConfig } from './persistence'
 import { tx } from './render'
 import { state } from './state'
-import type { LmbInfo, PlayStats } from './types'
+import type { LmbInfo, LmbSaves, PlayStats } from './types'
 import { esc } from './ui'
 import { views } from './views'
 import { invoke } from '@tauri-apps/api/core'
@@ -29,11 +30,48 @@ export async function refreshLmb(): Promise<void> {
   try {
     state.playStats = await invoke<PlayStats>('play_stats')
   } catch { /* play time is optional */ }
+  const before = state.lmb.saves?.state
   try {
     state.lmb = { info: await invoke<LmbInfo>('lmb_info', { config: state.config }) }
   } catch (error) {
     state.lmb = { error: String(error) }
+    return
   }
+  try {
+    state.lmb.saves = await invoke<LmbSaves | null>('lmb_saves', { config: state.config })
+  } catch {
+    state.lmb.saves = null
+  }
+  // Ask once, when the two sets of saves first stop matching.
+  if (state.lmb.saves?.state === 'conflict' && before !== 'conflict' && state.config.launch.shareSaves !== false) {
+    setNotice(t('VODKA and LarpMoreBetter have different story saves, so VI did not copy either. Choose which saves both engines should use.'), false, [
+      { action: 'keep-vodka-saves', label: 'Keep VODKA saves' },
+      { action: 'keep-lmb-saves', label: 'Keep LMB saves' },
+    ])
+  }
+}
+
+/** The player's choice when the two engines' saves differ. */
+export async function keepSaves(engine: 'vodka' | 'lmb'): Promise<void> {
+  const [from, to] = engine === 'vodka' ? ['VODKA', 'LarpMoreBetter'] : ['LarpMoreBetter', 'VODKA']
+  const body = `<p>${esc(t('The {0} saves replace the {1} saves. The replaced saves are kept as a backup in Saves, so you can restore them.', from, to))}</p>`
+  if (!await confirmAction(t('Use the {0} saves in both engines?', from), body, t('Use these saves'))) return
+  try {
+    await invoke<string>('keep_lmb_saves', { config: state.config, engine })
+    setNotice(t('Both engines now use the {0} saves.', from))
+  } catch (error) {
+    setNotice(error, true)
+  }
+  await refreshLmb()
+  redraw()
+}
+
+function savesStatus(): string {
+  const saves = state.lmb.saves
+  if (!saves || saves.state === 'none') return ''
+  if (saves.state === 'same') return t('Both engines have the same saves.')
+  if (saves.state === 'pending') return t('Saves changed in one engine. They are copied to the other at the next Play.')
+  return t('Different story saves: VODKA has {0} slots, LarpMoreBetter has {1}. Choose which to keep.', saves.vodkaSlots, saves.lmbSlots)
 }
 
 function redraw(): void {
@@ -141,13 +179,24 @@ export function renderEngineRows(): string {
     <div class="setting-row" data-row-key="shareSaves">
       <div class="setting-info">
         <span class="setting-label">${tx('Share game saves')}</span>
-        <p class="setting-desc">${tx('Before and after every game, VI copies the newer saves to the other engine, so story progress carries over. What it replaces is kept as a backup in Saves.')}</p>
+        <p class="setting-desc">${tx('Before and after every game, VI copies saves that changed in only one engine to the other, so story progress carries over. If both changed, VI asks you first. What it replaces is kept as a backup in Saves.')}</p>
+        ${savesStatus() ? `<small class="engine-status is-${state.lmb.saves?.state === 'conflict' ? 'warn' : 'ok'}"><bdi>${esc(savesStatus())}</bdi></small>` : ''}
       </div>
       <div class="setting-control-cell">
         <span class="switch"><input type="checkbox" role="switch" id="extras-share-saves" data-share-saves="1"
           aria-label="${tx('Share game saves')}"${state.config.launch.shareSaves !== false ? ' checked' : ''}${state.process?.active ? ' disabled' : ''}><span class="switch-track" aria-hidden="true"></span></span>
       </div>
     </div>
+    ${state.lmb.saves && state.lmb.saves.state !== 'none' ? `<div class="setting-row" data-row-key="keepSaves">
+      <div class="setting-info">
+        <span class="setting-label">${tx('Use one set of saves')}</span>
+        <p class="setting-desc">${tx('Copies one engine\'s saves to the other right now. The replaced saves are kept as a backup in Saves.')}</p>
+      </div>
+      <div class="setting-control-cell engine-actions">
+        <button type="button" class="btn sm" data-action="keep-vodka-saves"${state.process?.active || !state.lmb.saves.vodkaSlots ? ' disabled' : ''}>${tx('Keep VODKA saves')}</button>
+        <button type="button" class="btn sm" data-action="keep-lmb-saves"${state.process?.active || !state.lmb.saves.lmbSlots ? ' disabled' : ''}>${tx('Keep LMB saves')}</button>
+      </div>
+    </div>` : ''}
     ${engineTimes() ? `<p class="setting-desc engine-note"><bdi>${esc(t('Played: {0}', engineTimes()))}</bdi></p>` : ''}
     <p class="setting-desc engine-note">${tx('Each engine keeps its own shader cache and settings, so switching never compiles pipelines again.')}</p>`
 }

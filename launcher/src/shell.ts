@@ -6,7 +6,7 @@ import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip
 import { applyGraphicsPreset, resetExperimental, undoGraphicsPreset } from './graphics-presets'
 import { clearTrimUndo, handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
-import { chooseLmbFolder, lmbMode, lmbReady, openLmbSettings, setEngine } from './engine'
+import { chooseLmbFolder, keepSaves, lmbMode, lmbReady, openLmbSettings, setEngine } from './engine'
 import { checkForUpdates, chooseVersion, updateFromGithub, updateFromZip, dismissUpdate, drawUpdateUi, guardRepeat, positionUpdateMenu, showPreviousVersions, showUpdate, updateLocksClose } from './updates'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
@@ -976,6 +976,12 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       break
     case 'choose-lmb':
       await chooseLmbFolder()
+      break
+    case 'keep-vodka-saves':
+      await keepSaves('vodka')
+      break
+    case 'keep-lmb-saves':
+      await keepSaves('lmb')
       break
     case 'open-lmb':
       await openLmbSettings()

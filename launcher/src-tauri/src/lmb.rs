@@ -266,55 +266,156 @@ fn remember_shared(base: &Path, saves: u64) {
     }
 }
 
-/// Mirrors the newer saves onto the other engine. Returns what changed, if anything.
-///
-/// The side that changed since the last share wins. When both changed, or on the first share,
-/// the one played last (newest file) wins. Either way the replaced saves are backed up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Vodka,
+    Lmb,
+}
+
+impl Side {
+    fn name(self) -> &'static str {
+        match self {
+            Side::Vodka => "VODKA",
+            Side::Lmb => "LarpMoreBetter",
+        }
+    }
+}
+
+/// What sharing would do now.
+#[derive(Debug, PartialEq, Eq)]
+enum Plan {
+    Nothing,
+    Copy(Side),
+    /// Both engines have story saves that changed apart. Only the player can choose.
+    Conflict,
+}
+
+/// Copies only a side that alone changed since the last share. A first share between two
+/// different sets of story saves, or saves changed on both sides, is never decided by file
+/// dates: a fresh game in one engine must not replace a long story in the other.
+fn plan(base: &Path, vodka_saves: &Path, lmb_saves: &Path) -> Plan {
+    let vodka_slots = crate::save_import::story_slots(vodka_saves).0;
+    let lmb_slots = crate::save_import::story_slots(lmb_saves).0;
+    match (vodka_slots > 0, lmb_slots > 0) {
+        (false, false) => Plan::Nothing,
+        (true, false) => Plan::Copy(Side::Vodka),
+        (false, true) => Plan::Copy(Side::Lmb),
+        (true, true) => {
+            let vodka_files = fingerprint(vodka_saves).0;
+            let lmb_files = fingerprint(lmb_saves).0;
+            if vodka_files == lmb_files {
+                remember_shared(base, digest(&vodka_files));
+                return Plan::Nothing;
+            }
+            let Some(last) = last_shared(base) else {
+                return Plan::Conflict;
+            };
+            match (last != digest(&vodka_files), last != digest(&lmb_files)) {
+                (true, false) => Plan::Copy(Side::Vodka),
+                (false, true) => Plan::Copy(Side::Lmb),
+                _ => Plan::Conflict,
+            }
+        }
+    }
+}
+
+pub const CONFLICT: &str = "VODKA and LarpMoreBetter have different story saves, so nothing was copied. \
+     Choose which saves to keep in Settings → Extras → Game engine.";
+
+struct Engines {
+    vodka: PathBuf,
+    lmb: PathBuf,
+}
+
+impl Engines {
+    fn of(config: &Config) -> Option<Self> {
+        let vodka = config.paths.data_dir.clone();
+        if vodka.as_os_str().is_empty() {
+            return None;
+        }
+        let dir = dir(config).filter(|dir| inspect(dir).is_ok())?;
+        Some(Self { vodka, lmb: data_dir(&dir) })
+    }
+
+    fn data(&self, side: Side) -> &Path {
+        match side {
+            Side::Vodka => &self.vodka,
+            Side::Lmb => &self.lmb,
+        }
+    }
+
+    fn saves(&self, side: Side) -> PathBuf {
+        self.data(side).join(crate::save_import::TITLE).join("saves")
+    }
+
+    /// Copies `from` over the other engine's saves, which are backed up first.
+    fn copy(&self, base: &Path, from: Side) -> Result<String> {
+        let to = if from == Side::Vodka { Side::Lmb } else { Side::Vodka };
+        crate::save_import::import_saves(self.data(from), self.data(to))
+            .with_context(|| format!("Sharing saves from {} to {}", from.name(), to.name()))?;
+        remember_shared(base, digest(&fingerprint(&self.saves(from)).0));
+        Ok(format!(
+            "Shared saves: copied the {} saves to {}. The saves they replaced are kept as a backup in Saves.",
+            from.name(),
+            to.name()
+        ))
+    }
+}
+
+/// Shares saves before or after a game. Returns what changed, if anything.
 pub fn sync_saves(base: &Path, config: &Config) -> Result<Option<String>> {
-    let vodka = &config.paths.data_dir;
-    let Some(dir) = dir(config).filter(|dir| inspect(dir).is_ok()) else {
-        return Ok(None);
-    };
-    let dir = &dir;
-    if !config.launch.share_saves || vodka.as_os_str().is_empty() {
+    if !config.launch.share_saves {
         return Ok(None);
     }
+    let Some(engines) = Engines::of(config) else {
+        return Ok(None);
+    };
     if lmb_game_running() {
         bail!("LarpMoreBetter is running, so saves were not shared this time");
     }
-    let lmb = data_dir(dir);
-    let title = crate::save_import::TITLE;
-    let (vodka_saves, lmb_saves) = (vodka.join(title).join("saves"), lmb.join(title).join("saves"));
-    let vodka_slots = crate::save_import::story_slots(&vodka_saves).0;
-    let lmb_slots = crate::save_import::story_slots(&lmb_saves).0;
-    let (from, to, names) = match (vodka_slots > 0, lmb_slots > 0) {
-        (false, false) => return Ok(None),
-        (true, false) => (vodka, &lmb, ("VODKA", "LarpMoreBetter")),
-        (false, true) => (&lmb, vodka, ("LarpMoreBetter", "VODKA")),
-        (true, true) => {
-            let (vodka_files, vodka_newest) = fingerprint(&vodka_saves);
-            let (lmb_files, lmb_newest) = fingerprint(&lmb_saves);
-            if vodka_files == lmb_files {
-                remember_shared(base, digest(&vodka_files));
-                return Ok(None);
-            }
-            let last = last_shared(base);
-            let vodka_changed = last != Some(digest(&vodka_files));
-            let lmb_changed = last != Some(digest(&lmb_files));
-            if lmb_changed && (!vodka_changed || lmb_newest > vodka_newest) {
-                (&lmb, vodka, ("LarpMoreBetter", "VODKA"))
-            } else {
-                (vodka, &lmb, ("VODKA", "LarpMoreBetter"))
-            }
-        }
+    match plan(base, &engines.saves(Side::Vodka), &engines.saves(Side::Lmb)) {
+        Plan::Nothing => Ok(None),
+        Plan::Copy(from) => engines.copy(base, from).map(Some),
+        Plan::Conflict => bail!(CONFLICT),
+    }
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavesStatus {
+    /// "none", "same", "pending" or "conflict".
+    pub state: &'static str,
+    pub vodka_slots: usize,
+    pub lmb_slots: usize,
+}
+
+/// How the two engines' saves compare, for Settings → Extras.
+pub fn saves_status(base: &Path, config: &Config) -> Option<SavesStatus> {
+    let engines = Engines::of(config)?;
+    let (vodka, lmb) = (engines.saves(Side::Vodka), engines.saves(Side::Lmb));
+    let state = match plan(base, &vodka, &lmb) {
+        Plan::Nothing if crate::save_import::story_slots(&vodka).0 == 0 => "none",
+        Plan::Nothing => "same",
+        Plan::Copy(_) => "pending",
+        Plan::Conflict => "conflict",
     };
-    crate::save_import::import_saves(from, to)
-        .with_context(|| format!("Sharing saves from {} to {}", names.0, names.1))?;
-    remember_shared(base, digest(&fingerprint(&from.join(title).join("saves")).0));
-    Ok(Some(format!(
-        "Shared saves: copied the newer {} saves to {}. The saves they replaced are kept as a backup in Saves.",
-        names.0, names.1
-    )))
+    Some(SavesStatus {
+        state,
+        vodka_slots: crate::save_import::story_slots(&vodka).0,
+        lmb_slots: crate::save_import::story_slots(&lmb).0,
+    })
+}
+
+/// The player's choice: these saves for both engines.
+pub fn keep_saves(base: &Path, config: &Config, side: Side) -> Result<String> {
+    let engines = Engines::of(config).context("LarpMoreBetter is not set up")?;
+    ensure!(!lmb_game_running(), "Close LarpMoreBetter first");
+    ensure!(
+        crate::save_import::story_slots(&engines.saves(side)).0 > 0,
+        "{} has no story saves to keep",
+        side.name()
+    );
+    engines.copy(base, side)
 }
 
 /// Ends LMB's launcher and the game it started.
@@ -381,7 +482,7 @@ mod tests {
     }
 
     #[test]
-    fn the_newer_saves_reach_the_other_engine_and_equal_saves_stay_put() {
+    fn saves_changed_in_one_engine_reach_the_other_and_equal_saves_stay_put() {
         let temp = tempfile::tempdir().unwrap();
         let lmb = temp.path().join("lmb");
         let vi = temp.path().join("vi");
@@ -412,6 +513,40 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(1100));
         story(&lmb.join("data"), "mission 4");
         assert_eq!(sync_saves(base, &config).unwrap(), None);
+    }
+
+    #[test]
+    fn a_fresh_game_in_one_engine_never_replaces_the_story_in_the_other() {
+        let temp = tempfile::tempdir().unwrap();
+        let lmb = temp.path().join("lmb");
+        release(&lmb);
+        let mut config = Config::default();
+        config.paths.lmb_dir = lmb.clone();
+        config.paths.data_dir = temp.path().join("vi");
+        let base = temp.path();
+        story(&config.paths.data_dir, "long story");
+        // LMB was played on its own before the first share: its files are newer.
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        story(&lmb.join("data"), "new game");
+        for _ in 0..2 {
+            let error = sync_saves(base, &config).unwrap_err().to_string();
+            assert!(error.contains("different story saves"), "{error}");
+            assert_eq!(read_story(&config.paths.data_dir), "long story");
+            assert_eq!(read_story(&lmb.join("data")), "new game");
+        }
+        assert_eq!(saves_status(base, &config).unwrap().state, "conflict");
+        assert!(keep_saves(base, &config, Side::Vodka).unwrap().contains("VODKA saves to LarpMoreBetter"));
+        assert_eq!(read_story(&lmb.join("data")), "long story");
+        assert_eq!(saves_status(base, &config).unwrap().state, "same");
+        assert_eq!(sync_saves(base, &config).unwrap(), None);
+        // Played in both engines since the last share: ask again instead of guessing.
+        story(&config.paths.data_dir, "vodka progress");
+        story(&lmb.join("data"), "lmb progress");
+        assert!(sync_saves(base, &config).is_err());
+        assert_eq!(read_story(&config.paths.data_dir), "vodka progress");
+        assert_eq!(read_story(&lmb.join("data")), "lmb progress");
+        assert!(keep_saves(base, &config, Side::Lmb).is_ok());
+        assert_eq!(read_story(&config.paths.data_dir), "lmb progress");
     }
 
     #[test]

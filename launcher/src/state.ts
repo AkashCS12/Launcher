@@ -19,6 +19,7 @@ import {
   type SettingsTab,
   type PlayStats,
   type LmbInfo,
+  type LmbSaves,
   type SetupCheck,
   type Tab,
   type UpdateInfo,
@@ -118,7 +119,7 @@ class LauncherState {
   recheckCore = false
   playStats: PlayStats | null = null
   /** LarpMoreBetter folder check: the release found there, or why it cannot be used. */
-  lmb: { info?: LmbInfo; error?: string } = {}
+  lmb: { info?: LmbInfo; error?: string; saves?: LmbSaves | null } = {}
   setupLoading = false
   setupRevision = 0
   passedChecksOpen = false

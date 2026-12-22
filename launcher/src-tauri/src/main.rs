@@ -511,6 +511,33 @@ async fn lmb_info(config: Config) -> Reply<lmb::Info> {
 }
 
 #[tauri::command]
+async fn lmb_saves(state: State<'_, Launcher>, config: Config) -> Reply<Option<lmb::SavesStatus>> {
+    let base = state.base.clone();
+    async_runtime::spawn_blocking(move || lmb::saves_status(&base, &config))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn keep_lmb_saves(state: State<'_, Launcher>, config: Config, engine: String) -> Reply<String> {
+    let side = match engine.as_str() {
+        "vodka" => lmb::Side::Vodka,
+        "lmb" => lmb::Side::Lmb,
+        _ => return Err("Unknown game engine".into()),
+    };
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        let (_operation, _settings) = begin_operation(&state, "Another launcher operation is in progress")?;
+        if state.runner.busy() {
+            return Err("Stop the game before changing saves.".into());
+        }
+        reply(lmb::keep_saves(&state.base, &config, side))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 fn open_lmb_settings(config: Config) -> Reply<()> {
     reply(lmb::open_settings(&config))
 }
@@ -1134,6 +1161,8 @@ fn main() {
             reset_bindings,
             start_process,
             lmb_info,
+            lmb_saves,
+            keep_lmb_saves,
             open_lmb_settings,
             inspect_lmb_zip,
             install_lmb_zip,

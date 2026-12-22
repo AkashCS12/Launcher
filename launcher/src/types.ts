@@ -384,6 +384,12 @@ export interface PlayStats {
   lastEngine?: string | null
 }
 
+export interface LmbSaves {
+  state: 'none' | 'same' | 'pending' | 'conflict'
+  vodkaSlots: number
+  lmbSlots: number
+}
+
 export interface LmbInfo {
   version: string
   configured: boolean
