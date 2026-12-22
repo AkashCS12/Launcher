@@ -80,7 +80,7 @@ pub(crate) fn capabilities(base: &Path, c: &Config) -> Capabilities {
         agility: true,
         shortcut: true,
         required_checks: vec!["cpu", "gamefiles", "shaders"],
-        actions: vec!["play", "shaders", "profile"],
+        actions: vec!["play", "shaders", "profile", "benchmark"],
         runtime_dir: root.clone(),
         core: c.paths.larp_exe.clone(),
         shader_dir: root.and_then(|r| crate::pcsetup::resolve_shader_replace_dir(c, &r)),

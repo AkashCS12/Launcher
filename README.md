@@ -1,6 +1,6 @@
 # VI Launcher
 
-VI Launcher is Akash Gupta's build of [VODKA](https://github.com/skuza-oss/vodka) v0.8.1 by skuza, built from source in [AkashCS12/Launcher](https://github.com/AkashCS12/Launcher). It runs an Xbox Series title natively on Windows. The game runtime is the unmodified VODKA runtime, renamed `VI.exe`. The launcher is `VI-Launcher.exe`.
+VI Launcher is Akash Gupta's build of [VODKA](https://github.com/skuza-oss/vodka) v0.9.0 by skuza, built from source in [AkashCS12/Launcher](https://github.com/AkashCS12/Launcher). It runs an Xbox Series title natively on Windows. The game runtime is the unmodified VODKA runtime, renamed `VI.exe`. The launcher is `VI-Launcher.exe`.
 
 ## What is different
 
@@ -22,7 +22,7 @@ VI Launcher is Akash Gupta's build of [VODKA](https://github.com/skuza-oss/vodka
 
 ## Quick start
 
-1. Check the download against `SHA256SUMS.txt`: `Get-FileHash -Algorithm SHA256 .\VI-Launcher-v0.8.1-win64.zip`.
+1. Check the download against `SHA256SUMS.txt`: `Get-FileHash -Algorithm SHA256 .\VI-Launcher-v0.9.0-win64.zip`.
 2. Extract the ZIP to a writable folder outside your game directory. Keep `VI-Launcher.exe` beside `VI.exe`.
 3. Start `VI-Launcher.exe`, choose your game folder, and press **Install all** on the Runtimes page.
 4. Review **PC Setup**, then press **Play**.

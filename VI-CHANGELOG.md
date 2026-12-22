@@ -2,6 +2,16 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.9.0 (2026-12-22)
+- Engine updated to VODKA 0.9.0: smooth frame pacing on by default, native triple buffering, fewer driving freezes (DirectStorage no longer rewrites its zlib cache during play), 16x anisotropic filtering, live DLSS 5 controls, sharper textures with upscaling, and many lighting, water, glass and VRAM fixes. In upstream's RTX 3070 test, CPU-bound FPS rose from 40.0 to 41.3.
+- Shader cache: upgrading from 0.8.1 keeps it. VI.exe changes, so the first launch runs a one-time shader update (about 10,900 of 25,900 NVIDIA programs changed).
+- Rain Fix is turned on once when you upgrade, then your choice is remembered.
+- DLSS model on Auto now follows the mode on RTX 40/50; RTX 20/30 keep model K, and the launcher suggests DLSS INT8 for Ray Reconstruction on those cards.
+- New from upstream: System → Benchmark (VIrage). It downloads VIrage once, only when you start a benchmark, only from the official VODKA GitHub release, and checks it against a pinned SHA-256. The upstream mirror is not used.
+- Stop now asks the game to close and save before it is ended.
+- Ships the official 0.9.0 shader pack (9-bit lighting tiles) and checks it during every build. VI.exe and shader-replace must come from the same build, and PC Setup now says so if they don't.
+- Extras, both engines, shared saves, VI LMB and Check GitHub for updates work as before. The upstream online updater and community links stay removed.
+
 ## VI Launcher 0.8.1 · One update for both engines (2026-12-22)
 - **Check GitHub for updates** now installs and updates VI LMB too: when the release carries a newer VI LMB (or you don't have it yet), it is downloaded, checked against SHA256SUMS.txt and the package's own hashes, and installed into a VI-LMB folder inside the VI folder right away, without a restart. Your LMB settings, saves and shader cache stay.
 - **Update from ZIP** accepts a VI LMB package as well.

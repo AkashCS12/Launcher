@@ -68,6 +68,8 @@ pub(crate) struct Output {
     /// Extras that apply while the game runs.
     pub(super) lean_launcher: bool,
     pub(super) play_time: bool,
+    /// The diagnostics attempt this operation belongs to.
+    pub(super) attempt: u32,
 }
 
 impl Output {
@@ -90,7 +92,7 @@ impl Output {
         self.history
             .lock()
             .unwrap()
-            .record(&events, self.status.crash.as_ref());
+            .record(self.attempt, &events, self.status.crash.as_ref());
         let _ = self.app.emit("process-log", &events);
     }
 
