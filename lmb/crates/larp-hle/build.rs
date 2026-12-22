@@ -390,7 +390,16 @@ fn build_opus(compiler: Compiler, out_dir: &Path) {
         .join("..")
         .join("third-party")
         .join("opus-1.5.2");
-    let root = root.canonicalize().unwrap_or(root);
+    // Without the `\\?\` prefix canonicalize adds on Windows: clang cannot resolve
+    // relative includes such as `x86/celt_lpc_sse.h` inside a verbatim path.
+    let root = root
+        .canonicalize()
+        .ok()
+        .and_then(|path| {
+            let text = path.to_str()?;
+            Some(std::path::PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(text)))
+        })
+        .unwrap_or(root);
     println!("cargo:rerun-if-changed={}", root.display());
     assert!(
         root.join("include").join("opus.h").exists(),
