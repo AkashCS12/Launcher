@@ -6,8 +6,8 @@ use std::{
 
 const MANIFEST_XML: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3">
-  <assemblyIdentity version="0.8.1.0" processorArchitecture="amd64" name="LarpMoreBetter.LmbLauncher" type="win32"/>
-  <description>LMB Launcher</description>
+  <assemblyIdentity version="0.8.1.0" processorArchitecture="amd64" name="AkashGupta.VILMB" type="win32"/>
+  <description>VI LMB</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
@@ -40,12 +40,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "Larp More Better\0"
-      VALUE "FileDescription", "LMB Launcher\0"
+      VALUE "CompanyName", "Akash Gupta\0"
+      VALUE "FileDescription", "VI LMB\0"
       VALUE "FileVersion", "0.8.1.0\0"
       VALUE "InternalName", "larp-launcher\0"
       VALUE "OriginalFilename", "larp-launcher.exe\0"
-      VALUE "ProductName", "Larp More Better\0"
+      VALUE "ProductName", "VI LMB (based on LarpMoreBetter, GPL-3.0)\0"
       VALUE "ProductVersion", "0.8.1\0"
     END
   END
@@ -174,7 +174,10 @@ fn main() {
             let rc_path = out_dir.join("lmb-launcher.rc");
             let res_path = out_dir.join("lmb-launcher.res");
             let _ = fs::write(&manifest_path, MANIFEST_XML);
-            let _ = fs::write(&ico_path, generate_ico());
+            // The VI icon, so VI LMB is never mistaken for the official LMB build.
+            println!("cargo:rerun-if-changed=assets/vi-lmb.ico");
+            let icon = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/vi-lmb.ico");
+            let _ = fs::write(&ico_path, fs::read(icon).unwrap_or_else(|_| generate_ico()));
             let _ = fs::write(&rc_path, RC_SOURCE);
             if let Some(res) = compile_rc(&out_dir, &rc_path, &res_path) {
                 println!("cargo:rustc-link-arg={}", res.display());

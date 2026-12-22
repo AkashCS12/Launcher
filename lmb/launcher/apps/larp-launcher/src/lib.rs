@@ -24,7 +24,7 @@ pub fn state_dir() -> Result<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))
         .context("local state directory")?;
     ensure!(base.is_absolute());
-    Ok(base.join("LarpLauncher"))
+    Ok(base.join("VI-LMB"))
 }
 fn no_cache(p: &Path) -> Result<()> {
     ensure!(

@@ -2238,11 +2238,9 @@ export default {
   "Copy diagnostics to share when you ask for help. Personal paths are removed.": "Copiez le diagnostic pour le partager quand vous demandez de l’aide. Les chemins personnels sont retirés.",
   "Game engine": "Moteur de jeu",
   "Play LMB": "Jouer avec LMB",
-  "Starts LarpMoreBetter with its own settings": "Lance LarpMoreBetter avec ses propres réglages",
   "Finish the LarpMoreBetter setup in Settings → Extras → Game engine": "Terminez la configuration de LarpMoreBetter dans Paramètres → Extras → Moteur de jeu",
   "Select the LarpMoreBetter folder": "Sélectionner le dossier LarpMoreBetter",
   "Choose the folder you extracted LarpMoreBetter into.": "Choisissez le dossier où vous avez extrait LarpMoreBetter.",
-  "LarpMoreBetter {0} found. Open it once and select the game folder there.": "LarpMoreBetter {0} trouvé. Ouvrez-le une fois et sélectionnez-y le dossier du jeu.",
   "LarpMoreBetter {0} is ready.": "LarpMoreBetter {0} est prêt.",
   "Play with LarpMoreBetter": "Jouer avec LarpMoreBetter",
   "Off: Play starts VODKA (VI.exe). On: Play starts LarpMoreBetter with its own settings. VI remembers your choice.": "Désactivé : Jouer lance VODKA (VI.exe). Activé : Jouer lance LarpMoreBetter avec ses propres réglages. VI retient votre choix.",
@@ -2253,5 +2251,8 @@ export default {
   "Share game saves": "Partager les sauvegardes",
   "Before and after every game, VI copies the newer saves to the other engine, so story progress carries over. What it replaces is kept as a backup in Saves.": "Avant et après chaque partie, VI copie les sauvegardes les plus récentes vers l’autre moteur pour conserver votre progression. Ce qu’il remplace est gardé en copie dans Sauvegardes.",
   "Each engine keeps its own shader cache and settings, so switching never compiles pipelines again.": "Chaque moteur garde son propre cache de shaders et ses réglages : changer ne recompile donc jamais les pipelines.",
-  "LarpMoreBetter {0} · its own settings (LMB settings in Extras)": "LarpMoreBetter {0} · ses propres réglages (Réglages LMB dans Extras)"
+  "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · ses propres réglages (Réglages LMB dans Extras)",
+  "Starts {0} with its own settings": "Lance {0} avec ses propres réglages",
+  "VI LMB {0} is ready.": "VI LMB {0} est prêt.",
+  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "Extrayez VI-LMB à côté du dossier de VI Launcher, ou choisissez un dossier LarpMoreBetter."
 } satisfies Record<string, string>

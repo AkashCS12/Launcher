@@ -1,4 +1,4 @@
-import { lmbMode, lmbReady } from './engine'
+import { lmbMode, lmbName, lmbReady } from './engine'
 import { graphicsPresets, matchesPreset } from './graphics-presets'
 import { graphicsSummary } from './pages/play'
 import { icons, pathsReady } from './controls'
@@ -51,7 +51,7 @@ function statusText(): [string, string] {
   if (activity) return [activity, '']
   if (lmbMode()) {
     return lmbReady()
-      ? [t('Ready to play'), t('LarpMoreBetter {0} · its own settings (LMB settings in Extras)', state.lmb.info!.version)]
+      ? [t('Ready to play'), t('{0} {1} · its own settings (LMB settings in Extras)', lmbName(), state.lmb.info!.version)]
       : [t('Finish the LarpMoreBetter setup in Settings → Extras → Game engine'), '']
   }
   if (!firstRunReady()) return [firstRunPlayHint(), '']
@@ -115,7 +115,7 @@ function updateActionbar(): void {
   main.innerHTML = `${active ? icons.stop : icons.play}<span>${esc(label)}</span>`
   main.classList.toggle('is-running', active)
   main.disabled = !!state.stopping || (active ? !!state.starting : !!blocked || (lmb ? !lmbReady() : !firstRunReady()))
-  main.title = active ? '' : lmb ? (lmbReady() ? t('Starts LarpMoreBetter with its own settings') : t('Finish the LarpMoreBetter setup in Settings → Extras → Game engine'))
+  main.title = active ? '' : lmb ? (lmbReady() ? t('Starts {0} with its own settings', lmbName()) : t('Finish the LarpMoreBetter setup in Settings → Extras → Game engine'))
     : !firstRunReady() ? firstRunPlayHint() : ''
 
   const more = el<HTMLButtonElement>('launch-more')!

@@ -399,6 +399,12 @@ impl HttpClient for WinHttpClient {
         headers: &[(&str, &str)],
         on_progress: &mut dyn FnMut(u64, Option<u64>),
     ) -> Result<Vec<u8>> {
+        // VI LMB never checks for updates online; VI Launcher delivers new builds.
+        // The one download left is the hash-pinned MFG-Unlocker the user asks for.
+        ensure!(
+            url == crate::mfg_unlocker::RELEASE.url,
+            "VI LMB does not go online for updates. Update it through VI Launcher."
+        );
         #[cfg(windows)]
         {
             winhttp_get(url, max_bytes, headers, on_progress)
@@ -3513,5 +3519,18 @@ profile = "ps5-pro"
         );
         assert!(available_rollback(root).is_none());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod vi_lmb_offline {
+    use super::*;
+
+    #[test]
+    fn update_sources_are_never_fetched() {
+        for url in [DEFAULT_RELEASE_API, DEFAULT_FALLBACK_RELEASE_API, "https://example.com/file"] {
+            let error = WinHttpClient.get_bytes(url, 1024).unwrap_err();
+            assert!(error.to_string().contains("does not go online"), "{url}");
+        }
     }
 }

@@ -2002,11 +2002,9 @@ export default {
   "Copy diagnostics to share when you ask for help. Personal paths are removed.": "انسخ التشخيصات لمشاركتها عند طلب المساعدة. تُزال المسارات الشخصية.",
   "Game engine": "محرك اللعبة",
   "Play LMB": "العب باستخدام LMB",
-  "Starts LarpMoreBetter with its own settings": "يشغّل LarpMoreBetter بإعداداته الخاصة",
   "Finish the LarpMoreBetter setup in Settings → Extras → Game engine": "أكمل إعداد LarpMoreBetter من الإعدادات ← إضافات ← محرك اللعبة",
   "Select the LarpMoreBetter folder": "اختر مجلد LarpMoreBetter",
   "Choose the folder you extracted LarpMoreBetter into.": "اختر المجلد الذي استخرجت فيه LarpMoreBetter.",
-  "LarpMoreBetter {0} found. Open it once and select the game folder there.": "تم العثور على LarpMoreBetter {0}. افتحه مرة واحدة واختر مجلد اللعبة فيه.",
   "LarpMoreBetter {0} is ready.": "LarpMoreBetter {0} جاهز.",
   "Play with LarpMoreBetter": "العب باستخدام LarpMoreBetter",
   "Off: Play starts VODKA (VI.exe). On: Play starts LarpMoreBetter with its own settings. VI remembers your choice.": "إيقاف: يشغّل زر اللعب VODKA (VI.exe). تشغيل: يشغّل زر اللعب LarpMoreBetter بإعداداته الخاصة. يتذكر VI اختيارك.",
@@ -2017,5 +2015,8 @@ export default {
   "Share game saves": "مشاركة ملفات الحفظ",
   "Before and after every game, VI copies the newer saves to the other engine, so story progress carries over. What it replaces is kept as a backup in Saves.": "قبل كل جلسة لعب وبعدها، ينسخ VI ملفات الحفظ الأحدث إلى المحرك الآخر حتى يستمر تقدّم القصة. تُحفظ الملفات التي يستبدلها كنسخة احتياطية في ملفات الحفظ.",
   "Each engine keeps its own shader cache and settings, so switching never compiles pipelines again.": "يحتفظ كل محرك بذاكرة التظليل المؤقتة وإعداداته الخاصة، لذا لا يعيد التبديل تجميع خطوط المعالجة أبدًا.",
-  "LarpMoreBetter {0} · its own settings (LMB settings in Extras)": "LarpMoreBetter {0} · بإعداداته الخاصة (إعدادات LMB في إضافات)"
+  "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · بإعداداته الخاصة (إعدادات LMB في إضافات)",
+  "Starts {0} with its own settings": "يشغّل {0} بإعداداته الخاصة",
+  "VI LMB {0} is ready.": "VI LMB {0} جاهز.",
+  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "استخرج VI-LMB بجوار مجلد VI Launcher، أو اختر مجلد LarpMoreBetter."
 } satisfies Record<string, string>

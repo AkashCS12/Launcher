@@ -485,7 +485,7 @@ impl Surface {
     pub fn new(smoke: bool) -> Result<Self> {
         unsafe {
             let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-            let class = w!("LarpLauncherWindow");
+            let class = w!("VILMBLauncherWindow");
             let instance: HINSTANCE = GetModuleHandleW(None)?.into();
             let wc = WNDCLASSW {
                 hInstance: instance,
@@ -516,7 +516,7 @@ impl Surface {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 class,
-                w!("LMB Launcher"),
+                w!("VI LMB"),
                 WS_OVERLAPPEDWINDOW,
                 area.left + (area.right - area.left - width) / 2,
                 area.top + (area.bottom - area.top - height) / 2,
@@ -1377,7 +1377,7 @@ mod tests {
         let start = Instant::now();
         let window = loop {
             ensure!(start.elapsed().as_secs() < 15, "No launcher window");
-            if let Ok(hwnd) = unsafe { FindWindowW(w!("LarpLauncherWindow"), None) } {
+            if let Ok(hwnd) = unsafe { FindWindowW(w!("VILMBLauncherWindow"), None) } {
                 let mut pid = 0;
                 unsafe {
                     GetWindowThreadProcessId(hwnd, Some(&mut pid));

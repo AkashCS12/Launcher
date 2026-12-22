@@ -152,7 +152,7 @@ pub fn profile_dir() -> Result<PathBuf> {
         "HOME"
     })
     .context("missing user profile")?;
-    Ok(PathBuf::from(root).join("LarpLauncher/nv-profile"))
+    Ok(PathBuf::from(root).join("VI-LMB/nv-profile"))
 }
 impl Record {
     fn path(&self, dir: &Path) -> PathBuf {

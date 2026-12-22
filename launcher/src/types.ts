@@ -375,4 +375,6 @@ export interface PlayStats {
 export interface LmbInfo {
   version: string
   configured: boolean
+  vi: boolean
+  dir: string
 }

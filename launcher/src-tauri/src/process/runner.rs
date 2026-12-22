@@ -530,10 +530,7 @@ impl Runner {
         let operation = self.reserve(Kind::Play)?;
         ensure!(cfg!(windows), "LarpMoreBetter can only be started on Windows.");
         let info = crate::lmb::check(&config)?;
-        ensure!(
-            info.configured,
-            "Open LarpMoreBetter once from Settings → Extras → Game engine and select the game folder there first."
-        );
+        crate::lmb::point_at_game(&info.dir, &config.paths.game_dir)?;
         let mut log = open_launcher_log(&base.join("logs"))?;
         let history = self.history.clone();
         let mut status = Status::starting(Kind::Play);
@@ -550,7 +547,8 @@ impl Runner {
         let launch = &config.launch;
         let boost = (launch.game_boost || launch.lean_launcher)
             .then(|| crate::boost::Session::begin(base, launch.game_boost, launch.lean_launcher));
-        let dir = config.paths.lmb_dir.clone();
+        let dir = info.dir.clone();
+        let name = if info.vi { "VI LMB" } else { "LarpMoreBetter" };
         let mut child = match crate::lmb::play_command(&dir).spawn() {
             Ok(child) => child,
             Err(error) => {
@@ -559,7 +557,7 @@ impl Runner {
             }
         };
         let spawned = Instant::now();
-        note(&mut log, &status, &app, format!("Play • LarpMoreBetter {} • {}", info.version, dir.display()));
+        note(&mut log, &status, &app, format!("Play • {name} {} • {}", info.version, dir.display()));
         if boost.as_ref().is_some_and(crate::boost::Session::raised) {
             note(&mut log, &status, &app, "Game Boost: Windows power mode is Best performance until the game closes.".into());
         }

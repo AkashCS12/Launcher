@@ -2236,11 +2236,9 @@ export default {
   "Copy diagnostics to share when you ask for help. Personal paths are removed.": "複製診斷資訊，以便在求助時分享。個人路徑會被移除。",
   "Game engine": "遊戲引擎",
   "Play LMB": "用 LMB 遊玩",
-  "Starts LarpMoreBetter with its own settings": "使用 LarpMoreBetter 自己的設定啟動它",
   "Finish the LarpMoreBetter setup in Settings → Extras → Game engine": "請在 設定 → 附加功能 → 遊戲引擎 中完成 LarpMoreBetter 的設定",
   "Select the LarpMoreBetter folder": "選擇 LarpMoreBetter 資料夾",
   "Choose the folder you extracted LarpMoreBetter into.": "選擇解壓縮 LarpMoreBetter 的資料夾。",
-  "LarpMoreBetter {0} found. Open it once and select the game folder there.": "已找到 LarpMoreBetter {0}。請先開啟一次，並在其中選擇遊戲資料夾。",
   "LarpMoreBetter {0} is ready.": "LarpMoreBetter {0} 已就緒。",
   "Play with LarpMoreBetter": "使用 LarpMoreBetter 遊玩",
   "Off: Play starts VODKA (VI.exe). On: Play starts LarpMoreBetter with its own settings. VI remembers your choice.": "關閉：「啟動遊戲」啟動 VODKA (VI.exe)。開啟：「啟動遊戲」使用 LarpMoreBetter 自己的設定啟動它。VI 會記住你的選擇。",
@@ -2251,5 +2249,8 @@ export default {
   "Share game saves": "共享遊戲存檔",
   "Before and after every game, VI copies the newer saves to the other engine, so story progress carries over. What it replaces is kept as a backup in Saves.": "每次遊戲前後，VI 都會把較新的存檔複製到另一個引擎，讓劇情進度保持一致。被取代的存檔會作為備份保留在「存檔」中。",
   "Each engine keeps its own shader cache and settings, so switching never compiles pipelines again.": "每個引擎都有各自的著色器快取和設定，因此切換時絕不會重新編譯管線。",
-  "LarpMoreBetter {0} · its own settings (LMB settings in Extras)": "LarpMoreBetter {0} · 使用自己的設定（附加功能中的 LMB 設定）"
+  "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · 使用自己的設定（附加功能中的 LMB 設定）",
+  "Starts {0} with its own settings": "使用 {0} 自己的設定啟動它",
+  "VI LMB {0} is ready.": "VI LMB {0} 已就緒。",
+  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "將 VI-LMB 解壓縮到 VI Launcher 資料夾旁邊，或選擇一個 LarpMoreBetter 資料夾。"
 } satisfies Record<string, string>

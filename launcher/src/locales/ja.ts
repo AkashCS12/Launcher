@@ -2144,11 +2144,9 @@ export default {
   "Copy diagnostics to share when you ask for help. Personal paths are removed.": "ヘルプを求めるときに共有できるよう診断情報をコピーします。個人的なパスは削除されます。",
   "Game engine": "ゲームエンジン",
   "Play LMB": "LMB でプレイ",
-  "Starts LarpMoreBetter with its own settings": "LarpMoreBetter を独自の設定で起動します",
   "Finish the LarpMoreBetter setup in Settings → Extras → Game engine": "設定 → エクストラ → ゲームエンジン で LarpMoreBetter の設定を完了してください",
   "Select the LarpMoreBetter folder": "LarpMoreBetter のフォルダーを選択",
   "Choose the folder you extracted LarpMoreBetter into.": "LarpMoreBetter を展開したフォルダーを選んでください。",
-  "LarpMoreBetter {0} found. Open it once and select the game folder there.": "LarpMoreBetter {0} が見つかりました。一度開いて、そこでゲームフォルダーを選択してください。",
   "LarpMoreBetter {0} is ready.": "LarpMoreBetter {0} の準備ができました。",
   "Play with LarpMoreBetter": "LarpMoreBetter でプレイ",
   "Off: Play starts VODKA (VI.exe). On: Play starts LarpMoreBetter with its own settings. VI remembers your choice.": "オフ: プレイで VODKA (VI.exe) を起動します。オン: プレイで LarpMoreBetter を独自の設定で起動します。VI は選択を記憶します。",
@@ -2159,5 +2157,8 @@ export default {
   "Share game saves": "セーブデータを共有",
   "Before and after every game, VI copies the newer saves to the other engine, so story progress carries over. What it replaces is kept as a backup in Saves.": "プレイの前後に、VI は新しい方のセーブデータをもう一方のエンジンへコピーするので、ストーリーの進行が引き継がれます。置き換えたデータはセーブにバックアップとして残ります。",
   "Each engine keeps its own shader cache and settings, so switching never compiles pipelines again.": "各エンジンはシェーダーキャッシュと設定を別々に保持するため、切り替えてもパイプラインが再コンパイルされることはありません。",
-  "LarpMoreBetter {0} · its own settings (LMB settings in Extras)": "LarpMoreBetter {0} · 独自の設定（エクストラの LMB の設定）"
+  "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · 独自の設定（エクストラの LMB の設定）",
+  "Starts {0} with its own settings": "{0} を独自の設定で起動します",
+  "VI LMB {0} is ready.": "VI LMB {0} の準備ができました。",
+  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "VI-LMB を VI Launcher のフォルダーの隣に展開するか、LarpMoreBetter のフォルダーを選んでください。"
 } satisfies Record<string, string>

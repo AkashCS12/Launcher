@@ -27,12 +27,19 @@ use crate::config::Config;
 pub const LAUNCHER: &str = "larp-launcher.exe";
 const ENGINES: [&str; 2] = ["bin/larp.exe", "bin/larp-znver5.exe"];
 
+/// The folder name of the VI LMB package, looked for beside the VI folder.
+const VI_LMB: &str = "VI-LMB";
+
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Info {
     pub version: String,
-    /// LMB has saved its own settings (lmb.toml), so `--play` knows the game folder.
+    /// LMB has saved its own settings (lmb.toml).
     pub configured: bool,
+    /// Built from source for VI Launcher (bin/BUILD.txt names VI LMB).
+    pub vi: bool,
+    /// The folder in use: the chosen one, or VI-LMB found beside VI.
+    pub dir: PathBuf,
 }
 
 pub fn inspect(dir: &Path) -> Result<Info> {
@@ -54,10 +61,40 @@ pub fn inspect(dir: &Path) -> Result<Info> {
         .and_then(|json| json.get("version")?.as_str().map(str::to_owned))
         .filter(|version| !version.is_empty() && version.len() <= 32)
         .unwrap_or_else(|| "unknown".into());
+    let vi = fs::read_to_string(dir.join("bin/BUILD.txt")).is_ok_and(|text| text.starts_with("VI LMB"));
     Ok(Info {
         version,
         configured: dir.join("lmb.toml").is_file(),
+        vi,
+        dir: dir.to_owned(),
     })
+}
+
+/// The LMB folder: the one chosen in Extras, else a VI-LMB folder beside or inside the VI folder.
+pub fn dir(config: &Config) -> Option<PathBuf> {
+    let chosen = &config.paths.lmb_dir;
+    if !chosen.as_os_str().is_empty() {
+        return Some(chosen.clone());
+    }
+    let core = config.paths.larp_exe.parent().filter(|dir| dir.is_absolute())?;
+    [core.parent().map(|parent| parent.join(VI_LMB)), Some(core.join(VI_LMB))]
+        .into_iter()
+        .flatten()
+        .find(|candidate| inspect(candidate).is_ok())
+}
+
+/// Points LMB at VI's game folder through its `game-dir.txt`, so it needs no setup of its own.
+/// LMB's own choice in lmb.toml still comes first.
+pub fn point_at_game(dir: &Path, game: &Path) -> Result<()> {
+    if game.as_os_str().is_empty() || !game.is_dir() {
+        return Ok(());
+    }
+    let file = dir.join("game-dir.txt");
+    let text = format!("{}\r\n", game.display());
+    if fs::read_to_string(&file).ok().as_deref() != Some(text.as_str()) {
+        fs::write(&file, text).context("Telling LarpMoreBetter where the game is")?;
+    }
+    Ok(())
 }
 
 fn same(a: &Path, b: &Path) -> bool {
@@ -73,10 +110,10 @@ fn canonical(path: &Path) -> Option<PathBuf> {
 
 /// Checks the LMB folder and that it shares no folder with VODKA.
 pub fn check(config: &Config) -> Result<Info> {
-    let dir = &config.paths.lmb_dir;
-    if dir.as_os_str().is_empty() {
-        bail!("Choose the LarpMoreBetter folder in Settings → Extras → Game engine.");
-    }
+    let Some(dir) = dir(config) else {
+        bail!("Put the VI-LMB folder next to your VI Launcher folder, or choose the LarpMoreBetter folder in Settings → Extras → Game engine.");
+    };
+    let dir = &dir;
     let info = inspect(dir)?;
     let core = config.paths.larp_exe.parent().unwrap_or(Path::new(""));
     ensure!(
@@ -114,8 +151,8 @@ pub fn play_command(dir: &Path) -> Command {
 
 /// Opens LMB's own launcher for its settings (game folder, presets, NVIDIA cache).
 pub fn open_settings(config: &Config) -> Result<()> {
-    check(config)?;
-    let dir = &config.paths.lmb_dir;
+    let dir = &check(config)?.dir;
+    point_at_game(dir, &config.paths.game_dir)?;
     let mut command = Command::new(dir.join(LAUNCHER));
     command.current_dir(dir);
     clean(&mut command);
@@ -232,9 +269,12 @@ fn remember_shared(base: &Path, saves: u64) {
 /// The side that changed since the last share wins. When both changed, or on the first share,
 /// the one played last (newest file) wins. Either way the replaced saves are backed up.
 pub fn sync_saves(base: &Path, config: &Config) -> Result<Option<String>> {
-    let dir = &config.paths.lmb_dir;
     let vodka = &config.paths.data_dir;
-    if !config.launch.share_saves || dir.as_os_str().is_empty() || vodka.as_os_str().is_empty() || inspect(dir).is_err() {
+    let Some(dir) = dir(config).filter(|dir| inspect(dir).is_ok()) else {
+        return Ok(None);
+    };
+    let dir = &dir;
+    if !config.launch.share_saves || vodka.as_os_str().is_empty() {
         return Ok(None);
     }
     if lmb_game_running() {
@@ -306,10 +346,12 @@ mod tests {
         let dir = temp.path();
         assert!(inspect(dir).is_err());
         release(dir);
-        assert_eq!(inspect(dir).unwrap(), Info { version: "unknown".into(), configured: false });
+        let info = |version: &str, configured, vi| Info { version: version.into(), configured, vi, dir: dir.to_owned() };
+        assert_eq!(inspect(dir).unwrap(), info("unknown", false, false));
         fs::write(dir.join("bin/version.json"), br#"{"version":"0.8.1"}"#).unwrap();
         fs::write(dir.join("lmb.toml"), b"").unwrap();
-        assert_eq!(inspect(dir).unwrap(), Info { version: "0.8.1".into(), configured: true });
+        fs::write(dir.join("bin/BUILD.txt"), b"VI LMB 0.8.1 for Windows x64\n").unwrap();
+        assert_eq!(inspect(dir).unwrap(), info("0.8.1", true, true));
         fs::remove_file(dir.join(LAUNCHER)).unwrap();
         assert!(inspect(dir).is_err());
     }
@@ -368,6 +410,25 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(1100));
         story(&lmb.join("data"), "mission 4");
         assert_eq!(sync_saves(base, &config).unwrap(), None);
+    }
+
+    #[test]
+    fn a_vi_lmb_folder_beside_vi_is_found_and_told_where_the_game_is() {
+        let temp = tempfile::tempdir().unwrap();
+        let vi = temp.path().join("VI-Launcher");
+        fs::create_dir_all(&vi).unwrap();
+        let mut config = Config::default();
+        config.paths.larp_exe = vi.join("VI.exe");
+        assert_eq!(dir(&config), None);
+        release(&temp.path().join(VI_LMB));
+        assert_eq!(dir(&config), Some(temp.path().join(VI_LMB)));
+        config.paths.lmb_dir = temp.path().join("chosen");
+        assert_eq!(dir(&config), Some(temp.path().join("chosen")));
+        let game = temp.path().join("game");
+        fs::create_dir_all(&game).unwrap();
+        point_at_game(&temp.path().join(VI_LMB), &game).unwrap();
+        let text = fs::read_to_string(temp.path().join(VI_LMB).join("game-dir.txt")).unwrap();
+        assert_eq!(text.trim_end(), game.display().to_string());
     }
 
     #[test]

@@ -2256,11 +2256,9 @@ export default {
   "Copy diagnostics to share when you ask for help. Personal paths are removed.": "Скопируйте диагностику, чтобы поделиться ею, когда просите помощи. Личные пути удаляются.",
   "Game engine": "Игровой движок",
   "Play LMB": "Играть в LMB",
-  "Starts LarpMoreBetter with its own settings": "Запускает LarpMoreBetter с его собственными настройками",
   "Finish the LarpMoreBetter setup in Settings → Extras → Game engine": "Завершите настройку LarpMoreBetter в Настройки → Дополнительно → Игровой движок",
   "Select the LarpMoreBetter folder": "Выберите папку LarpMoreBetter",
   "Choose the folder you extracted LarpMoreBetter into.": "Выберите папку, в которую распакован LarpMoreBetter.",
-  "LarpMoreBetter {0} found. Open it once and select the game folder there.": "Найден LarpMoreBetter {0}. Откройте его один раз и выберите там папку игры.",
   "LarpMoreBetter {0} is ready.": "LarpMoreBetter {0} готов.",
   "Play with LarpMoreBetter": "Играть через LarpMoreBetter",
   "Off: Play starts VODKA (VI.exe). On: Play starts LarpMoreBetter with its own settings. VI remembers your choice.": "Выкл.: «Играть» запускает VODKA (VI.exe). Вкл.: «Играть» запускает LarpMoreBetter с его собственными настройками. VI запоминает выбор.",
@@ -2271,5 +2269,8 @@ export default {
   "Share game saves": "Общие сохранения",
   "Before and after every game, VI copies the newer saves to the other engine, so story progress carries over. What it replaces is kept as a backup in Saves.": "До и после каждой игры VI копирует более новые сохранения в другой движок, чтобы прогресс сюжета сохранялся. Заменённые сохранения остаются резервной копией в разделе «Сохранения».",
   "Each engine keeps its own shader cache and settings, so switching never compiles pipelines again.": "У каждого движка свой кэш шейдеров и свои настройки, поэтому при переключении конвейеры никогда не компилируются заново.",
-  "LarpMoreBetter {0} · its own settings (LMB settings in Extras)": "LarpMoreBetter {0} · собственные настройки (Настройки LMB в разделе «Дополнительно»)"
+  "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · собственные настройки (Настройки LMB в разделе «Дополнительно»)",
+  "Starts {0} with its own settings": "Запускает {0} с его собственными настройками",
+  "VI LMB {0} is ready.": "VI LMB {0} готов.",
+  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "Распакуйте VI-LMB рядом с папкой VI Launcher или выберите папку LarpMoreBetter."
 } satisfies Record<string, string>

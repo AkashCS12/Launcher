@@ -482,8 +482,8 @@ impl AppState {
         );
         let badge = Rect::new(x + 47., y + 25., 46., 30.);
         p.gradient(badge, GRAD, 45., 8.);
-        p.text_center("LMB", badge.x + badge.w * 0.5, y + 47., ty(14.), DARK);
-        label(p, "LAUNCHER", badge.right() + 11., y + 48., 22., WHITE);
+        p.text_center("VI", badge.x + badge.w * 0.5, y + 47., ty(14.), DARK);
+        label(p, "LMB", badge.right() + 11., y + 48., 22., WHITE);
         if (self.game_running && self.page != Page::Home) || self.launch.is_some() {
             self.banner_strip(p, Rect::new(x + 35., y + 66., 1210., 34.), &Banner {
                 text: "Game is running — edit settings in F10 (changes reload automatically when you exit)".into(),

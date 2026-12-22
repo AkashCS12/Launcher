@@ -18,7 +18,7 @@ export function lmbMode(): boolean {
 
 /** LMB is set up well enough for its own launcher to start the game. */
 export function lmbReady(): boolean {
-  return !!state.lmb.info?.configured && !state.lmb.error
+  return !!state.lmb.info && !state.lmb.error
 }
 
 export function engineLabel(): string {
@@ -29,10 +29,6 @@ export async function refreshLmb(): Promise<void> {
   try {
     state.playStats = await invoke<PlayStats>('play_stats')
   } catch { /* play time is optional */ }
-  if (!state.config.paths.lmbDir) {
-    state.lmb = {}
-    return
-  }
   try {
     state.lmb = { info: await invoke<LmbInfo>('lmb_info', { config: state.config }) }
   } catch (error) {
@@ -107,18 +103,20 @@ export async function openLmbSettings(): Promise<void> {
   }
 }
 
+export function lmbName(): string {
+  return state.lmb.info?.vi ? 'VI LMB' : 'LarpMoreBetter'
+}
+
 function lmbStatus(): string {
   const { info, error } = state.lmb
-  if (!state.config.paths.lmbDir) return t('Choose the folder you extracted LarpMoreBetter into.')
-  if (error) return error
+  if (error) return state.config.paths.lmbDir ? error : t('Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.')
   if (!info) return t('Checking…')
-  if (!info.configured) return t('LarpMoreBetter {0} found. Open it once and select the game folder there.', info.version)
-  return t('LarpMoreBetter {0} is ready.', info.version)
+  return info.vi ? t('VI LMB {0} is ready.', info.version) : t('LarpMoreBetter {0} is ready.', info.version)
 }
 
 export function renderEngineRows(): string {
   const lmb = lmbMode()
-  const tone = state.lmb.error ? 'danger' : lmbReady() ? 'ok' : 'warn'
+  const tone = lmbReady() ? 'ok' : state.lmb.error && state.config.paths.lmbDir ? 'danger' : 'warn'
   return `<div class="setting-row" data-row-key="engine">
       <div class="setting-info">
         <span class="setting-label">${tx('Play with LarpMoreBetter')}</span>
@@ -132,7 +130,7 @@ export function renderEngineRows(): string {
     <div class="setting-row" data-row-key="lmbDir">
       <div class="setting-info">
         <span class="setting-label">${tx('LarpMoreBetter folder')}</span>
-        <small class="engine-status is-${tone}" title="${esc(state.config.paths.lmbDir ?? '')}"><bdi>${esc(lmbStatus())}</bdi></small>
+        <small class="engine-status is-${tone}" title="${esc(state.lmb.info?.dir ?? state.config.paths.lmbDir ?? '')}"><bdi>${esc(lmbStatus())}</bdi></small>
         <p class="setting-desc">${tx('Choose the folder you extracted LarpMoreBetter into.')}</p>
       </div>
       <div class="setting-control-cell engine-actions">

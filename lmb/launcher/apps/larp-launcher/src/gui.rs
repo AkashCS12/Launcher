@@ -929,6 +929,10 @@ impl AppState {
     }
 
     fn passive_update_check(&mut self, external_updater: Option<&std::ffi::OsStr>) {
+        // VI LMB: no update check at startup.
+        if cfg!(not(test)) {
+            return;
+        }
         if !self.smoke
             && self.cfg.updates.check_on_startup
             && self.cfg.ui.check_updates
@@ -991,7 +995,7 @@ impl AppState {
             UpdateCheckState::UpToDate(v) => format!("Up to date ({v})"),
             UpdateCheckState::Available(tag) => format!("Update available ({tag})"),
             UpdateCheckState::Skipped(msg) => msg.clone(),
-            UpdateCheckState::Failed(_) => "Offline · update check unavailable".into(),
+            UpdateCheckState::Failed(_) => "Updates come through VI Launcher".into(),
         }
     }
 

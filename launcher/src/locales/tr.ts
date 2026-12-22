@@ -2002,11 +2002,9 @@ export default {
   "Copy diagnostics to share when you ask for help. Personal paths are removed.": "Yardım isterken paylaşmak için tanılamayı kopyalayın. Kişisel yollar kaldırılır.",
   "Game engine": "Oyun motoru",
   "Play LMB": "LMB ile oyna",
-  "Starts LarpMoreBetter with its own settings": "LarpMoreBetter'ı kendi ayarlarıyla başlatır",
   "Finish the LarpMoreBetter setup in Settings → Extras → Game engine": "LarpMoreBetter kurulumunu Ayarlar → Ekstralar → Oyun motoru bölümünde tamamlayın",
   "Select the LarpMoreBetter folder": "LarpMoreBetter klasörünü seçin",
   "Choose the folder you extracted LarpMoreBetter into.": "LarpMoreBetter'ı çıkardığınız klasörü seçin.",
-  "LarpMoreBetter {0} found. Open it once and select the game folder there.": "LarpMoreBetter {0} bulundu. Bir kez açın ve oyun klasörünü orada seçin.",
   "LarpMoreBetter {0} is ready.": "LarpMoreBetter {0} hazır.",
   "Play with LarpMoreBetter": "LarpMoreBetter ile oyna",
   "Off: Play starts VODKA (VI.exe). On: Play starts LarpMoreBetter with its own settings. VI remembers your choice.": "Kapalı: Oyna, VODKA'yı (VI.exe) başlatır. Açık: Oyna, LarpMoreBetter'ı kendi ayarlarıyla başlatır. VI seçiminizi hatırlar.",
@@ -2017,5 +2015,8 @@ export default {
   "Share game saves": "Kayıtları paylaş",
   "Before and after every game, VI copies the newer saves to the other engine, so story progress carries over. What it replaces is kept as a backup in Saves.": "Her oyundan önce ve sonra VI, hikâye ilerlemesi korunsun diye daha yeni kayıtları diğer motora kopyalar. Değiştirdiği kayıtlar Kayıtlar bölümünde yedek olarak saklanır.",
   "Each engine keeps its own shader cache and settings, so switching never compiles pipelines again.": "Her motor kendi gölgelendirici önbelleğini ve ayarlarını tutar; bu yüzden geçiş yapmak işlem hatlarını asla yeniden derlemez.",
-  "LarpMoreBetter {0} · its own settings (LMB settings in Extras)": "LarpMoreBetter {0} · kendi ayarları (Ekstralar içinde LMB ayarları)"
+  "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · kendi ayarları (Ekstralar içinde LMB ayarları)",
+  "Starts {0} with its own settings": "{0}'ı kendi ayarlarıyla başlatır",
+  "VI LMB {0} is ready.": "VI LMB {0} hazır.",
+  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "VI-LMB'yi VI Launcher klasörünün yanına çıkarın veya bir LarpMoreBetter klasörü seçin."
 } satisfies Record<string, string>
