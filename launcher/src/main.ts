@@ -47,6 +47,7 @@ import {
   runRuntimeAction,
   setCommunityRuntimes,
 } from './pages/system'
+import { refreshLmbView, setEngine, setShareSaves } from './engine'
 import {
   CORE_TOKEN_KEYS,
   applyThemeToDocument,
@@ -261,7 +262,11 @@ function wireEvents(): void {
   app.addEventListener('change', event => {
     if (state.updateInstalling) return
     const target = event.target as HTMLInputElement | HTMLSelectElement
-    if (target.dataset.communityRuntimes && target instanceof HTMLInputElement) {
+    if (target.dataset.engineSwitch && target instanceof HTMLInputElement) {
+      void setEngine(target.checked)
+    } else if (target.dataset.shareSaves && target instanceof HTMLInputElement) {
+      void setShareSaves(target.checked)
+    } else if (target.dataset.communityRuntimes && target instanceof HTMLInputElement) {
       setCommunityRuntimes(target.checked)
       if (state.tab === 'System') views.renderPane()
     } else if (target.dataset.profileSelect !== undefined) {
@@ -551,6 +556,7 @@ function handleProcessStatus(payload: DiagnosticStatus): void {
     if (!hasSummary) showProcessResult(state.process)
     if (state.process.kind === 'play') {
       if (state.tab === 'Saves') void refreshSaveSources()
+      if (wasActive) void refreshLmbView()
       void refreshSettings()
       void refreshBindings()
     }
@@ -602,6 +608,7 @@ async function main(): Promise<void> {
   })
   wireEvents()
   renderPane()
+  void refreshLmbView()
   void syncWindowMaxState()
   await applyUiScale()
   playBrandIntro()

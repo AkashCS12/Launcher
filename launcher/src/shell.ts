@@ -5,6 +5,7 @@ import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip
 import { applyGraphicsPreset, resetExperimental, undoGraphicsPreset } from './graphics-presets'
 import { clearTrimUndo, handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
+import { chooseLmbFolder, lmbMode, lmbReady, openLmbSettings } from './engine'
 import { checkForUpdates, chooseVersion, updateFromGithub, updateFromZip, dismissUpdate, drawUpdateUi, guardRepeat, positionUpdateMenu, showPreviousVersions, showUpdate, updateLocksClose } from './updates'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
@@ -542,6 +543,7 @@ async function launchProcess(kind: ProcessKind, playAfter = false): Promise<void
   }
   if (state.editingProfile || isBusyProcess() || state.setupBusy || state.runtimeBusy ||
       (kind !== 'play' && state.runtimeAuto?.active) || state.modsBusy || state.updateInstalling) return
+  if (kind === 'play' && lmbMode()) return launchLmb()
   if (state.boot?.platform?.importPath || (kind !== 'profile' && requiredSetupFailure())) return
   if (kind === 'profile' && state.boot?.platform?.profile === false) return
   if (!pathsReady(kind, state.pathStates)) return
@@ -585,6 +587,24 @@ async function launchProcess(kind: ProcessKind, playAfter = false): Promise<void
     state.starting = false
     updateChrome()
     state.runtimeAuto?.settled()
+  }
+}
+
+// LMB checks its own runtimes and shaders, so VODKA's preflight does not apply.
+async function launchLmb(): Promise<void> {
+  if (state.starting || !lmbReady() || state.boot?.platform?.importPath) return
+  state.starting = true
+  updateChrome()
+  try {
+    await flushPendingWrites()
+    setNotice()
+    await invoke<void>('start_process', { config: state.config, kind: 'play', changes: {} })
+  } catch (error) {
+    state.telemetry.startedAt = null
+    setNotice(error, true)
+  } finally {
+    state.starting = false
+    updateChrome()
   }
 }
 
@@ -930,6 +950,12 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       break
     case 'update-from-zip':
       await updateFromZip()
+      break
+    case 'choose-lmb':
+      await chooseLmbFolder()
+      break
+    case 'open-lmb':
+      await openLmbSettings()
       break
     case 'update-from-github':
       await updateFromGithub()

@@ -15,6 +15,7 @@ import { esc } from '../../ui'
 import { renderKeybindsTab } from '../keybinds'
 import { renderLauncherRows } from '../settings-launcher-rows'
 import { communityRuntimes } from '../system'
+import { renderEngineRows } from '../../engine'
 import { renderPresetRow, consoleField, renderConsoleProfileControl } from './presets'
 import type { Section } from './sections'
 
@@ -107,6 +108,7 @@ function fields(keys: string[], filtering = false): string {
       case 'console': return renderLaunchFieldRow(consoleField, renderConsoleProfileControl())
       case 'experimental': return renderSubviewLink('experimental')
       case 'shaderReplace': return renderPathSettingRow('shaderReplace')
+      case 'engine': return renderEngineRows()
       case 'communityRuntimes': return `<div class="setting-row" data-row-key="communityRuntimes">
         <div class="setting-info">
           <span class="setting-label">${tx('Include community runtimes')}</span>

@@ -40,6 +40,7 @@ export const groups: Partial<Record<SettingsTab, Group[]>> = {
     ['Folders', ['gameDir', 'larpExe', 'dataDir', 'cacheDir', 'bindings']],
   ],
   extras: [
+    ['Game engine', ['engine']],
     ['Performance while playing', ['gameBoost', 'leanLauncher', 'keepDiskFree']],
     ['PC Setup hints', ['memoryHints', 'recordingCheck']],
     ['Launcher', ['playTime', 'communityRuntimes']],

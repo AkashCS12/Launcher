@@ -1,3 +1,4 @@
+import { lmbMode, lmbReady } from './engine'
 import { graphicsPresets, matchesPreset } from './graphics-presets'
 import { graphicsSummary } from './pages/play'
 import { icons, pathsReady } from './controls'
@@ -48,6 +49,11 @@ function actionbar(): string {
 function statusText(): [string, string] {
   const activity = activityText()
   if (activity) return [activity, '']
+  if (lmbMode()) {
+    return lmbReady()
+      ? [t('Ready to play'), t('LarpMoreBetter {0} · its own settings (LMB settings in Extras)', state.lmb.info!.version)]
+      : [t('Finish the LarpMoreBetter setup in Settings → Extras → Game engine'), '']
+  }
   if (!firstRunReady()) return [firstRunPlayHint(), '']
   const preset = graphicsPresets().find(matchesPreset)
   return [t('Ready to play'), [preset ? t(preset.label) : t('Custom'), graphicsSummary()].join(listSeparator())]
@@ -102,16 +108,19 @@ function updateActionbar(): void {
   const joining = state.starting && !!state.runtimeAuto?.active && !state.runtimeAuto.canceling
   const blocked = state.editingProfile || state.stopping || (!joining && (state.starting || state.runtimeBusy)) ||
     state.updateInstalling || !!state.setupBusy
+  const lmb = lmbMode()
   const label = active
     ? state.stopping ? (playing ? t('Stopping…') : t('Canceling…')) : playing ? t('Stop game') : t('Cancel')
-    : joining ? t('Play now') : state.starting ? t('Starting…') : t('Play')
+    : joining ? t('Play now') : state.starting ? t('Starting…') : lmb ? t('Play LMB') : t('Play')
   main.innerHTML = `${active ? icons.stop : icons.play}<span>${esc(label)}</span>`
   main.classList.toggle('is-running', active)
-  main.disabled = !!state.stopping || (active ? !!state.starting : !!blocked || !firstRunReady())
-  main.title = !active && !firstRunReady() ? firstRunPlayHint() : ''
+  main.disabled = !!state.stopping || (active ? !!state.starting : !!blocked || (lmb ? !lmbReady() : !firstRunReady()))
+  main.title = active ? '' : lmb ? (lmbReady() ? t('Starts LarpMoreBetter with its own settings') : t('Finish the LarpMoreBetter setup in Settings → Extras → Game engine'))
+    : !firstRunReady() ? firstRunPlayHint() : ''
 
   const more = el<HTMLButtonElement>('launch-more')!
-  more.hidden = active
+  // Shader preparation belongs to VODKA. LMB prepares its own shaders when it starts.
+  more.hidden = active || lmb
   more.disabled = blocked
   more.classList.toggle('primary', !main.disabled)
   if (active) el('launch-menu')?.hidePopover()

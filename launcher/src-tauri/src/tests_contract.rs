@@ -76,7 +76,7 @@ fn empty_config_has_the_windows_wire_defaults() {
         "theme": {"preset": "ember", "colors": {}},
         "paths": {
             "gameDir": "", "larpExe": "", "dataDir": "", "cacheDir": "",
-            "bindings": "", "shaderReplace": "", "modsDir": ""
+            "bindings": "", "shaderReplace": "", "modsDir": "", "lmbDir": ""
         },
         "launch": {
             "console": "series-s", "resolution": "default", "skipIntro": true,
@@ -84,7 +84,7 @@ fn empty_config_has_the_windows_wire_defaults() {
             "ultimateEdition": false, "viceCityPack": false,
             "dlssPreset": "default", "dlssInt8": "off", "rt": "hardware", "mipBias": null,
             "subrenderWorkers": 0, "lazyPipelines": false, "prepareMode": "full",
-            "perfOverlay": false, "hidePipelineBanner": false, "autoMinimize": true, "autoRuntimes": true, "gameBoost": true, "leanLauncher": true, "keepDiskFree": true, "memoryHints": true, "recordingCheck": true, "playTime": true,
+            "perfOverlay": false, "hidePipelineBanner": false, "autoMinimize": true, "autoRuntimes": true, "gameBoost": true, "leanLauncher": true, "keepDiskFree": true, "memoryHints": true, "recordingCheck": true, "playTime": true, "engine": "vodka", "shareSaves": true,
             "gameLanguage": "auto", "ultrawide": false, "disableNativeMods": false,
             "allowTearing": true, "vsync": false, "asyncCompute": true,
             "weatherFix": false, "rainFix": false, "gpuCrashDiagnostics": false,

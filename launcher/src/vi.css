@@ -46,3 +46,10 @@
 .extras-intro {
   margin: 0 0 12px;
 }
+
+.engine-status.is-ok { color: var(--ok); }
+.engine-status.is-warn { color: var(--warn); }
+.engine-status.is-danger { color: var(--danger); }
+.engine-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.engine-note { margin: 6px 0 2px; }
+.engine-status { display: block; margin-top: 2px; font-size: 12px; }

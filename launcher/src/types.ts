@@ -61,6 +61,10 @@ export interface LaunchOptions {
   memoryHints: boolean
   recordingCheck: boolean
   playTime: boolean
+  /** Extras: the engine Play starts. Kept per machine, never in profiles. */
+  engine: 'vodka' | 'lmb'
+  /** Extras: VI copies the newer saves to the other engine around every game. */
+  shareSaves: boolean
   gameLanguage: string
   ultrawide: boolean
   disableNativeMods: boolean
@@ -124,7 +128,7 @@ export interface PlatformFacts {
 export interface Config {
   linux?: LinuxOptions
   rememberWindowState: boolean
-  paths: Paths
+  paths: Paths & { lmbDir?: string }
   launch: LaunchOptions
   activeProfile: string
   profiles: Record<string, { launch: LaunchOptions; settings: Values }>
@@ -364,4 +368,11 @@ export interface PlayStats {
   lastSeconds: number
   longestSeconds: number
   lastEnded: number | null
+  engines?: Record<string, { seconds: number; sessions: number }>
+  lastEngine?: string | null
+}
+
+export interface LmbInfo {
+  version: string
+  configured: boolean
 }

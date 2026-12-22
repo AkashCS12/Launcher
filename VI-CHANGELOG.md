@@ -2,6 +2,13 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.8.1 · LarpMoreBetter switch (2026-12-22)
+- New in Settings → Extras → Game engine: **Play with LarpMoreBetter**. Off, Play starts VODKA (VI.exe) as before. On, Play starts LarpMoreBetter through its own launcher with its own settings. VI remembers the choice, and desktop shortcuts follow it.
+- Each engine keeps its own shader cache and settings, so switching never compiles pipelines again.
+- **Share game saves** (on by default): before and after every game, VI copies the newer saves folder to the other engine with the safe save import. The side that changed wins; whatever it replaces is kept as a backup in Saves. Sharing pauses while LarpMoreBetter runs on its own.
+- Game Boost, the tray and play time work with both engines. Play time is now counted per engine so you can compare them.
+- VI refuses an LMB folder that shares a folder with VI.exe or the VI data and cache folders.
+
 ## VI Launcher 0.8.1 (2026-12-19)
 - Engine updated to VODKA 0.8.1 (0.8.0 plus a launcher hotfix). New from upstream: redesigned launcher with a top navigation bar, F9/F10 in-game overlays, console-quality presets, automatic install of the runtimes your GPU needs, a DXR (ray tracing) check, and a PC Setup review where system changes like the pagefile ask for your admin approval once.
 - Shader cache: upgrading from 0.7.7 keeps it. Only some NVIDIA shaders changed, so expect a short shader pass on the first launch.

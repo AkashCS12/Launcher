@@ -9,6 +9,7 @@ mod diagnostics;
 mod first_run;
 mod hardware;
 mod instance;
+mod lmb;
 mod mods;
 mod pcsetup;
 mod platform;
@@ -468,6 +469,10 @@ fn launch_process(
 ) -> Reply<()> {
     let quick_play = config.is_none();
     guarded_start(state, config, |config| {
+        // Play follows the engine chosen in Extras, from the window and from --play alike.
+        if kind == process::Kind::Play && config.launch.engine == "lmb" {
+            return reply(state.runner.start_lmb(app, &state.base, config));
+        }
         reply(state.runner.start(app, &state.base, config, kind, changes, quick_play))
     })
 }
@@ -493,6 +498,18 @@ fn guarded_start(
         None => reply(Config::load(&state.base))?,
     };
     start(config)
+}
+
+#[tauri::command]
+async fn lmb_info(config: Config) -> Reply<lmb::Info> {
+    async_runtime::spawn_blocking(move || reply(lmb::check(&config)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn open_lmb_settings(config: Config) -> Reply<()> {
+    reply(lmb::open_settings(&config))
 }
 
 #[tauri::command]
@@ -1068,6 +1085,8 @@ fn main() {
             save_bindings,
             reset_bindings,
             start_process,
+            lmb_info,
+            open_lmb_settings,
             stop_process,
             diagnostics::build_diagnostics,
             runtime_status,
