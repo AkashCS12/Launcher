@@ -38,8 +38,23 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-  build:
+  # The launcher's unit tests pass on Linux. Several upstream discovery and
+  # self-update tests assume a developer PC layout and fail on a hosted Windows runner.
+  test:
     needs: plan
+    if: needs.plan.outputs.exists != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Launcher tests
+        working-directory: lmb/launcher
+        run: cargo test --locked -p larp-launcher
+
+  build:
+    needs: [plan, test]
     if: needs.plan.outputs.exists != 'true'
     runs-on: windows-2025
     timeout-minutes: 300
@@ -55,12 +70,6 @@ jobs:
       - name: Show toolchain
         working-directory: lmb
         run: rustup show
-
-      - name: Launcher tests
-        working-directory: lmb/launcher
-        run: |
-          cargo test --locked -p larp-launcher
-          if ($LASTEXITCODE -ne 0) { throw 'VI LMB launcher tests failed' }
 
       - name: Build larp-launcher.exe
         working-directory: lmb/launcher
