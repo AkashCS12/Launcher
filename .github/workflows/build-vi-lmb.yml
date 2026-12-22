@@ -173,7 +173,9 @@ jobs:
 
           New-Item -ItemType Directory -Force dist | Out-Null
           $name = "VI-LMB-v$version-win64.zip"
-          Compress-Archive -Path $root -DestinationPath "dist\$name" -CompressionLevel Optimal
+          # bsdtar writes standard forward-slash entry names (Compress-Archive writes backslashes).
+          tar.exe -a -c -f "dist\$name" -C stage VI-LMB
+          if ($LASTEXITCODE -ne 0) { throw 'Packing VI LMB failed' }
           $hash = (Get-FileHash -Algorithm SHA256 "dist\$name").Hash.ToLowerInvariant()
           Set-Content -Encoding ascii dist\VI-LMB-SHA256SUMS.txt "$hash  $name"
           Get-Content dist\VI-LMB-SHA256SUMS.txt
