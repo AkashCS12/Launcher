@@ -2,6 +2,13 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.9.0-vi2 · Official core, VODKA only (2026-12-23)
+- VI.exe is now the official VODKA 0.9.0 core, byte for byte (build e71f45ab581e-20261222045308, checked against its SHA-256 on every build). Official releases are built with profile-guided optimization, which VI's own source builds did not have, so the game runs faster on the same code. The first launch runs a one-time shader update for the new VI.exe.
+- LarpMoreBetter is removed: no engine switch, no shared saves, no VI LMB in updates. Your VODKA saves, settings and caches are untouched. The VI-LMB folder is no longer used, so you can delete it.
+- Builds now carry a VI revision, such as 0.9.0-vi2, so two VI builds of the same VODKA version are told apart in Other versions, in file names and on GitHub.
+- Other versions: what a build changes now opens from the ! next to it, in a fixed-size box that scrolls, so the list no longer jumps while you pick a version.
+- Driving Texture Cache (Extras) stays on: it keeps the textures already decoded on disk, so the CPU does not decode them again while you drive.
+
 ## VI Launcher 0.9.0 · Smoother driving (2026-12-23)
 - New in Extras: Driving Texture Cache, on by default. VODKA 0.9.0 stopped keeping decoded textures on disk, so textures had to be decoded again on the CPU while driving. That raised CPU frame preparation and made driving stutter more than on 0.8.1. VI turns the cache back on with up to 8 GB, sized to the free space. It fills once and is then only read. It never rewrites itself during play, which is what caused the freezes upstream fixed.
 - Shared saves copy only saves that changed in one engine. If both changed, or the first time the two engines have different stories, VI copies nothing and asks which saves to keep. Every copy backs up what it replaces.

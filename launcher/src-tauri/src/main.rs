@@ -170,7 +170,7 @@ fn load_when_available(state: &Launcher, waiting: impl FnOnce()) -> Reply<Bootst
     Ok(Bootstrap {
         platform: platform::capabilities(&state.base, &config),
         first_run: first_run && notice.is_none(),
-        app_version: updater::CURRENT_VERSION.to_owned(),
+        app_version: updater::DISPLAY_VERSION.to_owned(),
         system_language: config::system_language(),
         config,
         config_path,
@@ -713,7 +713,8 @@ async fn saved_versions(state: State<'_, Launcher>, larp_exe: PathBuf) -> Reply<
     platform::authorize_zip_update()?;
     let base = state.base.clone();
     async_runtime::spawn_blocking(move || {
-        let installed = updater::installed_build_id(&larp_exe);
+        let installed = updater::installed_build_id(&larp_exe)
+            .map(|build| updater::history::folder_name(&build, updater::DISPLAY_VERSION));
         Ok(updater::history::list(&base, installed.as_deref()))
     })
     .await

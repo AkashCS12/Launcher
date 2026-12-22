@@ -35,3 +35,10 @@ Shader pack: the package ships the official VODKA 0.9.0 `shader-replace` folder 
 To compare with upstream:
 
     git clone https://github.com/skuza-oss/vodka && cd vodka && git checkout v0.9.0
+
+## VI.exe
+
+Since 0.9.0-vi2, VI.exe is the official VODKA v0.9.0 `vodka.exe`, unchanged. It is kept on the
+`official-core` branch, and every build checks it against the SHA-256 and build ID in `vi-core.txt`
+before packaging it. The launcher is built from this branch with the same build ID, so the two pair.
+The official release is built with profile-guided optimization from the same v0.9.0 source.
