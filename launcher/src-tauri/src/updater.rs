@@ -32,8 +32,13 @@ pub const VI_REVISION: &str = vi_revision!();
 /// The version VI shows and names its packages with, such as 0.9.0-vi2.
 pub const DISPLAY_VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "-vi", vi_revision!());
 /// Lets another launcher read this build's VI version from the executable.
-#[used]
 static VERSION_MARK: &str = concat!("VI-VERSION:", env!("CARGO_PKG_VERSION"), "-vi", vi_revision!(), ";");
+
+/// [`DISPLAY_VERSION`], read from the version mark so the linker keeps the mark.
+pub fn display_version() -> String {
+    let mark = std::hint::black_box(VERSION_MARK);
+    mark.strip_prefix("VI-VERSION:").and_then(|v| v.strip_suffix(';')).unwrap_or(DISPLAY_VERSION).to_owned()
+}
 pub const CORE_EXE: &str = "VI.exe";
 pub const LAUNCHER_EXE: &str = "VI-Launcher.exe";
 
@@ -471,7 +476,7 @@ fn prepare(zip: &Path, core_exe: &Path) -> Result<(ZipUpdate, install::Package, 
     let info = ZipUpdate {
         version: exe_version(launcher),
         build,
-        current_version: DISPLAY_VERSION.to_owned(),
+        current_version: display_version(),
         installed_build: installed_build_id(core_exe),
         checksum,
         shaders: shaders.len(),
