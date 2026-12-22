@@ -462,7 +462,7 @@ async function chooseVersion(): Promise<void> {
       notesPane.hidden = true
       owner?.classList.remove('active')
       owner = null
-    }, 160)
+    }, 300)
   }
   const keepNotes = () => window.clearTimeout(hideTimer)
   notesPane.onmouseenter = keepNotes
@@ -475,14 +475,17 @@ async function chooseVersion(): Promise<void> {
     notesPane.innerHTML = html
     notesPane.scrollTop = 0
     notesPane.hidden = false
+    // Below the row when it fits in the dialog, otherwise above it, so the row stays readable.
+    const row = (owner ?? button).getBoundingClientRect()
     const at = button.getBoundingClientRect()
     const box = dialog.getBoundingClientRect()
     const width = notesPane.offsetWidth
     const height = notesPane.offsetHeight
     const rtl = getComputedStyle(dialog).direction === 'rtl'
     const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high))
-    const left = clamp(rtl ? at.right + 8 : at.left - width - 8, box.left + 8, box.right - width - 8)
-    const top = clamp(at.top + at.height / 2 - height / 2, box.top + 8, box.bottom - height - 8)
+    const left = clamp(rtl ? at.left : at.right - width, box.left + 8, box.right - width - 8)
+    const below = row.bottom + 6
+    const top = below + height <= box.bottom - 8 ? below : clamp(row.top - height - 6, box.top + 8, box.bottom - height - 8)
     notesPane.style.left = `${left - box.left}px`
     notesPane.style.top = `${top - box.top}px`
   }
