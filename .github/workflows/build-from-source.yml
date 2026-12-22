@@ -95,7 +95,7 @@ jobs:
         run: |
           Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
           $settings = @{}
-          foreach ($line in Get-Content vi-core.txt) { if ($line -match '^([a-z_]+)=(.+)$') { $settings[$Matches[1]] = $Matches[2].Trim() } }
+          foreach ($line in Get-Content vi-core.txt) { if ($line -match '^([a-z0-9_]+)=(.+)$') { $settings[$Matches[1]] = $Matches[2].Trim() } }
           $core = Resolve-Path "official-core\$($settings.path)"
           $hash = (Get-FileHash -Algorithm SHA256 $core).Hash.ToLowerInvariant()
           if ($hash -ne $settings.sha256) { throw "Official core hash $hash does not match vi-core.txt" }
