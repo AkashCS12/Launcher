@@ -406,11 +406,12 @@ function versionDate(value: number | string | null): string {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString()
 }
 
-function versionRow(index: number, title: string, detail: string, current: boolean): string {
-  return `<li class="version-row${current ? ' current' : ''}" data-version-index="${index}" tabindex="0">
+function versionRow(index: number, title: string, detail: string, current: boolean, notes: boolean): string {
+  return `<li class="version-row${current ? ' current' : ''}" data-version-index="${index}">
       <span class="version-name"><bdi dir="ltr">${esc(title)}</bdi>${current ? ` <span class="runtime-tag">${tx('Current')}</span>` : ''}</span>
       <span class="version-detail"><bdi dir="ltr">${esc(detail)}</bdi></span>
-      <button type="button" class="btn sm">${tx('Install')}</button>
+      ${notes ? `<button type="button" class="version-info" aria-label="${tx('What changes')}" aria-haspopup="dialog">!</button>` : '<span class="version-info-gap"></span>'}
+      <button type="button" class="btn sm version-install">${tx('Install')}</button>
     </li>`
 }
 
@@ -424,16 +425,14 @@ async function chooseVersion(): Promise<void> {
   dialog.setAttribute('aria-labelledby', 'version-title')
   dialog.innerHTML = `
     <h2 id="version-title">${tx('Other versions')}</h2>
-    <div class="version-columns">
-      <div class="version-lists">
-        <h3>${tx('Saved on this PC')}</h3>
-        <ul class="version-list" id="version-saved"><li class="version-empty">${tx('Loading versions…')}</li></ul>
-        <h3>${tx('On GitHub')}</h3>
-        <ul class="version-list" id="version-github"></ul>
-        <button type="button" class="btn sm" id="version-load-github">${icons.download}${tx('Load builds from GitHub')}</button>
-      </div>
-      <div class="version-notes" id="version-notes" aria-live="polite"><p>${tx('Point at a version to see what it changed.')}</p></div>
+    <div class="version-lists">
+      <h3>${tx('Saved on this PC')}</h3>
+      <ul class="version-list" id="version-saved"><li class="version-empty">${tx('Loading versions…')}</li></ul>
+      <h3>${tx('On GitHub')}</h3>
+      <ul class="version-list" id="version-github"></ul>
+      <button type="button" class="btn sm" id="version-load-github">${icons.download}${tx('Load builds from GitHub')}</button>
     </div>
+    <div class="version-pop version-notes" id="version-notes" role="tooltip" hidden></div>
     <div class="version-actions">
       <button class="btn" type="button" autofocus>${tx('Close')}</button>
     </div>`
@@ -448,18 +447,53 @@ async function chooseVersion(): Promise<void> {
   document.querySelector('#app')!.append(dialog)
   dialog.showModal()
 
+  // The notes open in a fixed-size box beside the ! button, so pointing at them never moves the list.
+  let hideTimer = 0
+  let owner: HTMLElement | null = null
+  const hideNotes = () => {
+    window.clearTimeout(hideTimer)
+    hideTimer = window.setTimeout(() => {
+      notesPane.hidden = true
+      owner?.classList.remove('active')
+      owner = null
+    }, 160)
+  }
+  const keepNotes = () => window.clearTimeout(hideTimer)
+  notesPane.onmouseenter = keepNotes
+  notesPane.onmouseleave = hideNotes
+  const showNotes = (button: HTMLElement, html: string) => {
+    keepNotes()
+    owner?.classList.remove('active')
+    owner = button.closest<HTMLElement>('.version-row')
+    owner?.classList.add('active')
+    notesPane.innerHTML = html
+    notesPane.scrollTop = 0
+    notesPane.hidden = false
+    const at = button.getBoundingClientRect()
+    const box = dialog.getBoundingClientRect()
+    const width = notesPane.offsetWidth
+    const height = notesPane.offsetHeight
+    const rtl = getComputedStyle(dialog).direction === 'rtl'
+    const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high))
+    const left = clamp(rtl ? at.right + 8 : at.left - width - 8, box.left + 8, box.right - width - 8)
+    const top = clamp(at.top + at.height / 2 - height / 2, box.top + 8, box.bottom - height - 8)
+    notesPane.style.left = `${left - box.left}px`
+    notesPane.style.top = `${top - box.top}px`
+  }
+
   const wire = (list: HTMLElement, notes: (index: number) => string | null, install: (index: number) => void) => {
     for (const row of list.querySelectorAll<HTMLElement>('.version-row')) {
       const index = Number(row.dataset.versionIndex)
-      const show = () => {
-        list.closest('.version-lists')!.querySelectorAll('.version-row.active').forEach(r => r.classList.remove('active'))
-        row.classList.add('active')
-        notesPane.innerHTML = notesHtml(notes(index))
-        notesPane.scrollTop = 0
+      const info = row.querySelector<HTMLButtonElement>('.version-info')
+      if (info) {
+        const show = () => showNotes(info, notesHtml(notes(index)))
+        info.onmouseenter = show
+        info.onfocus = show
+        info.onclick = show
+        info.onmouseleave = hideNotes
+        info.onblur = hideNotes
       }
-      row.onmouseenter = show
-      row.onfocus = show
-      row.querySelector<HTMLButtonElement>('button')!.onclick = event => {
+      row.querySelector<HTMLButtonElement>('.version-install')!.onclick = event => {
         if (!dialog.open || event.detail > 1) return
         dialog.close()
         install(index)
@@ -471,7 +505,7 @@ async function chooseVersion(): Promise<void> {
     const saved = await invoke<SavedVersion[]>('saved_versions', { larpExe: state.config.paths.larpExe })
     if (!dialog.open) return
     savedList.innerHTML = saved.length
-      ? saved.map((v, i) => versionRow(i, 'v' + v.version, [v.build, versionDate(v.saved), formatBytes(v.size)].filter(Boolean).join(' · '), v.installed)).join('')
+      ? saved.map((v, i) => versionRow(i, 'v' + v.version, [v.build, versionDate(v.saved), formatBytes(v.size)].filter(Boolean).join(' · '), v.installed, !!v.notes)).join('')
       : `<li class="version-empty">${tx('No saved builds yet. The installed build is saved before each update, so you can roll back offline.')}</li>`
     wire(savedList, i => saved[i]?.notes ?? null, i => { if (saved[i]) void reviewZip(saved[i].zip) })
   } catch (error) {
@@ -487,7 +521,7 @@ async function chooseVersion(): Promise<void> {
       if (!dialog.open) return
       loadGithub.hidden = true
       githubList.innerHTML = builds.length
-        ? builds.map((b, i) => versionRow(i, b.title, formatBytes(b.size), !b.available)).join('')
+        ? builds.map((b, i) => versionRow(i, b.title, formatBytes(b.size), !b.available, !!b.notes)).join('')
         : `<li class="version-empty">${tx('No older versions available.')}</li>`
       wire(githubList, i => builds[i]?.notes ?? null, i => { if (builds[i]) void downloadGithub(builds[i].tag) })
     } catch (error) {

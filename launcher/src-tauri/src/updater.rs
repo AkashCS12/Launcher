@@ -21,6 +21,19 @@ pub mod history;
 mod install;
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// VI's own revision of this VODKA version; `viRevision` in launcher/package.json matches it.
+macro_rules! vi_revision {
+    () => {
+        "2"
+    };
+}
+pub const VI_REVISION: &str = vi_revision!();
+/// The version VI shows and names its packages with, such as 0.9.0-vi2.
+pub const DISPLAY_VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "-vi", vi_revision!());
+/// Lets another launcher read this build's VI version from the executable.
+#[used]
+static VERSION_MARK: &str = concat!("VI-VERSION:", env!("CARGO_PKG_VERSION"), "-vi", vi_revision!(), ";");
 pub const CORE_EXE: &str = "VI.exe";
 pub const LAUNCHER_EXE: &str = "VI-Launcher.exe";
 
@@ -184,6 +197,16 @@ fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
 
 /// Product version from the launcher's VS_FIXEDFILEINFO.
 fn exe_version(exe: &[u8]) -> Option<String> {
+    const MARK: &[u8] = b"VI-VERSION:";
+    if let Some(at) = exe.windows(MARK.len()).position(|w| w == MARK) {
+        let tail = &exe[at + MARK.len()..];
+        if let Some(end) = tail.iter().take(32).position(|&b| b == b';') {
+            let version = &tail[..end];
+            if !version.is_empty() && version.iter().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-')) {
+                return std::str::from_utf8(version).ok().map(str::to_owned);
+            }
+        }
+    }
     const SIGNATURE: [u8; 4] = 0xFEEF04BD_u32.to_le_bytes();
     let at = exe.windows(4).position(|w| w == SIGNATURE)?;
     let word = |offset: usize| Some(u32::from_le_bytes(exe.get(at + offset..at + offset + 4)?.try_into().ok()?));
@@ -448,7 +471,7 @@ fn prepare(zip: &Path, core_exe: &Path) -> Result<(ZipUpdate, install::Package, 
     let info = ZipUpdate {
         version: exe_version(launcher),
         build,
-        current_version: CURRENT_VERSION.to_owned(),
+        current_version: DISPLAY_VERSION.to_owned(),
         installed_build: installed_build_id(core_exe),
         checksum,
         shaders: shaders.len(),
@@ -610,6 +633,10 @@ mod tests {
     fn reads_the_launcher_version() {
         assert_eq!(exe_version(&exe(BUILD, (0, 7, 3))).as_deref(), Some("0.7.3"));
         assert_eq!(exe_version(b"MZ none"), None);
+        assert_eq!(exe_version(b"MZ VI-VERSION:0.9.0-vi2; ...").as_deref(), Some("0.9.0-vi2"));
+        assert!(VERSION_MARK.starts_with("VI-VERSION:") && DISPLAY_VERSION.ends_with(&format!("-vi{VI_REVISION}")));
+        let package: serde_json::Value = serde_json::from_str(include_str!("../../package.json")).unwrap();
+        assert_eq!(package["viRevision"].to_string(), VI_REVISION, "package.json viRevision");
     }
 
     #[test]

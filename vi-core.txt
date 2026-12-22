@@ -1,0 +1,4 @@
+# The official VODKA core VI ships as VI.exe, from the official-core branch.
+path=vodka-0.9.0/vodka.exe
+sha256=815b6ab5012f08f1cb6d917ce56204da7303aa794b2c5ef74b22354ab74ecb87
+build_id=e71f45ab581e-20261222045308

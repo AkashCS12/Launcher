@@ -23,23 +23,13 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      # The runtime's build ID follows only from the sources that make VI.exe,
-      # so a launcher-only change keeps VI.exe and its warm shader caches.
+      # VI.exe is the official VODKA core (built with profile-guided optimization),
+      # so the launcher takes the official build ID to pair with it and its shaders.
       - name: Runtime build ID
         id: runtime
         run: |
-          $inputs = 'apps', 'crates', 'shaders', 'third-party', '.cargo', 'Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', 'scripts/build-release.ps1'
-          $trees = foreach ($path in $inputs) {
-            $tree = git rev-parse "HEAD:$path"
-            if ($LASTEXITCODE -ne 0) { throw "Missing runtime input $path" }
-            "$path $tree"
-          }
-          $sha = [Security.Cryptography.SHA256]::Create()
-          $hex = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($trees -join "`n")) | ForEach-Object { $_.ToString('x2') })
-          $env:TZ = 'UTC'
-          $date = git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S -- @inputs
-          if ($date -notmatch '^\d{14}$') { throw "Could not date the runtime sources ($date)" }
-          $id = "$($hex.Substring(0, 12))-$date"
+          $id = Get-Content vi-core.txt | Where-Object { $_ -match '^build_id=' } | ForEach-Object { $_.Substring(9).Trim() }
+          if ($id -notmatch '^[0-9a-f]{12}-\d{14}$') { throw "vi-core.txt has no build ID" }
           Write-Host "Runtime build ID $id"
           "id=$id" | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT
 
@@ -95,47 +85,35 @@ jobs:
           } finally { $zip.Dispose() }
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        continue-on-error: true
         with:
-          ref: build-output
-          path: previous
+          ref: official-core
+          path: official-core
           persist-credentials: false
 
-      # Same runtime sources: ship the previous VI.exe and shader pack byte for
-      # byte, so Update from ZIP keeps every cache keyed by the executable.
-      - name: Keep the previous runtime when its sources are unchanged
+      # Ship the official core byte for byte, after checking its pinned hash and stamp.
+      - name: Use the official VODKA core
         run: |
           Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-          $previous = Get-ChildItem previous\VI-Launcher-v*-win64.zip -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $previous) { Write-Host 'No previous build to reuse.'; exit 0 }
-          $id = '${{ steps.runtime.outputs.id }}'
-          $old = [IO.Compression.ZipFile]::OpenRead($previous.FullName)
+          $settings = @{}
+          foreach ($line in Get-Content vi-core.txt) { if ($line -match '^([a-z_]+)=(.+)$') { $settings[$Matches[1]] = $Matches[2].Trim() } }
+          $core = Resolve-Path "official-core\$($settings.path)"
+          $hash = (Get-FileHash -Algorithm SHA256 $core).Hash.ToLowerInvariant()
+          if ($hash -ne $settings.sha256) { throw "Official core hash $hash does not match vi-core.txt" }
+          $bytes = [IO.File]::ReadAllBytes($core)
+          $text = [Text.Encoding]::GetEncoding(28591).GetString($bytes)
+          if (-not $text.Contains("VODKA-BUILD-ID:$($settings.build_id);")) { throw 'Official core has another build ID' }
+          $zip = [IO.Compression.ZipFile]::Open((Resolve-Path dist\vodka-win64.zip), 'Update')
           try {
-            $core = $old.GetEntry('VI.exe')
-            if (-not $core) { Write-Host 'Previous build has no VI.exe.'; exit 0 }
-            $stream = $core.Open(); $memory = New-Object IO.MemoryStream; $stream.CopyTo($memory); $stream.Dispose()
-            $bytes = $memory.ToArray()
-            $text = [Text.Encoding]::GetEncoding(28591).GetString($bytes)
-            if (-not $text.Contains("VODKA-BUILD-ID:$id;")) { Write-Host "Runtime sources changed since $($previous.Name); shipping the new VI.exe."; exit 0 }
-            $keep = { param($name) $name -eq 'VI.exe' -or ($name.StartsWith('shader-replace/') -and -not $name.EndsWith('/')) }
-            $new = [IO.Compression.ZipFile]::Open((Resolve-Path dist\vodka-win64.zip), 'Update')
-            try {
-              foreach ($entry in @($new.Entries | Where-Object { & $keep $_.FullName })) { $entry.Delete() }
-              foreach ($entry in @($old.Entries | Where-Object { & $keep $_.FullName })) {
-                $copy = $new.CreateEntry($entry.FullName, [IO.Compression.CompressionLevel]::Optimal)
-                $copy.LastWriteTime = $entry.LastWriteTime
-                $from = $entry.Open(); $to = $copy.Open()
-                try { $from.CopyTo($to) } finally { $to.Dispose(); $from.Dispose() }
-              }
-            } finally { $new.Dispose() }
-            [IO.File]::WriteAllBytes((Join-Path (Resolve-Path dist\vodka-win64) 'VI.exe'), $bytes)
-            Write-Host "Reused VI.exe and shader-replace from $($previous.Name)."
-          } finally { $old.Dispose() }
+            foreach ($entry in @($zip.Entries | Where-Object { $_.FullName -eq 'VI.exe' })) { $entry.Delete() }
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $core, 'VI.exe', [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+          } finally { $zip.Dispose() }
+          [IO.File]::WriteAllBytes((Join-Path (Resolve-Path dist\vodka-win64) 'VI.exe'), $bytes)
+          Write-Host "Shipped the official core $($settings.build_id) ($hash) as VI.exe."
 
       - name: Name the package
         run: |
-          $version = (Get-Content launcher\package.json -Raw | ConvertFrom-Json).version
-          $name = "VI-Launcher-v$version-win64.zip"
+          $package = Get-Content launcher\package.json -Raw | ConvertFrom-Json
+          $name = "VI-Launcher-v$($package.version)-vi$($package.viRevision)-win64.zip"
           Move-Item dist\vodka-win64.zip "dist\$name"
           $hash = (Get-FileHash -Algorithm SHA256 "dist\$name").Hash.ToLowerInvariant()
           Set-Content -Path dist\SHA256SUMS.txt -Value "$hash  $name" -Encoding ascii

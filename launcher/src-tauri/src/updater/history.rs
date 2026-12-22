@@ -42,6 +42,17 @@ fn package_name(version: &str) -> String {
     format!("VI-Launcher-v{version}-win64.zip")
 }
 
+/// A saved build's folder: its build ID, plus its VI revision when it has one, so each
+/// VI revision of one VODKA core is kept apart.
+pub fn folder_name(build: &str, version: &str) -> String {
+    match version.rsplit_once("-vi") {
+        Some((_, revision)) if !revision.is_empty() && revision.bytes().all(|b| b.is_ascii_digit()) => {
+            format!("{build}-vi{revision}")
+        }
+        _ => build.to_owned(),
+    }
+}
+
 fn safe_build(build: &str) -> bool {
     !build.is_empty() && build.len() <= 64 && build.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
@@ -82,7 +93,7 @@ pub fn snapshot(base: &Path, root: &Path) -> Result<PathBuf> {
     );
     ensure!(safe_build(&build), "Unexpected build ID {build}");
     let version = exe_version(&launcher).unwrap_or_else(|| CURRENT_VERSION.to_owned());
-    let folder = dir(base).join(&build);
+    let folder = dir(base).join(folder_name(&build, &version));
     let zip_path = folder.join(package_name(&version));
     if zip_path.is_file() && folder.join(SUMS).is_file() {
         prune(base, &folder);
