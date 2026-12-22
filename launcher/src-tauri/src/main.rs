@@ -701,20 +701,57 @@ async fn inspect_update_zip(larp_exe: PathBuf, zip: PathBuf) -> Reply<updater::Z
 }
 
 #[tauri::command]
-async fn check_github_update() -> Reply<updater::github::GithubUpdate> {
+async fn check_github_update(config: Config) -> Reply<updater::github::GithubUpdate> {
     platform::authorize_zip_update()?;
-    async_runtime::spawn_blocking(|| reply(updater::github::check()))
+    async_runtime::spawn_blocking(move || reply(updater::github::check(&config)))
         .await
         .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
-async fn download_github_update(app: AppHandle, state: State<'_, Launcher>) -> Reply<PathBuf> {
+async fn download_github_update(
+    app: AppHandle,
+    state: State<'_, Launcher>,
+    config: Config,
+) -> Reply<updater::github::Downloaded> {
     platform::authorize_zip_update()?;
-    let dir = state.base.join("updates");
-    async_runtime::spawn_blocking(move || reply(updater::github::download(&app, &dir)))
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        ensure_idle(&state)?;
+        reply(updater::github::download(&app, &state.base.join("updates"), &config))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// VI LMB from a picked ZIP: what it is, or None for any other ZIP.
+#[tauri::command]
+async fn inspect_lmb_zip(config: Config, zip: PathBuf) -> Reply<Option<lmb::package::Package>> {
+    platform::authorize_zip_update()?;
+    async_runtime::spawn_blocking(move || reply(lmb::package::inspect_zip(&zip, &config)))
         .await
         .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn install_lmb_zip(state: State<'_, Launcher>, config: Config, zip: PathBuf) -> Reply<lmb::package::Package> {
+    platform::authorize_zip_update()?;
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        ensure_idle(&state)?;
+        let _transaction = updater::begin_file_transaction().map_err(|error| error.to_string())?;
+        reply(lmb::package::install_zip(&zip, &config))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Engine files only change while no game runs.
+fn ensure_idle(state: &Launcher) -> Reply<()> {
+    if state.runner.busy() {
+        return Err("Stop the game before updating.".into());
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -1087,6 +1124,8 @@ fn main() {
             start_process,
             lmb_info,
             open_lmb_settings,
+            inspect_lmb_zip,
+            install_lmb_zip,
             stop_process,
             diagnostics::build_diagnostics,
             runtime_status,

@@ -2018,5 +2018,15 @@ export default {
   "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · kendi ayarları (Ekstralar içinde LMB ayarları)",
   "Starts {0} with its own settings": "{0}'ı kendi ayarlarıyla başlatır",
   "VI LMB {0} is ready.": "VI LMB {0} hazır.",
-  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "VI-LMB'yi VI Launcher klasörünün yanına çıkarın veya bir LarpMoreBetter klasörü seçin."
+  "Install VI LMB v{0}?": "VI LMB v{0} yüklensin mi?",
+  "Installing VI LMB…": "VI LMB yükleniyor…",
+  "Downloading VI LMB…": "VI LMB indiriliyor…",
+  "Its files are checked against the hashes inside the package first. Your LMB settings, saves and shader cache stay.": "Dosyaları önce paketteki özetlerle denetlenir. LMB ayarlarınız, kayıtlarınız ve gölgelendirici önbelleğiniz korunur.",
+  "Not installed yet. Check GitHub for updates installs VI LMB, or choose a LarpMoreBetter folder.": "Henüz yüklü değil. GitHub'da güncellemeleri denetle VI LMB'yi yükler ya da bir LarpMoreBetter klasörü seçin.",
+  "This VI LMB build is already installed. Installing it again repairs its files.": "Bu VI LMB sürümü zaten yüklü. Yeniden yüklemek dosyalarını onarır.",
+  "Update VI LMB?": "VI LMB güncellensin mi?",
+  "VI LMB v{0} is installed.": "VI LMB v{0} yüklendi.",
+  "VI LMB: a newer build, installed right away without a restart.": "VI LMB: daha yeni bir sürüm, yeniden başlatmadan hemen yüklenir.",
+  "VI LMB: not installed yet. It is installed next to VI, right away.": "VI LMB: henüz yüklü değil. VI'nin yanına hemen yüklenir.",
+  "VI Launcher: a newer build.": "VI Launcher: daha yeni bir sürüm."
 } satisfies Record<string, string>

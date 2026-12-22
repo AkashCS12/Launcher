@@ -24,6 +24,8 @@ use serde::Serialize;
 
 use crate::config::Config;
 
+pub mod package;
+
 pub const LAUNCHER: &str = "larp-launcher.exe";
 const ENGINES: [&str; 2] = ["bin/larp.exe", "bin/larp-znver5.exe"];
 

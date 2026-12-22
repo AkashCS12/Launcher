@@ -5,7 +5,7 @@ import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip
 import { applyGraphicsPreset, resetExperimental, undoGraphicsPreset } from './graphics-presets'
 import { clearTrimUndo, handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
-import { chooseLmbFolder, lmbMode, lmbReady, openLmbSettings } from './engine'
+import { chooseLmbFolder, lmbMode, lmbReady, openLmbSettings, setEngine } from './engine'
 import { checkForUpdates, chooseVersion, updateFromGithub, updateFromZip, dismissUpdate, drawUpdateUi, guardRepeat, positionUpdateMenu, showPreviousVersions, showUpdate, updateLocksClose } from './updates'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
@@ -950,6 +950,12 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       break
     case 'update-from-zip':
       await updateFromZip()
+      break
+    case 'engine-vodka':
+      if (lmbMode()) await setEngine(false)
+      break
+    case 'engine-lmb':
+      if (!lmbMode()) await setEngine(true)
       break
     case 'choose-lmb':
       await chooseLmbFolder()

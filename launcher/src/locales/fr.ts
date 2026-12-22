@@ -2254,5 +2254,15 @@ export default {
   "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · ses propres réglages (Réglages LMB dans Extras)",
   "Starts {0} with its own settings": "Lance {0} avec ses propres réglages",
   "VI LMB {0} is ready.": "VI LMB {0} est prêt.",
-  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "Extrayez VI-LMB à côté du dossier de VI Launcher, ou choisissez un dossier LarpMoreBetter."
+  "Install VI LMB v{0}?": "Installer VI LMB v{0} ?",
+  "Installing VI LMB…": "Installation de VI LMB…",
+  "Downloading VI LMB…": "Téléchargement de VI LMB…",
+  "Its files are checked against the hashes inside the package first. Your LMB settings, saves and shader cache stay.": "Ses fichiers sont d’abord vérifiés avec les empreintes du paquet. Vos réglages LMB, vos sauvegardes et votre cache de shaders sont conservés.",
+  "Not installed yet. Check GitHub for updates installs VI LMB, or choose a LarpMoreBetter folder.": "Pas encore installé. Rechercher des mises à jour sur GitHub installe VI LMB, ou choisissez un dossier LarpMoreBetter.",
+  "This VI LMB build is already installed. Installing it again repairs its files.": "Cette version de VI LMB est déjà installée. La réinstaller répare ses fichiers.",
+  "Update VI LMB?": "Mettre à jour VI LMB ?",
+  "VI LMB v{0} is installed.": "VI LMB v{0} est installé.",
+  "VI LMB: a newer build, installed right away without a restart.": "VI LMB : une version plus récente, installée tout de suite sans redémarrage.",
+  "VI LMB: not installed yet. It is installed next to VI, right away.": "VI LMB : pas encore installé. Il est installé à côté de VI, tout de suite.",
+  "VI Launcher: a newer build.": "VI Launcher : une version plus récente."
 } satisfies Record<string, string>

@@ -2018,5 +2018,15 @@ export default {
   "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · بإعداداته الخاصة (إعدادات LMB في إضافات)",
   "Starts {0} with its own settings": "يشغّل {0} بإعداداته الخاصة",
   "VI LMB {0} is ready.": "VI LMB {0} جاهز.",
-  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "استخرج VI-LMB بجوار مجلد VI Launcher، أو اختر مجلد LarpMoreBetter."
+  "Install VI LMB v{0}?": "هل تريد تثبيت VI LMB v{0}؟",
+  "Installing VI LMB…": "جارٍ تثبيت VI LMB…",
+  "Downloading VI LMB…": "جارٍ تنزيل VI LMB…",
+  "Its files are checked against the hashes inside the package first. Your LMB settings, saves and shader cache stay.": "تُفحص ملفاته أولًا مقابل البصمات داخل الحزمة. تبقى إعدادات LMB وملفات الحفظ وذاكرة التظليل المؤقتة كما هي.",
+  "Not installed yet. Check GitHub for updates installs VI LMB, or choose a LarpMoreBetter folder.": "لم يُثبَّت بعد. يثبّت التحقق من التحديثات على GitHub برنامج VI LMB، أو اختر مجلد LarpMoreBetter.",
+  "This VI LMB build is already installed. Installing it again repairs its files.": "إصدار VI LMB هذا مثبّت بالفعل. إعادة تثبيته تصلح ملفاته.",
+  "Update VI LMB?": "هل تريد تحديث VI LMB؟",
+  "VI LMB v{0} is installed.": "تم تثبيت VI LMB v{0}.",
+  "VI LMB: a newer build, installed right away without a restart.": "VI LMB: إصدار أحدث، يُثبَّت فورًا دون إعادة تشغيل.",
+  "VI LMB: not installed yet. It is installed next to VI, right away.": "VI LMB: لم يُثبَّت بعد. سيُثبَّت بجوار VI فورًا.",
+  "VI Launcher: a newer build.": "VI Launcher: إصدار أحدث."
 } satisfies Record<string, string>

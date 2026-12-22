@@ -69,3 +69,29 @@ jobs:
               --title "VI Launcher v$version ($(date -u +%Y-%m-%d), ${sha:0:7})" \
               --notes-file notes.md
           fi
+
+      # VI LMB rides along with every VI release, so one update covers both engines.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: repo
+          persist-credentials: false
+      - name: Add VI LMB to the release
+        env:
+          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)
+          tag="vi-${sha:0:12}"
+          tree=$(gh api "repos/$GITHUB_REPOSITORY/git/trees/$sha" --jq '.tree[] | select(.path == "lmb") | .sha')
+          lmb="vi-lmb-${tree:0:12}"
+          if ! gh release view "$lmb" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Not built for this source yet: the newest VI LMB still works with this VI.
+            lmb=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt \
+              --jq '[.[] | select(.tagName | startswith("vi-lmb-"))] | sort_by(.createdAt) | last | .tagName // empty')
+          fi
+          if [ -z "$lmb" ]; then
+            echo "No VI LMB release yet."
+            exit 0
+          fi
+          gh release download "$lmb" --repo "$GITHUB_REPOSITORY" --pattern 'VI-LMB-v*-win64.zip' --dir lmb-pkg
+          bash repo/scripts/attach-vi-lmb.sh "$tag" lmb-pkg/VI-LMB-v*-win64.zip

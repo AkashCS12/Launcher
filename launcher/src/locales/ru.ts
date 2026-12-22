@@ -2272,5 +2272,15 @@ export default {
   "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · собственные настройки (Настройки LMB в разделе «Дополнительно»)",
   "Starts {0} with its own settings": "Запускает {0} с его собственными настройками",
   "VI LMB {0} is ready.": "VI LMB {0} готов.",
-  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "Распакуйте VI-LMB рядом с папкой VI Launcher или выберите папку LarpMoreBetter."
+  "Install VI LMB v{0}?": "Установить VI LMB v{0}?",
+  "Installing VI LMB…": "Установка VI LMB…",
+  "Downloading VI LMB…": "Загрузка VI LMB…",
+  "Its files are checked against the hashes inside the package first. Your LMB settings, saves and shader cache stay.": "Сначала файлы проверяются по хешам из пакета. Настройки LMB, сохранения и кэш шейдеров остаются.",
+  "Not installed yet. Check GitHub for updates installs VI LMB, or choose a LarpMoreBetter folder.": "Пока не установлен. Проверка обновлений на GitHub установит VI LMB, или выберите папку LarpMoreBetter.",
+  "This VI LMB build is already installed. Installing it again repairs its files.": "Эта сборка VI LMB уже установлена. Повторная установка восстановит её файлы.",
+  "Update VI LMB?": "Обновить VI LMB?",
+  "VI LMB v{0} is installed.": "VI LMB v{0} установлен.",
+  "VI LMB: a newer build, installed right away without a restart.": "VI LMB: новая сборка, устанавливается сразу, без перезапуска.",
+  "VI LMB: not installed yet. It is installed next to VI, right away.": "VI LMB: пока не установлен. Он сразу установится рядом с VI.",
+  "VI Launcher: a newer build.": "VI Launcher: новая сборка."
 } satisfies Record<string, string>

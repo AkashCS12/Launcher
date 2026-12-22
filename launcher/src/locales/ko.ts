@@ -2227,5 +2227,15 @@ export default {
   "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · 자체 설정 (추가 기능의 LMB 설정)",
   "Starts {0} with its own settings": "{0}를 자체 설정으로 시작합니다",
   "VI LMB {0} is ready.": "VI LMB {0} 준비 완료.",
-  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "VI-LMB를 VI Launcher 폴더 옆에 압축 해제하거나 LarpMoreBetter 폴더를 선택하세요."
+  "Install VI LMB v{0}?": "VI LMB v{0}을(를) 설치할까요?",
+  "Installing VI LMB…": "VI LMB 설치 중…",
+  "Downloading VI LMB…": "VI LMB 다운로드 중…",
+  "Its files are checked against the hashes inside the package first. Your LMB settings, saves and shader cache stay.": "먼저 패키지 안의 해시로 파일을 확인합니다. LMB 설정, 세이브, 셰이더 캐시는 그대로 유지됩니다.",
+  "Not installed yet. Check GitHub for updates installs VI LMB, or choose a LarpMoreBetter folder.": "아직 설치되지 않았습니다. GitHub에서 업데이트 확인을 누르면 VI LMB가 설치됩니다. 또는 LarpMoreBetter 폴더를 선택하세요.",
+  "This VI LMB build is already installed. Installing it again repairs its files.": "이 VI LMB 빌드는 이미 설치되어 있습니다. 다시 설치하면 파일이 복구됩니다.",
+  "Update VI LMB?": "VI LMB를 업데이트할까요?",
+  "VI LMB v{0} is installed.": "VI LMB v{0}이(가) 설치되었습니다.",
+  "VI LMB: a newer build, installed right away without a restart.": "VI LMB: 새 빌드, 재시작 없이 바로 설치됩니다.",
+  "VI LMB: not installed yet. It is installed next to VI, right away.": "VI LMB: 아직 설치되지 않았습니다. VI 옆에 바로 설치됩니다.",
+  "VI Launcher: a newer build.": "VI Launcher: 새 빌드."
 } satisfies Record<string, string>

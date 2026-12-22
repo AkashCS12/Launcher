@@ -202,6 +202,14 @@ export interface GithubUpdate {
   size: number
   current: string | null
   notes: string | null
+  lmb?: { tree: string; installed: string | null; size: number } | null
+}
+
+export interface LmbPackage {
+  version: string
+  tree: string
+  installed: string | null
+  dir: string
 }
 
 export interface UpdateInfo {

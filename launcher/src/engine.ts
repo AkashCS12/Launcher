@@ -109,7 +109,7 @@ export function lmbName(): string {
 
 function lmbStatus(): string {
   const { info, error } = state.lmb
-  if (error) return state.config.paths.lmbDir ? error : t('Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.')
+  if (error) return state.config.paths.lmbDir ? error : t('Not installed yet. Check GitHub for updates installs VI LMB, or choose a LarpMoreBetter folder.')
   if (!info) return t('Checking…')
   return info.vi ? t('VI LMB {0} is ready.', info.version) : t('LarpMoreBetter {0} is ready.', info.version)
 }

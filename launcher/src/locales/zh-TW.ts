@@ -2252,5 +2252,15 @@ export default {
   "{0} {1} · its own settings (LMB settings in Extras)": "{0} {1} · 使用自己的設定（附加功能中的 LMB 設定）",
   "Starts {0} with its own settings": "使用 {0} 自己的設定啟動它",
   "VI LMB {0} is ready.": "VI LMB {0} 已就緒。",
-  "Extract VI-LMB next to your VI Launcher folder, or choose a LarpMoreBetter folder.": "將 VI-LMB 解壓縮到 VI Launcher 資料夾旁邊，或選擇一個 LarpMoreBetter 資料夾。"
+  "Install VI LMB v{0}?": "安裝 VI LMB v{0}？",
+  "Installing VI LMB…": "正在安裝 VI LMB…",
+  "Downloading VI LMB…": "正在下載 VI LMB…",
+  "Its files are checked against the hashes inside the package first. Your LMB settings, saves and shader cache stay.": "會先用安裝包內的雜湊值驗證檔案。你的 LMB 設定、存檔和著色器快取都會保留。",
+  "Not installed yet. Check GitHub for updates installs VI LMB, or choose a LarpMoreBetter folder.": "尚未安裝。在 GitHub 檢查更新即可安裝 VI LMB，或選擇一個 LarpMoreBetter 資料夾。",
+  "This VI LMB build is already installed. Installing it again repairs its files.": "此 VI LMB 版本已安裝。重新安裝會修復其檔案。",
+  "Update VI LMB?": "更新 VI LMB？",
+  "VI LMB v{0} is installed.": "VI LMB v{0} 已安裝。",
+  "VI LMB: a newer build, installed right away without a restart.": "VI LMB：有較新版本，立即安裝，無需重新啟動。",
+  "VI LMB: not installed yet. It is installed next to VI, right away.": "VI LMB：尚未安裝。將立即安裝到 VI 旁邊。",
+  "VI Launcher: a newer build.": "VI Launcher：有較新版本。"
 } satisfies Record<string, string>

@@ -29,6 +29,10 @@ function actionbar(): string {
       <input type="checkbox" id="play-after">${tx('Play when done')}
     </label>
     <div class="key-hints" id="key-hints"></div>
+    <div class="engine-pick" id="engine-pick" role="group" aria-label="${tx('Game engine')}" hidden>
+      <button type="button" data-action="engine-vodka" aria-pressed="true">VODKA</button>
+      <button type="button" data-action="engine-lmb" aria-pressed="false">LMB</button>
+    </div>
     <div class="launch-group">
       <button type="button" class="btn primary btn-launch" id="topbar-launch" data-action="topbar-launch" disabled>
         ${icons.play}<span>${tx('Play')}</span>
@@ -118,6 +122,17 @@ function updateActionbar(): void {
   main.title = active ? '' : lmb ? (lmbReady() ? t('Starts {0} with its own settings', lmbName()) : t('Finish the LarpMoreBetter setup in Settings → Extras → Game engine'))
     : !firstRunReady() ? firstRunPlayHint() : ''
 
+  // One click switches the engine Play starts. Shown once VI LMB (or any LMB) is found.
+  const pick = el('engine-pick')
+  if (pick) {
+    pick.hidden = !state.lmb.info && !lmb
+    for (const button of pick.querySelectorAll<HTMLButtonElement>('button')) {
+      const on = (button.dataset.action === 'engine-lmb') === lmb
+      button.setAttribute('aria-pressed', String(on))
+      button.classList.toggle('is-on', on)
+      button.disabled = active || !!blocked || !!state.starting
+    }
+  }
   const more = el<HTMLButtonElement>('launch-more')!
   // Shader preparation belongs to VODKA. LMB prepares its own shaders when it starts.
   more.hidden = active || lmb

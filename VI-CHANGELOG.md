@@ -2,6 +2,11 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.8.1 · One update for both engines (2026-12-22)
+- **Check GitHub for updates** now installs and updates VI LMB too: when the release carries a newer VI LMB (or you don't have it yet), it is downloaded, checked against SHA256SUMS.txt and the package's own hashes, and installed into a VI-LMB folder inside the VI folder right away, without a restart. Your LMB settings, saves and shader cache stay.
+- **Update from ZIP** accepts a VI LMB package as well.
+- A **VODKA | LMB** switch now sits next to the Play button, so changing engines is one click.
+
 ## VI Launcher 0.8.1 · VI LMB (2026-12-22)
 - New companion package **VI LMB**: LarpMoreBetter 0.8.1 built from source in this repo, like VI is for VODKA. It never checks for updates online, keeps its shader cache and launcher state in its own folders (never touching an official LMB install), and carries VI branding. Its runtimes come from NVIDIA, AMD, Intel and Microsoft and match the official LMB release byte for byte.
 - Extract VI-LMB next to the VI Launcher folder and VI finds it on its own. VI also tells it where the game is, so it needs no setup of its own.

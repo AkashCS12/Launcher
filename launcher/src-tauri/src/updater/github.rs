@@ -16,6 +16,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter};
 
+use crate::config::Config;
+
 pub const REPO: &str = "AkashCS12/Launcher";
 /// Commit this launcher was built from, set by the build workflow.
 pub const COMMIT: Option<&str> = option_env!("VI_COMMIT");
@@ -50,7 +52,27 @@ pub struct GithubUpdate {
     pub size: u64,
     pub current: Option<String>,
     pub notes: Option<String>,
+    /// VI LMB published with this build, when it differs from the installed one.
+    pub lmb: Option<LmbUpdate>,
 }
+
+#[derive(Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct LmbUpdate {
+    pub tree: String,
+    pub installed: Option<String>,
+    pub size: u64,
+}
+
+/// What a GitHub update brought: the VI Launcher ZIP to install, VI LMB already installed.
+#[derive(Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Downloaded {
+    pub zip: Option<PathBuf>,
+    pub lmb: Option<crate::lmb::package::Package>,
+}
+
+const LMB_BUILD: &str = "VI-LMB-BUILD.txt";
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -156,19 +178,53 @@ fn summary(release: &Release, size: u64) -> GithubUpdate {
         size,
         current,
         notes: release.body.as_deref().and_then(super::plain_notes),
+        lmb: None,
     }
 }
 
-pub fn check() -> Result<GithubUpdate> {
-    let release = latest(&client()?)?;
+fn lmb_assets(release: &Release) -> Option<(Asset, Asset)> {
+    let zip = release.assets.iter().find(|a| crate::lmb::package::is_package(&a.name))?;
+    let build = release.assets.iter().find(|a| a.name == LMB_BUILD)?;
+    (trusted_url(&zip.browser_download_url)
+        && trusted_url(&build.browser_download_url)
+        && zip.size <= crate::lmb::package::MAX_ZIP
+        && build.size <= MAX_SUMS)
+        .then(|| (zip.clone(), build.clone()))
+}
+
+/// The VI LMB of `release`, when its source differs from the installed VI LMB.
+fn lmb_update(client: &Client, release: &Release, config: &Config) -> Result<Option<(LmbUpdate, Asset)>> {
+    let Some((zip, build)) = lmb_assets(release) else {
+        return Ok(None);
+    };
+    let text = client
+        .get(&build.browser_download_url)
+        .send()
+        .and_then(|response| response.error_for_status())
+        .and_then(|response| response.text())
+        .context("Could not read the VI LMB build details on GitHub")?;
+    let tree = crate::lmb::package::tree_of(&text).context("The VI LMB build details on GitHub are invalid")?;
+    let installed = crate::lmb::package::installed_tree(&crate::lmb::package::target(config)?);
+    Ok((installed.as_deref() != Some(tree.as_str())).then(|| (LmbUpdate { tree, installed, size: zip.size }, zip)))
+}
+
+pub fn check(config: &Config) -> Result<GithubUpdate> {
+    let client = client()?;
+    let release = latest(&client)?;
     let (zip, _) = assets(&release)?;
-    Ok(summary(&release, zip.size))
+    let mut update = summary(&release, zip.size);
+    update.lmb = lmb_update(&client, &release, config)?.map(|(lmb, _)| lmb);
+    Ok(update)
 }
 
 fn emit(app: &AppHandle, bytes: u64, total: Option<u64>) {
+    emit_as(app, "Downloading update…", bytes, total);
+}
+
+fn emit_as(app: &AppHandle, message: &str, bytes: u64, total: Option<u64>) {
     let _ = app.emit(
         "update-progress",
-        Progress { stage: "downloading", message: "Downloading update…".into(), bytes, total },
+        Progress { stage: "downloading", message: message.into(), bytes, total },
     );
 }
 
@@ -203,12 +259,50 @@ fn expected_hash(sums: &str, name: &str) -> Option<String> {
         .filter(|hash| hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-/// Downloads the latest release into `dir` and returns the ZIP's path. The
-/// folder keeps only the newest download.
-pub fn download(app: &AppHandle, dir: &Path) -> Result<PathBuf> {
+/// Downloads the latest release into `dir`. A newer VI LMB is installed right away, since it
+/// needs no restart; the VI Launcher ZIP, when newer, is returned for the usual review.
+pub fn download(app: &AppHandle, dir: &Path, config: &Config) -> Result<Downloaded> {
     let client = client()?;
     let release = latest(&client)?;
-    fetch_release(app, &client, &release, dir)
+    let mut lmb = None;
+    if let Some((_, asset)) = lmb_update(&client, &release, config)? {
+        lmb = Some(fetch_lmb(app, &client, &release, &asset, dir, config)?);
+    }
+    let vi = summary(&release, 0).available;
+    let zip = vi.then(|| fetch_release(app, &client, &release, dir)).transpose()?;
+    Ok(Downloaded { zip, lmb })
+}
+
+fn fetch_lmb(app: &AppHandle, client: &Client, release: &Release, zip: &Asset, dir: &Path, config: &Config) -> Result<crate::lmb::package::Package> {
+    let (_, sums) = assets(release)?;
+    fs::create_dir_all(dir)?;
+    let sums_path = dir.join(SUMS);
+    fetch(client, &sums.browser_download_url, &sums_path, MAX_SUMS, |_| {})?;
+    let expected = expected_hash(&fs::read_to_string(&sums_path)?, &zip.name)
+        .with_context(|| format!("SHA256SUMS.txt in the release does not list {}", zip.name))?;
+    let part = dir.join(format!("{}.part", zip.name));
+    emit_as(app, "Downloading VI LMB…", 0, Some(zip.size));
+    let mut last = 0;
+    let actual = fetch(client, &zip.browser_download_url, &part, crate::lmb::package::MAX_ZIP, |done| {
+        if done - last >= 1 << 20 || done == zip.size {
+            last = done;
+            emit_as(app, "Downloading VI LMB…", done, Some(zip.size));
+        }
+    })
+    .context("Downloading VI LMB")?;
+    if actual != expected {
+        let _ = fs::remove_file(&part);
+        bail!("The downloaded {} does not match SHA256SUMS.txt. Try again.", zip.name);
+    }
+    let path = dir.join(&zip.name);
+    fs::rename(&part, &path)?;
+    let _ = app.emit(
+        "update-progress",
+        Progress { stage: "installing", message: "Installing VI LMB…".into(), bytes: 0, total: None },
+    );
+    let installed = crate::lmb::package::install_zip(&path, config);
+    let _ = fs::remove_file(&path);
+    installed
 }
 
 /// Downloads the build published under `tag` (`vi-<commit>`) into `dir`.
@@ -293,6 +387,18 @@ mod tests {
             Some(own) => assert_eq!(update.available, own != "0123456789ab"),
             None => assert!(update.available),
         }
+    }
+
+    #[test]
+    fn finds_vi_lmb_only_from_this_repository() {
+        let url = |name: &str| format!("https://github.com/AkashCS12/Launcher/releases/download/vi-0123456789ab/{name}");
+        let zip = url("VI-LMB-v0.8.1-win64.zip");
+        let build = url(LMB_BUILD);
+        let ok = release("vi-0123456789ab", &[("VI-LMB-v0.8.1-win64.zip", &zip), (LMB_BUILD, &build)]);
+        assert_eq!(lmb_assets(&ok).unwrap().0.name, "VI-LMB-v0.8.1-win64.zip");
+        let foreign = release("vi-0123456789ab", &[("VI-LMB-v0.8.1-win64.zip", "https://evil.example/x.zip"), (LMB_BUILD, &build)]);
+        assert!(lmb_assets(&foreign).is_none());
+        assert!(lmb_assets(&release("vi-0123456789ab", &[("VI-LMB-v0.8.1-win64.zip", &zip)])).is_none());
     }
 
     #[test]
