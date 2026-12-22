@@ -10,7 +10,6 @@ mod diagnostics;
 mod first_run;
 mod hardware;
 mod instance;
-mod lmb;
 mod mods;
 mod pcsetup;
 mod platform;
@@ -472,10 +471,6 @@ fn launch_process(
 ) -> Reply<()> {
     let quick_play = config.is_none();
     guarded_start(state, config, |config| {
-        // Play follows the engine chosen in Extras, from the window and from --play alike.
-        if kind == process::Kind::Play && config.launch.engine == "lmb" {
-            return reply(state.runner.start_lmb(app, &state.base, config));
-        }
         reply(state.runner.start(app, &state.base, config, kind, changes, quick_play))
     })
 }
@@ -501,45 +496,6 @@ fn guarded_start(
         None => reply(Config::load(&state.base))?,
     };
     start(config)
-}
-
-#[tauri::command]
-async fn lmb_info(config: Config) -> Reply<lmb::Info> {
-    async_runtime::spawn_blocking(move || reply(lmb::check(&config)))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-async fn lmb_saves(state: State<'_, Launcher>, config: Config) -> Reply<Option<lmb::SavesStatus>> {
-    let base = state.base.clone();
-    async_runtime::spawn_blocking(move || lmb::saves_status(&base, &config))
-        .await
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-async fn keep_lmb_saves(state: State<'_, Launcher>, config: Config, engine: String) -> Reply<String> {
-    let side = match engine.as_str() {
-        "vodka" => lmb::Side::Vodka,
-        "lmb" => lmb::Side::Lmb,
-        _ => return Err("Unknown game engine".into()),
-    };
-    let state = state.inner().clone();
-    async_runtime::spawn_blocking(move || {
-        let (_operation, _settings) = begin_operation(&state, "Another launcher operation is in progress")?;
-        if state.runner.busy() {
-            return Err("Stop the game before changing saves.".into());
-        }
-        reply(lmb::keep_saves(&state.base, &config, side))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-fn open_lmb_settings(config: Config) -> Reply<()> {
-    reply(lmb::open_settings(&config))
 }
 
 #[tauri::command]
@@ -731,57 +687,20 @@ async fn inspect_update_zip(larp_exe: PathBuf, zip: PathBuf) -> Reply<updater::Z
 }
 
 #[tauri::command]
-async fn check_github_update(config: Config) -> Reply<updater::github::GithubUpdate> {
+async fn check_github_update() -> Reply<updater::github::GithubUpdate> {
     platform::authorize_zip_update()?;
-    async_runtime::spawn_blocking(move || reply(updater::github::check(&config)))
+    async_runtime::spawn_blocking(|| reply(updater::github::check()))
         .await
         .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
-async fn download_github_update(
-    app: AppHandle,
-    state: State<'_, Launcher>,
-    config: Config,
-) -> Reply<updater::github::Downloaded> {
+async fn download_github_update(app: AppHandle, state: State<'_, Launcher>) -> Reply<PathBuf> {
     platform::authorize_zip_update()?;
-    let state = state.inner().clone();
-    async_runtime::spawn_blocking(move || {
-        ensure_idle(&state)?;
-        reply(updater::github::download(&app, &state.base.join("updates"), &config))
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-/// VI LMB from a picked ZIP: what it is, or None for any other ZIP.
-#[tauri::command]
-async fn inspect_lmb_zip(config: Config, zip: PathBuf) -> Reply<Option<lmb::package::Package>> {
-    platform::authorize_zip_update()?;
-    async_runtime::spawn_blocking(move || reply(lmb::package::inspect_zip(&zip, &config)))
+    let dir = state.base.join("updates");
+    async_runtime::spawn_blocking(move || reply(updater::github::download(&app, &dir)))
         .await
         .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-async fn install_lmb_zip(state: State<'_, Launcher>, config: Config, zip: PathBuf) -> Reply<lmb::package::Package> {
-    platform::authorize_zip_update()?;
-    let state = state.inner().clone();
-    async_runtime::spawn_blocking(move || {
-        ensure_idle(&state)?;
-        let _transaction = updater::begin_file_transaction().map_err(|error| error.to_string())?;
-        reply(lmb::package::install_zip(&zip, &config))
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-/// Engine files only change while no game runs.
-fn ensure_idle(state: &Launcher) -> Reply<()> {
-    if state.runner.busy() {
-        return Err("Stop the game before updating.".into());
-    }
-    Ok(())
 }
 
 #[tauri::command]
@@ -1160,12 +1079,6 @@ fn main() {
             save_bindings,
             reset_bindings,
             start_process,
-            lmb_info,
-            lmb_saves,
-            keep_lmb_saves,
-            open_lmb_settings,
-            inspect_lmb_zip,
-            install_lmb_zip,
             stop_process,
             benchmark_history,
             open_benchmark_run,

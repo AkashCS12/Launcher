@@ -46,16 +46,3 @@
 .extras-intro {
   margin: 0 0 12px;
 }
-
-.engine-status.is-ok { color: var(--ok); }
-.engine-status.is-warn { color: var(--warn); }
-.engine-status.is-danger { color: var(--danger); }
-.engine-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.engine-note { margin: 6px 0 2px; }
-.engine-status { display: block; margin-top: 2px; font-size: 12px; }
-
-.engine-pick { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-inline-end: 10px; }
-.engine-pick button { background: transparent; border: 0; color: var(--fg-muted); font: 600 12px/1 inherit; letter-spacing: .04em; padding: 9px 12px; cursor: pointer; }
-.engine-pick button.is-on { background: var(--accent); color: var(--accent-fg); }
-.engine-pick button:disabled { cursor: default; opacity: .55; }
-.engine-pick button:not(.is-on):not(:disabled):hover { color: var(--fg); }

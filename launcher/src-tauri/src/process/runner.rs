@@ -253,9 +253,6 @@ impl Runner {
             for line in crate::diagnostics::startup_gpu_lines(&hardware) {
                 output.note(line);
             }
-            if kind == Kind::Play {
-                share_saves(&base, &config, |text| output.note(text));
-            }
             let boost = (kind == Kind::Play && (config.launch.game_boost || config.launch.lean_launcher))
                 .then(|| crate::boost::Session::begin(&base, config.launch.game_boost, config.launch.lean_launcher));
             if boost.as_ref().is_some_and(crate::boost::Session::raised) {
@@ -263,9 +260,6 @@ impl Runner {
             }
             let result = runner.run(&ctx, first, &config, &root, nvidia, &mut output);
             drop(boost);
-            if kind == Kind::Play {
-                share_saves(&base, &config, |text| output.note(text));
-            }
             if kind == Kind::Play && config.launch.auto_minimize {
                 crate::tray::restore(&output.app);
             }
@@ -585,7 +579,7 @@ impl Runner {
                     exited_at = Some(Instant::now());
                     if output.status.kind == Kind::Play && output.play_time {
                         let base = output.app.state::<crate::Launcher>().base.clone();
-                        crate::playtime::record(&base, spawned.elapsed(), "vodka");
+                        crate::playtime::record(&base, spawned.elapsed());
                     }
                 }
             }
@@ -612,127 +606,6 @@ impl Runner {
             compatibility_mode: false,
             diagnostics,
         })
-    }
-}
-
-/// Keeps VODKA and LarpMoreBetter saves the same around every game. A failed share never
-/// blocks Play: the import is transactional, so both folders stay as they were.
-fn share_saves(base: &Path, config: &Config, mut note: impl FnMut(String)) {
-    match crate::lmb::sync_saves(base, config) {
-        Ok(Some(message)) => note(message),
-        Ok(None) => {}
-        Err(error) => note(format!("Shared saves skipped: {error:#}")),
-    }
-}
-
-impl Runner {
-    /// Plays with LarpMoreBetter. Its own launcher applies LMB's settings, starts its game and
-    /// waits for it, so VI only adds the Extras that work around any game: Game Boost, the tray
-    /// and play time.
-    pub fn start_lmb(&self, app: AppHandle, base: &Path, config: Config) -> Result<()> {
-        let operation = self.reserve(Kind::Play)?;
-        let attempt = self.history.lock().unwrap().begin(Kind::Play);
-        let result = self.launch_lmb(operation, attempt, app, base, config);
-        if let Err(error) = &result {
-            self.end_before_launch(attempt, error);
-        }
-        result
-    }
-
-    fn launch_lmb(&self, operation: Operation, attempt: u32, app: AppHandle, base: &Path, config: Config) -> Result<()> {
-        ensure!(cfg!(windows), "LarpMoreBetter can only be started on Windows.");
-        let info = crate::lmb::check(&config)?;
-        crate::lmb::point_at_game(&info.dir, &config.paths.game_dir)?;
-        let mut log = open_launcher_log(&base.join("logs"))?;
-        let history = self.history.clone();
-        let mut status = Status::starting(Kind::Play);
-        let note = move |log: &mut File, status: &Status, app: &AppHandle, text: String| {
-            let line = Line { source: "launcher", text };
-            let _ = writeln!(log, "[{}] {}", line.source, line.text);
-            let events = vec![crate::diagnostics::LogEvent::new(&line, status.kind, status.failed)];
-            history.lock().unwrap().record(attempt, &events, None);
-            let _ = app.emit("process-log", &events);
-        };
-        status.message = "Starting LarpMoreBetter".into();
-        let _ = app.emit("process-status", &status);
-        share_saves(&base, &config, |text| note(&mut log, &status, &app, text));
-        let launch = &config.launch;
-        let boost = (launch.game_boost || launch.lean_launcher)
-            .then(|| crate::boost::Session::begin(base, launch.game_boost, launch.lean_launcher));
-        let dir = info.dir.clone();
-        let name = if info.vi { "VI LMB" } else { "LarpMoreBetter" };
-        let mut child = match crate::lmb::play_command(&dir).spawn() {
-            Ok(child) => child,
-            Err(error) => {
-                drop(boost);
-                return Err(anyhow::Error::new(error).context("Starting LarpMoreBetter"));
-            }
-        };
-        let spawned = Instant::now();
-        note(&mut log, &status, &app, format!("Play • {name} {} • {}", info.version, dir.display()));
-        if boost.as_ref().is_some_and(crate::boost::Session::raised) {
-            note(&mut log, &status, &app, "Game Boost: Windows power mode is Best performance until the game closes.".into());
-        }
-        status.message = "Game running".into();
-        let _ = app.emit("process-status", &status);
-        let minimize = launch.auto_minimize;
-        if minimize {
-            crate::tray::hide(&app, launch.lean_launcher);
-        }
-        let play_time = launch.play_time;
-        let runner = self.clone();
-        let base = base.to_path_buf();
-        thread::spawn(move || {
-            let exit = loop {
-                if runner.active.lock().unwrap().cancelled {
-                    crate::lmb::stop(&mut child);
-                }
-                match child.try_wait() {
-                    Ok(Some(exit)) => break Ok(exit),
-                    Ok(None) => thread::sleep(Duration::from_millis(250)),
-                    Err(error) => break Err(error),
-                }
-            };
-            if play_time {
-                crate::playtime::record(&base, spawned.elapsed(), "lmb");
-            }
-            share_saves(&base, &config, |text| note(&mut log, &status, &app, text));
-            drop(boost);
-            if minimize {
-                crate::tray::restore(&app);
-            }
-            let cancelled = runner.active.lock().unwrap().cancelled;
-            status.cancelled = cancelled;
-            let message = match exit {
-                _ if cancelled => "Game stopped".to_owned(),
-                Ok(exit) if exit.success() => "LarpMoreBetter closed".to_owned(),
-                Ok(exit) => {
-                    status.failed = true;
-                    format!(
-                        "LarpMoreBetter closed with exit code {}. Its logs are in {}.",
-                        exit.code().map_or_else(|| "unknown".into(), |code| code.to_string()),
-                        dir.join("logs").display()
-                    )
-                }
-                Err(error) => {
-                    status.failed = true;
-                    format!("Waiting for LarpMoreBetter: {error}")
-                }
-            };
-            note(&mut log, &status, &app, message.clone());
-            let outcome = if status.cancelled {
-                crate::diagnostics::Outcome::Stopped
-            } else if status.failed {
-                crate::diagnostics::Outcome::Failed(message.clone())
-            } else {
-                crate::diagnostics::Outcome::Finished
-            };
-            runner.history.lock().unwrap().end(attempt, outcome);
-            operation.finish(status, message, |status| {
-                let _ = app.emit("process-status", status);
-            });
-        });
-        Ok(())
     }
 }
 

@@ -12,10 +12,7 @@ export const statements = modules.flatMap(file => [...file.statements])
 
 // The VM fixtures supply both mutable state and redraw callbacks on their global object.
 export function launcherScript(source) {
-  // Fixtures written before the LarpMoreBetter engine switch play with VODKA.
-  const engine = 'globalThis.lmbMode ??= () => false; globalThis.lmbReady ??= () => false;' +
-    ' globalThis.refreshLmb ??= async () => {}; globalThis.refreshLmbView ??= async () => {}; globalThis.launchLmb ??= async () => {}\n'
-  return ts.transpileModule('const state = globalThis, views = globalThis\n' + engine + source, {
+  return ts.transpileModule('const state = globalThis, views = globalThis\n' + source, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText
 }

@@ -1,5 +1,4 @@
 import { backendText } from './backend-text'
-import { refreshLmbView } from './engine'
 import { icons } from './controls'
 import { closeDropdown, dropdownTarget, syncDropdowns } from './dropdown'
 import { setNotice } from './feedback'
@@ -7,7 +6,7 @@ import { t } from './i18n'
 import { flushPendingWrites } from './pages/settings'
 import { el, formatBytes, isBusyProcess, tx } from './render'
 import { state } from './state'
-import { type GithubUpdate, type LmbPackage, type SavedVersion, type UpdateInfo, type ZipUpdate } from './types'
+import { type GithubUpdate, type SavedVersion, type UpdateInfo, type ZipUpdate } from './types'
 import { esc } from './ui'
 import { views } from './views'
 import { invoke } from '@tauri-apps/api/core'
@@ -359,48 +358,7 @@ async function updateFromZip(): Promise<void> {
   })
   const zip = Array.isArray(picked) ? picked[0] : picked
   if (!zip || state.updateInstalling) return
-  let lmb: LmbPackage | null
-  try {
-    lmb = await invoke<LmbPackage | null>('inspect_lmb_zip', { config: state.config, zip })
-  } catch (error) {
-    setNotice(error, true)
-    return
-  }
-  if (lmb) reviewLmbZip(zip, lmb)
-  else await reviewZip(zip)
-}
-
-// VI LMB installs beside VI without a restart. Its settings, saves and shader cache stay.
-function reviewLmbZip(zip: string, lmb: LmbPackage): void {
-  choose(
-    tx('Install VI LMB v{0}?', lmb.version),
-    `<p><bdi dir="ltr">${esc(lmb.dir)}</bdi></p>
-    <p>${lmb.installed === lmb.tree ? tx('This VI LMB build is already installed. Installing it again repairs its files.') : tx('Its files are checked against the hashes inside the package first. Your LMB settings, saves and shader cache stay.')}</p>`,
-    tx('Install'),
-    () => void installLmbZip(zip),
-  )
-}
-
-async function installLmbZip(zip: string): Promise<void> {
-  if (state.updateInstalling || updateBlocked()) return
-  setUpdateEditingLocked(true)
-  state.updateProgress = { stage: 'installing', message: 'Installing VI LMB…', bytes: 0, total: null }
-  views.updateChrome()
-  try {
-    const done = await invoke<LmbPackage>('install_lmb_zip', { config: state.config, zip })
-    lmbInstalled(done)
-  } catch (error) {
-    setNotice(error, true)
-  } finally {
-    setUpdateEditingLocked(false)
-    state.updateProgress = undefined
-    views.updateChrome()
-  }
-}
-
-function lmbInstalled(done: LmbPackage): void {
-  setNotice(t('VI LMB v{0} is installed.', done.version))
-  void refreshLmbView()
+  await reviewZip(zip)
 }
 
 function changeNote(info: ZipUpdate): string {
@@ -575,7 +533,7 @@ async function updateFromGithub(): Promise<void> {
   drawUpdateUi()
   let found: GithubUpdate
   try {
-    found = await invoke<GithubUpdate>('check_github_update', { config: state.config })
+    found = await invoke<GithubUpdate>('check_github_update')
   } catch (error) {
     setNotice(error, true)
     return
@@ -583,21 +541,14 @@ async function updateFromGithub(): Promise<void> {
     state.updateChecking = false
     drawUpdateUi()
   }
-  const lmb = found.lmb
-  if (!found.available && !lmb) {
+  if (!found.available) {
     setNotice(t('You have the latest build ({0}).', found.title))
     return
   }
   const date = found.published ? new Date(found.published).toLocaleDateString() : ''
-  const size = (found.available ? found.size : 0) + (lmb?.size ?? 0)
-  const parts = [
-    found.available ? tx('VI Launcher: a newer build.') : '',
-    lmb ? (lmb.installed ? tx('VI LMB: a newer build, installed right away without a restart.') : tx('VI LMB: not installed yet. It is installed next to VI, right away.')) : '',
-  ].filter(Boolean)
   choose(
-    found.available ? tx('Download {0}?', found.title) : tx('Update VI LMB?'),
-    `<p>${tx('A newer build is on GitHub.')} ${date ? esc(date) + ' · ' : ''}${esc(formatBytes(size))}</p>
-    <ul>${parts.map(part => `<li>${part}</li>`).join('')}</ul>
+    tx('Download {0}?', found.title),
+    `<p>${tx('A newer build is on GitHub.')} ${date ? esc(date) + ' · ' : ''}${esc(formatBytes(found.size))}</p>
     <p>${tx('It is checked against SHA256SUMS.txt from the same release before anything is installed.')}</p>`,
     tx('Download'),
     () => void downloadGithub(),
@@ -609,16 +560,9 @@ async function downloadGithub(tag?: string): Promise<void> {
   setUpdateEditingLocked(true)
   state.updateProgress = { stage: 'downloading', message: 'Downloading update…', bytes: 0, total: null }
   views.updateChrome()
-  let zip: string | null
-  let lmb: LmbPackage | null = null
+  let zip: string
   try {
-    if (tag) {
-      zip = await invoke<string>('download_github_version', { tag })
-    } else {
-      const got = await invoke<{ zip: string | null; lmb: LmbPackage | null }>('download_github_update', { config: state.config })
-      zip = got.zip
-      lmb = got.lmb
-    }
+    zip = tag ? await invoke<string>('download_github_version', { tag }) : await invoke<string>('download_github_update')
   } catch (error) {
     setNotice(error, true)
     return
@@ -627,8 +571,7 @@ async function downloadGithub(tag?: string): Promise<void> {
     state.updateProgress = undefined
     views.updateChrome()
   }
-  if (lmb) lmbInstalled(lmb)
-  if (zip) await reviewZip(zip)
+  await reviewZip(zip)
 }
 
 async function installZip(zip: string): Promise<void> {

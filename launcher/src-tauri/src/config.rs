@@ -27,9 +27,6 @@ pub const THEME_TOKENS: &[&str] = &[
     "danger",
 ];
 
-/// Engines Play can start: VODKA through VI.exe, or LarpMoreBetter through its own launcher.
-pub const ENGINES: &[&str] = &["vodka", "lmb"];
-
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Paths {
@@ -41,8 +38,6 @@ pub struct Paths {
     pub shader_replace: PathBuf,
     /// Extra mods folder (`LARP_MODS_DIR`), searched before `mods` beside vodka.exe.
     pub mods_dir: PathBuf,
-    /// LarpMoreBetter folder (the one holding larp-launcher.exe), used when `launch.engine` is "lmb".
-    pub lmb_dir: PathBuf,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
@@ -117,10 +112,6 @@ pub struct LaunchOptions {
     pub recording_check: bool,
     /// Extras: count time played.
     pub play_time: bool,
-    /// Extras: which engine Play starts, "vodka" (VI.exe) or "lmb" (LarpMoreBetter). Kept per machine.
-    pub engine: String,
-    /// Extras: keep VODKA and LarpMoreBetter game saves the same. Kept per machine.
-    pub share_saves: bool,
     pub game_language: String,
     pub ultrawide: bool,
     pub disable_native_mods: bool,
@@ -159,8 +150,6 @@ impl LaunchOptions {
             auto_minimize: defaults.auto_minimize,
             auto_runtimes: defaults.auto_runtimes,
             gpu_crash_diagnostics: defaults.gpu_crash_diagnostics,
-            engine: defaults.engine,
-            share_saves: defaults.share_saves,
             ..self.clone()
         }
     }
@@ -178,8 +167,6 @@ impl LaunchOptions {
             auto_minimize: local.auto_minimize,
             auto_runtimes: local.auto_runtimes,
             gpu_crash_diagnostics: local.gpu_crash_diagnostics,
-            engine: local.engine.clone(),
-            share_saves: local.share_saves,
             ..self.clone()
         }
     }
@@ -214,8 +201,6 @@ impl Default for LaunchOptions {
             memory_hints: true,
             recording_check: true,
             play_time: true,
-            engine: ENGINES[0].into(),
-            share_saves: true,
             game_language: "auto".into(),
             ultrawide: false,
             disable_native_mods: false,
@@ -632,10 +617,6 @@ impl Config {
         ensure!(
             options.mip_bias.is_none_or(f32::is_finite),
             "Mip bias must be a finite number"
-        );
-        ensure!(
-            ENGINES.contains(&options.engine.as_str()),
-            "Choose VODKA or LarpMoreBetter as the game engine"
         );
         ensure!(
             PREPARE_MODES.contains(&options.prepare_mode.as_str()),

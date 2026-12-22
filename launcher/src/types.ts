@@ -62,10 +62,6 @@ export interface LaunchOptions {
   memoryHints: boolean
   recordingCheck: boolean
   playTime: boolean
-  /** Extras: the engine Play starts. Kept per machine, never in profiles. */
-  engine: 'vodka' | 'lmb'
-  /** Extras: VI copies the newer saves to the other engine around every game. */
-  shareSaves: boolean
   gameLanguage: string
   ultrawide: boolean
   disableNativeMods: boolean
@@ -131,7 +127,7 @@ export interface Config {
   linux?: LinuxOptions
   rainFixDefaultV090: boolean
   rememberWindowState: boolean
-  paths: Paths & { lmbDir?: string }
+  paths: Paths
   launch: LaunchOptions
   activeProfile: string
   profiles: Record<string, { launch: LaunchOptions; settings: Values }>
@@ -205,14 +201,6 @@ export interface GithubUpdate {
   size: number
   current: string | null
   notes: string | null
-  lmb?: { tree: string; installed: string | null; size: number } | null
-}
-
-export interface LmbPackage {
-  version: string
-  tree: string
-  installed: string | null
-  dir: string
 }
 
 export interface UpdateInfo {
@@ -381,19 +369,4 @@ export interface PlayStats {
   lastSeconds: number
   longestSeconds: number
   lastEnded: number | null
-  engines?: Record<string, { seconds: number; sessions: number }>
-  lastEngine?: string | null
-}
-
-export interface LmbSaves {
-  state: 'none' | 'same' | 'pending' | 'conflict'
-  vodkaSlots: number
-  lmbSlots: number
-}
-
-export interface LmbInfo {
-  version: string
-  configured: boolean
-  vi: boolean
-  dir: string
 }
