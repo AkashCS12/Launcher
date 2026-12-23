@@ -19,16 +19,34 @@ export interface ModList {
 export interface LibraryMod {
   id: string; name: string; version: string; author: string; license: string; summary: string
   zip: string; size: number; source: 'github' | 'zip'; installer: boolean
-  installed: string | null; found: string | null; missing: string[]
+  installed: string | null; relayout: boolean; found: string | null; missing: string[]
 }
+
+export interface VanillaStatus { found: string[]; backup: string | null }
 
 function megabytes(bytes: number): string {
   return bytes >= 1 << 20 ? `${(bytes / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
 /** One-click mods VI checked, above the folder lists. */
-export function renderLibrary(mods: LibraryMod[] | undefined, firewall: boolean | null | undefined, busy: boolean): string {
-  if (!mods) return ''
+function renderVanilla(vanilla: VanillaStatus | null | undefined, busy: boolean): string {
+  if (!vanilla) return ''
+  const count = vanilla.found.length
+  const text = count
+    ? t('{0} mod files and folders are installed beside VI.exe. Remove all mods moves every one of them into a backup folder, so the game runs vanilla. Nothing is deleted.', count)
+    : t('No mods are installed. The game runs vanilla.')
+  const kept = vanilla.backup ? `<p>${esc(t('Mods removed earlier are kept in VI-mod-backups: {0}', vanilla.backup))}</p>` : ''
+  return `<div class="mod-folder library-vanilla">
+      <div><strong>${esc(t('Vanilla game'))}</strong><p>${esc(text)}</p>${kept}</div>
+      <div class="mod-buttons">
+        ${vanilla.backup ? `<button type="button" class="btn ghost" data-action="vanilla-restore" ${busy ? 'disabled' : ''}>${esc(t('Put mods back'))}</button>` : ''}
+        ${count ? `<button type="button" class="btn danger" data-action="vanilla-strip" ${busy ? 'disabled' : ''}>${esc(t('Remove all mods'))}</button>` : ''}
+      </div>
+    </div>`
+}
+
+export function renderLibrary(mods: LibraryMod[] | undefined, firewall: boolean | null | undefined, busy: boolean, vanilla?: VanillaStatus | null): string {
+  if (!mods) return renderVanilla(vanilla, busy)
   const rows = mods.map(mod => {
     const current = mod.installed === mod.version
     const where = mod.source === 'github'
@@ -39,7 +57,7 @@ export function renderLibrary(mods: LibraryMod[] | undefined, firewall: boolean 
       : ''
     const needs = mod.missing.length ? t('Needs {0}', mod.missing.join(', ')) : ''
     const action = mod.installed && current && !mod.installer ? 'library-reinstall' : 'library-install'
-    const label = mod.installed && !current ? t('Update') : mod.installed && !mod.installer ? t('Reinstall') : t('Install')
+    const label = mod.relayout ? t('Move to VISE') : mod.installed && !current ? t('Update') : mod.installed && !mod.installer ? t('Reinstall') : t('Install')
     return `<div class="library-row" data-library-id="${esc(mod.id)}">
       <div class="library-info">
         <strong><bdi>${esc(mod.name)}</bdi> <span class="library-version"><bdi dir="ltr">${esc(mod.version)}</bdi></span></strong>
@@ -63,6 +81,7 @@ export function renderLibrary(mods: LibraryMod[] | undefined, firewall: boolean 
   return `<section class="mod-group library">
     <h2>${esc(t('Mod library'))}</h2>
     <p class="mod-note">${esc(t('Checked by VI and pinned to one release each. Install puts the files beside VI.exe and backs up anything it replaces; Remove puts it back.'))}</p>
+    ${renderVanilla(vanilla, busy)}
     ${rows}
     ${wall}
   </section>`

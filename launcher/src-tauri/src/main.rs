@@ -11,6 +11,7 @@ mod hardware;
 mod instance;
 mod firewall;
 mod mod_library;
+mod vanilla;
 mod mods;
 mod pcsetup;
 mod platform;
@@ -912,6 +913,29 @@ async fn remove_library_mod(state: State<'_, Launcher>, config: Config, id: Stri
 }
 
 #[tauri::command]
+async fn vanilla_status(config: Config) -> Reply<vanilla::Status> {
+    async_runtime::spawn_blocking(move || reply(vanilla::status(&config)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn remove_all_mods(state: State<'_, Launcher>, config: Config) -> Reply<vanilla::Outcome> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || change_mod(&state, || vanilla::strip(&state.base, &config)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn restore_all_mods(state: State<'_, Launcher>, config: Config) -> Reply<vanilla::Outcome> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || change_mod(&state, || vanilla::restore(&state.base, &config)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn game_firewall(config: Config) -> Reply<bool> {
     async_runtime::spawn_blocking(move || reply(firewall::blocked(&config)))
         .await
@@ -1138,6 +1162,9 @@ fn main() {
             open_cache,
             list_mods,
             mod_library,
+            vanilla_status,
+            remove_all_mods,
+            restore_all_mods,
             game_firewall,
             set_game_firewall,
             install_library_mod,
