@@ -2163,4 +2163,5 @@ export default {
   "Windows Firewall blocks VI.exe, so no mod inside the game can go online.": "Windows ファイアウォールが VI.exe をブロックしているため、ゲーム内の Mod はオンラインになれません。",
   "ZIP found in Downloads": "ダウンロードに ZIP があります",
   "VI opens the mod's own uninstaller, which puts back the game files it changed.": "VI は Mod 独自のアンインストーラーを開きます。変更したゲームファイルはそれが元に戻します。",
+  "Remove": "削除",
 } satisfies Record<string, string>

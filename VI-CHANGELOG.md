@@ -2,6 +2,14 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.8.1-vi2 · Mod library, VODKA 0.8.1 (2026-12-23)
+- Stays on VODKA 0.8.1 with the same VI.exe as before, byte for byte, so your shader cache is used as is.
+- LarpMoreBetter is removed: no engine switch, no shared saves, no VI LMB. Your saves, settings and caches are untouched.
+- Mods → Mod library: one-click Install, Update and Remove for mods VI checked, each pinned to one release by SHA-256. Kerosene 0.14.5 (MIT) downloads from VI's GitHub. GoreVI + Brutal Fistfights, TAMED, Homestead, Leonida Outfitters and NativeQuit install from the ZIP you downloaded from their author: VI finds it in Downloads, or you choose it. Every file it replaces is backed up, and Remove puts it back.
+- Mods → Keep the game offline: a Windows Firewall rule (one permission prompt) blocks VI.exe and every mod inside it from the internet.
+- Check GitHub for updates stays on VI 0.8.1 builds, so it never moves you to 0.9.0. Other versions can still install any build.
+- Versions carry a VI revision (0.8.1-vi2), and Other versions shows a build's changes from the ! next to it, in a fixed box that scrolls.
+
 ## VI Launcher 0.8.1 (2026-12-19)
 - Engine updated to VODKA 0.8.1 (0.8.0 plus a launcher hotfix). New from upstream: redesigned launcher with a top navigation bar, F9/F10 in-game overlays, console-quality presets, automatic install of the runtimes your GPU needs, a DXR (ray tracing) check, and a PC Setup review where system changes like the pagefile ask for your admin approval once.
 - Shader cache: upgrading from 0.7.7 keeps it. Only some NVIDIA shaders changed, so expect a short shader pass on the first launch.

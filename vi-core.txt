@@ -1,4 +1,5 @@
-# The official VODKA core VI ships as VI.exe, from the official-core branch.
-path=vodka-0.9.0/vodka.exe
-sha256=815b6ab5012f08f1cb6d917ce56204da7303aa794b2c5ef74b22354ab74ecb87
-build_id=e71f45ab581e-20261222045308
+# The core VI ships as VI.exe, from the official-core branch: VI 0.8.1's own build,
+# kept byte for byte so existing shader caches stay valid.
+path=vi-0.8.1/VI.exe
+sha256=228f7dd936cae60ebc0761cb207469038348e6b32235ea1ff105713619f82197
+build_id=0b5a8330349d-20261219131913

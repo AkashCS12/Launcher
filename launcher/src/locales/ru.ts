@@ -2275,4 +2275,5 @@ export default {
   "Windows Firewall blocks VI.exe, so no mod inside the game can go online.": "Брандмауэр Windows блокирует VI.exe, поэтому ни один мод в игре не выйдет в сеть.",
   "ZIP found in Downloads": "ZIP найден в «Загрузках»",
   "VI opens the mod's own uninstaller, which puts back the game files it changed.": "VI откроет собственный деинсталлятор мода, который вернёт изменённые файлы игры.",
+  "Remove": "Удалить",
 } satisfies Record<string, string>

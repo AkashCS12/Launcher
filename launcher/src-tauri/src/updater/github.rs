@@ -102,7 +102,7 @@ fn api<T: serde::de::DeserializeOwned>(client: &Client, path: &str) -> Result<T>
 }
 
 /// The VODKA version whose VI builds this one updates to; `None` follows the newest release.
-pub const TRACK: Option<&str> = None;
+pub const TRACK: Option<&str> = Some("0.8.1");
 
 fn latest(client: &Client) -> Result<Release> {
     let Some(track) = TRACK else { return api(client, "releases/latest") };

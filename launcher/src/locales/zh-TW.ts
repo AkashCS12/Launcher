@@ -2255,4 +2255,5 @@ export default {
   "Windows Firewall blocks VI.exe, so no mod inside the game can go online.": "Windows 防火牆阻止了 VI.exe，遊戲中的模組都無法連網。",
   "ZIP found in Downloads": "在「下載」中找到了 ZIP",
   "VI opens the mod's own uninstaller, which puts back the game files it changed.": "VI 會開啟模組內建的解除安裝程式，由它放回被變更的遊戲檔案。",
+  "Remove": "移除",
 } satisfies Record<string, string>

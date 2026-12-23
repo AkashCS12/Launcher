@@ -2230,4 +2230,5 @@ export default {
   "Windows Firewall blocks VI.exe, so no mod inside the game can go online.": "Windows 방화벽이 VI.exe를 차단하므로 게임 안의 모드는 온라인에 연결할 수 없습니다.",
   "ZIP found in Downloads": "다운로드 폴더에서 ZIP을 찾았습니다",
   "VI opens the mod's own uninstaller, which puts back the game files it changed.": "VI가 모드 자체의 제거 프로그램을 엽니다. 바뀐 게임 파일은 그 프로그램이 되돌립니다.",
+  "Remove": "제거",
 } satisfies Record<string, string>

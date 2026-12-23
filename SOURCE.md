@@ -37,7 +37,7 @@ To compare with upstream:
 
 ## VI.exe
 
-Since 0.8.1-vi2, VI.exe is the official VODKA v0.8.1 `vodka.exe`, unchanged. It is kept on the
-`official-core` branch, and every build checks it against the SHA-256 and build ID in `vi-core.txt`
-before packaging it. The launcher is built from this branch with the same build ID, so the two pair.
-The official release is built with profile-guided optimization from the same v0.8.1 source.
+Since 0.8.1-vi2, VI.exe is the core earlier VI 0.8.1 releases shipped (build 0b5a8330349d-20261219131913),
+unchanged, so existing shader caches stay valid. It is kept on the `official-core` branch, and every build
+checks it against the SHA-256 and build ID in `vi-core.txt` before packaging it. The launcher is built
+with the same build ID, so the two pair.

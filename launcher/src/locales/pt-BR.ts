@@ -2021,4 +2021,5 @@ export default {
   "Windows Firewall blocks VI.exe, so no mod inside the game can go online.": "O Firewall do Windows bloqueia o VI.exe, então nenhum mod do jogo fica online.",
   "ZIP found in Downloads": "ZIP encontrado em Downloads",
   "VI opens the mod's own uninstaller, which puts back the game files it changed.": "O VI abre o desinstalador do próprio mod, que restaura os arquivos do jogo que ele alterou.",
+  "Remove": "Remover",
 } satisfies Record<string, string>

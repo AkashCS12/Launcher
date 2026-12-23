@@ -2021,4 +2021,5 @@ export default {
   "Windows Firewall blocks VI.exe, so no mod inside the game can go online.": "Windows Güvenlik Duvarı VI.exe’yi engelliyor; oyundaki hiçbir mod çevrimiçi olamaz.",
   "ZIP found in Downloads": "ZIP İndirilenler’de bulundu",
   "VI opens the mod's own uninstaller, which puts back the game files it changed.": "VI, modun kendi kaldırıcısını açar; o da değiştirdiği oyun dosyalarını geri koyar.",
+  "Remove": "Kaldır",
 } satisfies Record<string, string>
