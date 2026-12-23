@@ -1,6 +1,6 @@
 {
  "schema": "vi.mod-catalog.v1",
- "revision": 2,
+ "revision": 3,
  "mods": [
   {
    "id": "kerosene",
@@ -8,7 +8,7 @@
    "version": "0.14.5-alpha",
    "author": "ACDevkit",
    "license": "MIT",
-   "summary": "Story-mode mod menu (F4) with ViceHook, the loader other mods here use. Without VISE; with VISE, install VISE + Kerosene instead.",
+   "summary": "Story-mode mod menu (F4) with ViceHook, the loader other mods here use. Not with VISE: there, each controller press counts twice.",
    "zip": "Kerosene-0.14.5-alpha-larp.zip",
    "size": 11870655,
    "sha256": "499cdbd3e5a0d3d32eba5689a3531c4bdc996dbf641d42320f0de3c4d23463ea",
@@ -49,7 +49,7 @@
    "version": "Feedback patch",
    "author": "GoreVI authors",
    "license": "Author's terms",
-   "summary": "Dismemberment and heavier fistfights, as Kerosene addons.",
+   "summary": "Dismemberment with slow motion on heavy-weapon kills, and heavier unarmed fights. Works on its own; settings in GoreVI.ini and BrutalFistfightsVI.ini in the mods folder.",
    "zip": "GoreVIBrutalFistfights-FeedbackPatch.zip",
    "size": 60880,
    "sha256": "e505e481bad7273d6dad46f4322429765937bc86e732f4f39aef02cc2c832eb8",
@@ -71,7 +71,7 @@
    "version": "0.7.44 beta",
    "author": "eyedeuh (Veil Studios)",
    "license": "Author's terms: no re-uploads",
-   "summary": "Adopt and command pets and wild animals.",
+   "summary": "Adopt and command pets and wild animals: a PETS tab in the weapon wheel (Come, Stay, Sit, Fetch, Attack, Tricks).",
    "zip": "TAMED-0-7-44-beta.zip",
    "size": 1853698,
    "sha256": "aebdc1912b6c8b80ee585c5be1450e9451361b86d0c0e997eefb10ec5318b93c",
@@ -94,7 +94,7 @@
    "version": "0.3.0",
    "author": "seven",
    "license": "Author's terms",
-   "summary": "Buy, furnish and live in homes and garages (H, or both sticks in).",
+   "summary": "Buy, furnish and live in homes and garages (H, or both sticks in). Not with VISE: it does not start there.",
    "zip": "Homestead-0-3-0.zip",
    "size": 80059869,
    "sha256": "08a3ebc6af29665ce96ddb589edecca7ee5920f26d59d7dc57b29962b96c76b1",
@@ -161,11 +161,11 @@
   },
   {
    "id": "vise",
-   "name": "VISE + Kerosene",
-   "version": "0.9.1 + Kerosene 0.14.0",
+   "name": "VISE",
+   "version": "0.9.1",
    "author": "letilav0",
    "license": "MIT",
-   "summary": "VISE 0.9.1 with the Kerosene it was built with (0.14.0), both put in place by VISE's own installer, so they share one ViceHook. Needed by VI Emotes and NativeQuit; Leonida Outfitters is tested on it. While it is in, don't install Kerosene 0.14.5 from this list.",
+   "summary": "Script extender that VI Emotes and NativeQuit need; Leonida Outfitters is tested on this version. Not with Kerosene or Homestead: under VISE, Kerosene counts each controller press twice and Homestead does not start.",
    "zip": "VISE-Runner-Bundle-0.9.1-windows-x64.zip",
    "size": 15568918,
    "sha256": "22237d6acde43eb4e04fc2fcad8d23ce2191569620d764fead37f52ffe84a0b9",
@@ -177,7 +177,7 @@
     "/install",
     "{core}",
     "-Menu",
-    "kerosene"
+    "vise"
    ],
    "uninstall": [
     "VISE-Runner-Bundle-0.9.1-windows-x64/Install-VISE.cmd",
