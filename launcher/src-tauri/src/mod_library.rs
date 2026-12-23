@@ -1,15 +1,17 @@
 //! Mod library: audited mods VI installs with one click.
 //!
-//! Every mod is pinned to one release ZIP by size and SHA-256. Mods whose licence allows
-//! redistribution are downloaded from the `mod-library` branch of VI's own repository. The
-//! others are read from the ZIP the player downloaded from the author, found in Downloads or
-//! picked by hand. Files go beside VI.exe; whatever they replace is backed up first and put
-//! back on Remove.
+//! The list lives in a catalog file (`catalog/mods.json`), built into VI. "Check for new mods"
+//! fetches a newer copy from the `mod-library` branch of VI's own repository, so a mod can be
+//! added without a new launcher build. Every mod is pinned to one release ZIP by size and
+//! SHA-256. A ZIP comes from VI's repository when its licence allows that, from the author's
+//! own GitHub release, or from the copy the player downloaded (found in Downloads or picked by
+//! hand). Files go beside VI.exe; whatever they replace is backed up first and put back on
+//! Remove.
 
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
@@ -20,169 +22,186 @@ use crate::config::Config;
 
 const LIBRARY_BRANCH: &str = "mod-library";
 const MANIFEST: &str = "installed.json";
+const CATALOG_FILE: &str = "catalog.json";
+const CATALOG_SCHEMA: &str = "vi.mod-catalog.v1";
+const BUILT_IN: &str = include_str!("../catalog/mods.json");
 const MAX_ZIP: u64 = 512 << 20;
 const MAX_TOTAL: u64 = 2 << 30;
+const MAX_CATALOG: u64 = 1 << 20;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
 enum Kind {
     /// Files copied into place.
     Files,
-    /// The mod builds its files from the game; VI starts its own installer.
+    /// The mod ships its own installer; VI unpacks it and starts it.
     Installer,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
 enum Need {
-    /// ViceHook in `mods` (Kerosene brings it).
-    ViceHook,
+    /// ViceHook: Kerosene's, or VISE's.
+    Vicehook,
     /// VISE beside VI.exe.
     Vise,
+    /// No mods installed the plain ViceHook way (VISE replaces that loader).
+    Clean,
 }
 
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct Entry {
-    id: &'static str,
-    name: &'static str,
-    version: &'static str,
-    author: &'static str,
-    license: &'static str,
-    summary: &'static str,
-    zip: &'static str,
+    id: String,
+    name: String,
+    version: String,
+    author: String,
+    license: String,
+    summary: String,
+    zip: String,
     size: u64,
-    sha256: &'static str,
+    sha256: String,
     /// Path on the library branch when the licence allows VI to host it.
-    hosted: Option<&'static str>,
+    #[serde(default)]
+    hosted: Option<String>,
+    /// The author's own GitHub release asset.
+    #[serde(default)]
+    url: Option<String>,
+    /// The author's release page, for the player.
+    #[serde(default)]
+    page: Option<String>,
     kind: Kind,
     /// ZIP path (a file, or a folder ending in `/`) → path beside VI.exe.
-    files: &'static [(&'static str, &'static str)],
+    #[serde(default)]
+    files: Vec<(String, String)>,
     /// ZIP paths never installed: the mod's own online updaters.
-    skip: &'static [&'static str],
-    needs: &'static [Need],
+    #[serde(default)]
+    skip: Vec<String>,
+    #[serde(default)]
+    needs: Vec<Need>,
     /// VISE plugins go to VISE's plugins folder instead of `mods`.
+    #[serde(default)]
     vise_plugin: bool,
     /// ViceHook mods: with VISE installed they go to its plugins folder, as VISE's own
     /// installer moves them, and VISE's ViceHook replaces the one Kerosene brings.
+    #[serde(default)]
     vicehook_mod: bool,
+    /// Installer kind: the script inside the ZIP and its arguments. `{core}` is VI's folder,
+    /// `{exe}` is VI.exe.
+    #[serde(default)]
+    install: Vec<String>,
+    #[serde(default)]
+    uninstall: Vec<String>,
+    /// Wait for the installer and report how it ended (for installers that ask nothing).
+    #[serde(default)]
+    wait: bool,
 }
 
-const CATALOG: &[Entry] = &[
-    Entry {
-        id: "kerosene",
-        name: "Kerosene",
-        version: "0.14.5-alpha",
-        author: "ACDevkit",
-        license: "MIT",
-        summary: "Story-mode mod menu (F4) with ViceHook, the loader other mods here use.",
-        zip: "Kerosene-0.14.5-alpha-larp.zip",
-        size: 11_870_655,
-        sha256: "499cdbd3e5a0d3d32eba5689a3531c4bdc996dbf641d42320f0de3c4d23463ea",
-        hosted: Some("kerosene/Kerosene-0.14.5-alpha-larp.zip"),
-        kind: Kind::Files,
-        files: &[
-            ("bin/xinput1_4.dll", "xinput1_4.dll"),
-            ("mods/ViceHook.dll", "mods/ViceHook.dll"),
-            ("mods/Kerosene.asi", "mods/Kerosene.asi"),
-            ("mods/Kerosene/", "mods/Kerosene/"),
-            ("licenses/", "mods/Kerosene/licenses/"),
-        ],
-        skip: &["mods/Kerosene/update.bat", "mods/Kerosene/update.sh", "mods/Kerosene/updater/"],
-        needs: &[],
-        vise_plugin: false,
-        vicehook_mod: true,
-    },
-    Entry {
-        id: "gorevi-brutal-fistfights",
-        name: "GoreVI + Brutal Fistfights",
-        version: "Feedback patch",
-        author: "GoreVI authors",
-        license: "Author's terms",
-        summary: "Dismemberment and heavier fistfights, as Kerosene addons.",
-        zip: "GoreVIBrutalFistfights-FeedbackPatch.zip",
-        size: 60_880,
-        sha256: "e505e481bad7273d6dad46f4322429765937bc86e732f4f39aef02cc2c832eb8",
-        hosted: None,
-        kind: Kind::Files,
-        files: &[("GoreVI+BrutalFistfights-FeedbackPatch/", "mods/")],
-        skip: &[],
-        needs: &[Need::ViceHook],
-        vise_plugin: false,
-        vicehook_mod: true,
-    },
-    Entry {
-        id: "tamed",
-        name: "TAMED",
-        version: "0.7.44 beta",
-        author: "eyedeuh (Veil Studios)",
-        license: "Author's terms: no re-uploads",
-        summary: "Adopt and command pets and wild animals.",
-        zip: "TAMED-0-7-44-beta.zip",
-        size: 1_853_698,
-        sha256: "aebdc1912b6c8b80ee585c5be1450e9451361b86d0c0e997eefb10ec5318b93c",
-        hosted: None,
-        kind: Kind::Files,
-        files: &[("TAMED.asi", "mods/TAMED.asi"), ("TAMED/", "mods/TAMED/")],
-        skip: &[],
-        needs: &[],
-        vise_plugin: false,
-        vicehook_mod: true,
-    },
-    Entry {
-        id: "homestead",
-        name: "Homestead",
-        version: "0.3.0",
-        author: "seven",
-        license: "Author's terms",
-        summary: "Buy, furnish and live in homes and garages (H, or both sticks in).",
-        zip: "Homestead-0-3-0.zip",
-        size: 80_059_869,
-        sha256: "08a3ebc6af29665ce96ddb589edecca7ee5920f26d59d7dc57b29962b96c76b1",
-        hosted: None,
-        kind: Kind::Files,
-        files: &[("homestead.dll", "mods/homestead.dll"), ("Homestead/", "mods/Homestead/")],
-        skip: &[],
-        needs: &[],
-        vise_plugin: false,
-        vicehook_mod: false,
-    },
-    Entry {
-        id: "leonida-outfitters",
-        name: "Leonida Outfitters",
-        version: "2.0.0",
-        author: "SirReborn",
-        license: "Author's terms: no re-uploads",
-        summary: "24,000 more clothes, a salon and a tattoo parlor. Its own installer builds them from your game.",
-        zip: "leonida-outfitters-2-0-0.zip",
-        size: 43_239_112,
-        sha256: "84e1ee30fc900410393bd21ae1a1b230973c3c932714350d844a890b9f846e24",
-        hosted: None,
-        kind: Kind::Installer,
-        files: &[],
-        skip: &[],
-        needs: &[Need::ViceHook],
-        vise_plugin: false,
-        vicehook_mod: false,
-    },
-    Entry {
-        id: "nativequit",
-        name: "NativeQuit",
-        version: "0.4.2",
-        author: "0xAuro",
-        license: "Author's terms",
-        summary: "Quit Game in the pause menu, with Save and quit. A VISE plugin.",
-        zip: "NativeQuit-v0-4-2.zip",
-        size: 234_642,
-        sha256: "93f824bfd40ac62a85f7f5f90f7a7b3add2c4756d98fdb4c8cb1026369e07ab6",
-        hosted: None,
-        kind: Kind::Files,
-        files: &[("NativeQuit.asi", "NativeQuit.asi"), ("NativeQuit.ini", "NativeQuit.ini")],
-        skip: &[],
-        needs: &[Need::Vise],
-        vise_plugin: true,
-        vicehook_mod: false,
-    },
-];
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Catalog {
+    schema: String,
+    revision: u32,
+    mods: Vec<Entry>,
+}
 
-fn entry(id: &str) -> Result<&'static Entry> {
-    CATALOG.iter().find(|e| e.id == id).with_context(|| format!("{id} is not in the mod library"))
+fn simple(text: &str, max: usize, extra: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= max
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || extra.contains(c))
+}
+
+fn https_github(url: &str, releases: bool) -> bool {
+    url.starts_with("https://github.com/")
+        && (!releases || url.contains("/releases/download/"))
+        && !url.contains("..")
+        && url.chars().all(|c| c.is_ascii_graphic())
+}
+
+fn check_args(args: &[String], kind: &str) -> Result<()> {
+    let (script, rest) = args.split_first().with_context(|| format!("no {kind} script"))?;
+    let script = clean(script).with_context(|| format!("unsafe {kind} script path"))?;
+    let lower = script.to_ascii_lowercase();
+    ensure!(lower.ends_with(".bat") || lower.ends_with(".cmd"), "the {kind} script must be a .bat or .cmd");
+    for arg in rest {
+        ensure!(
+            arg == "{core}" || arg == "{exe}" || (simple(arg, 40, "/_.=+-") && !arg.contains("..")),
+            "unsafe {kind} argument: {arg}"
+        );
+    }
+    Ok(())
+}
+
+impl Catalog {
+    fn parse(text: &str) -> Result<Self> {
+        let catalog: Catalog = serde_json::from_str(text).context("The mod list is not valid")?;
+        catalog.check()?;
+        Ok(catalog)
+    }
+
+    fn check(&self) -> Result<()> {
+        ensure!(self.schema == CATALOG_SCHEMA, "Unknown mod list format {}", self.schema);
+        let mut ids = BTreeSet::new();
+        for e in &self.mods {
+            let id = &e.id;
+            ensure!(simple(id, 40, "-") && id.chars().all(|c| !c.is_ascii_uppercase()), "bad mod id {id}");
+            ensure!(ids.insert(id.clone()), "mod {id} is listed twice");
+            ensure!(simple(&e.version, 40, " ._+-"), "{id}: bad version");
+            for text in [&e.name, &e.author, &e.license] {
+                ensure!(!text.trim().is_empty() && text.len() <= 80, "{id}: bad name, author or licence");
+            }
+            ensure!(e.summary.len() <= 400, "{id}: summary too long");
+            ensure!(simple(&e.zip, 120, " ._+-") && e.zip.to_ascii_lowercase().ends_with(".zip"), "{id}: bad ZIP name");
+            ensure!(e.size > 0 && e.size <= MAX_ZIP, "{id}: bad size");
+            ensure!(e.sha256.len() == 64 && e.sha256.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()), "{id}: bad SHA-256");
+            ensure!(e.hosted.is_none() || e.url.is_none(), "{id}: two download sources");
+            if let Some(hosted) = &e.hosted {
+                ensure!(clean(hosted).as_deref() == Some(hosted.as_str()), "{id}: bad library path");
+            }
+            if let Some(url) = &e.url {
+                ensure!(https_github(url, true), "{id}: downloads only from GitHub releases");
+            }
+            if let Some(page) = &e.page {
+                ensure!(https_github(page, false), "{id}: bad page");
+            }
+            match e.kind {
+                Kind::Files => {
+                    ensure!(!e.files.is_empty() && e.install.is_empty() && e.uninstall.is_empty(), "{id}: bad file list");
+                    for (from, to) in &e.files {
+                        ensure!(clean(from).is_some(), "{id}: bad source path {from}");
+                        let target = clean(to).with_context(|| format!("{id}: bad target {to}"))?;
+                        ensure!(from.ends_with('/') == to.ends_with('/'), "{id}: {from} and {to} differ in kind");
+                        ensure!(!crate::vanilla::protected(&target), "{id}: may not write {to}");
+                    }
+                    ensure!(e.skip.iter().all(|s| clean(s).is_some()), "{id}: bad skip path");
+                }
+                Kind::Installer => {
+                    ensure!(e.files.is_empty() && !e.vise_plugin && !e.vicehook_mod, "{id}: an installer lists no files");
+                    check_args(&e.install, "install")?;
+                    check_args(&e.uninstall, "uninstall")?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn entry(&self, id: &str) -> Result<&Entry> {
+        self.mods.iter().find(|e| e.id == id).with_context(|| format!("{id} is not in the mod library"))
+    }
+}
+
+fn built_in() -> Catalog {
+    Catalog::parse(BUILT_IN).expect("the built-in mod list is checked by tests")
+}
+
+/// The newest valid mod list: the one built into VI, or a newer one fetched before.
+fn catalog(base: &Path) -> Catalog {
+    let built = built_in();
+    fs::read_to_string(library_dir(base).join(CATALOG_FILE))
+        .ok()
+        .and_then(|text| Catalog::parse(&text).ok())
+        .filter(|c| c.revision > built.revision)
+        .unwrap_or(built)
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -211,6 +230,11 @@ fn read_manifest(base: &Path) -> BTreeMap<String, Installed> {
         .unwrap_or_default()
 }
 
+/// Every file the library installed, for Remove all mods.
+pub(crate) fn installed_files(base: &Path) -> Vec<String> {
+    read_manifest(base).into_values().flat_map(|i| i.files).collect()
+}
+
 fn write_manifest(base: &Path, manifest: &BTreeMap<String, Installed>) -> Result<()> {
     let dir = library_dir(base);
     fs::create_dir_all(&dir)?;
@@ -223,16 +247,17 @@ fn write_manifest(base: &Path, manifest: &BTreeMap<String, Installed>) -> Result
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryMod {
-    id: &'static str,
-    name: &'static str,
-    version: &'static str,
-    author: &'static str,
-    license: &'static str,
-    summary: &'static str,
-    zip: &'static str,
+    id: String,
+    name: String,
+    version: String,
+    author: String,
+    license: String,
+    summary: String,
+    zip: String,
     size: u64,
-    /// "github" or "zip".
+    /// "github" (VI's repository), "web" (the author's GitHub release) or "zip".
     source: &'static str,
+    page: Option<String>,
     installer: bool,
     installed: Option<String>,
     relayout: bool,
@@ -246,8 +271,13 @@ fn has_vise(core: &Path) -> bool {
     core.join("vise_core.dll").is_file()
 }
 
+/// Kerosene's own ViceHook in `mods`, the plain (non-VISE) way.
+fn plain_vicehook(core: &Path) -> bool {
+    core.join("mods").join("ViceHook.dll").is_file()
+}
+
 fn has_vicehook(core: &Path, manifest: &BTreeMap<String, Installed>) -> bool {
-    manifest.contains_key("kerosene") || core.join("mods").join("ViceHook.dll").is_file() || has_vise(core)
+    manifest.contains_key("kerosene") || plain_vicehook(core) || has_vise(core)
 }
 
 /// Files beside VI.exe that belong to VISE once it is installed: never removed or replaced here.
@@ -268,38 +298,47 @@ pub fn list(base: &Path, config: &Config, downloads: Option<&Path>) -> Vec<Libra
     let core = crate::mods::core_dir(config).ok();
     let vise = core.as_deref().is_some_and(has_vise);
     let vicehook = core.as_deref().is_some_and(|c| has_vicehook(c, &manifest));
+    let plain = core.as_deref().is_some_and(plain_vicehook);
     let candidates = downloads.map(zips_in).unwrap_or_default();
-    CATALOG
-        .iter()
-        .map(|e| LibraryMod {
-            id: e.id,
-            name: e.name,
-            version: e.version,
-            author: e.author,
-            license: e.license,
-            summary: e.summary,
-            zip: e.zip,
-            size: e.size,
-            source: if e.hosted.is_some() { "github" } else { "zip" },
-            installer: e.kind == Kind::Installer,
-            installed: manifest.get(e.id).map(|i| i.version.clone()),
-            // Installed the plain way before VISE came: Reinstall moves it into VISE's plugins.
-            relayout: vise
-                && e.vicehook_mod
-                && manifest.get(e.id).is_some_and(|i| i.files.iter().any(|f| f.starts_with("mods/"))),
-            found: if e.hosted.is_some() { None } else { find_zip(e, &candidates) },
-            missing: e
-                .needs
-                .iter()
-                .filter(|need| match need {
-                    Need::ViceHook => !vicehook,
-                    Need::Vise => !vise,
-                })
-                .map(|need| match need {
-                    Need::ViceHook => "Kerosene (ViceHook)",
-                    Need::Vise => "VISE",
-                })
-                .collect(),
+    catalog(base)
+        .mods
+        .into_iter()
+        .map(|e| {
+            let record = manifest.get(&e.id);
+            LibraryMod {
+                source: if e.hosted.is_some() {
+                    "github"
+                } else if e.url.is_some() {
+                    "web"
+                } else {
+                    "zip"
+                },
+                installer: e.kind == Kind::Installer,
+                installed: record.map(|i| i.version.clone()),
+                // Installed the plain way before VISE came: Reinstall moves it into VISE's plugins.
+                relayout: vise
+                    && e.vicehook_mod
+                    && record.is_some_and(|i| i.files.iter().any(|f| f.starts_with("mods/"))),
+                found: if e.hosted.is_some() || e.url.is_some() { None } else { find_zip(&e, &candidates) },
+                missing: e
+                    .needs
+                    .iter()
+                    .filter_map(|need| match need {
+                        Need::Vicehook => (!vicehook).then_some("Kerosene (ViceHook)"),
+                        Need::Vise => (!vise).then_some("VISE"),
+                        Need::Clean => (plain && record.is_none()).then_some("Remove all mods first"),
+                    })
+                    .collect(),
+                id: e.id,
+                name: e.name,
+                version: e.version,
+                author: e.author,
+                license: e.license,
+                summary: e.summary,
+                zip: e.zip,
+                size: e.size,
+                page: e.page,
+            }
         })
         .collect()
 }
@@ -337,25 +376,43 @@ fn check_zip(e: &Entry, path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn download(base: &Path, e: &Entry, hosted: &str) -> Result<PathBuf> {
+/// GitHub serves release files from its own download hosts; nothing else is followed.
+fn github_client(timeout: Duration) -> Result<reqwest::blocking::Client> {
+    let policy = reqwest::redirect::Policy::custom(|attempt| {
+        let ok = attempt.previous().len() < 5
+            && attempt.url().scheme() == "https"
+            && attempt
+                .url()
+                .host_str()
+                .is_some_and(|h| h == "github.com" || h.ends_with(".githubusercontent.com"));
+        if ok { attempt.follow() } else { attempt.stop() }
+    });
+    Ok(reqwest::blocking::Client::builder()
+        .https_only(true)
+        .redirect(policy)
+        .connect_timeout(Duration::from_secs(15))
+        .timeout(timeout)
+        .user_agent("VI Launcher")
+        .build()?)
+}
+
+fn library_url(path: &str) -> String {
+    format!("https://raw.githubusercontent.com/{}/{LIBRARY_BRANCH}/{path}", crate::updater::github::REPO)
+}
+
+fn download(base: &Path, e: &Entry) -> Result<PathBuf> {
+    let url = match (&e.hosted, &e.url) {
+        (Some(hosted), _) => library_url(hosted),
+        (None, Some(url)) => url.clone(),
+        (None, None) => bail!("Choose the {} ZIP you downloaded from its author.", e.name),
+    };
     let dir = library_dir(base).join("downloads");
     fs::create_dir_all(&dir)?;
-    let path = dir.join(e.zip);
+    let path = dir.join(&e.zip);
     if path.is_file() && check_zip(e, &path).is_ok() {
         return Ok(path);
     }
-    let url = format!(
-        "https://raw.githubusercontent.com/{}/{LIBRARY_BRANCH}/{hosted}",
-        crate::updater::github::REPO
-    );
-    let client = reqwest::blocking::Client::builder()
-        .https_only(true)
-        .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(600))
-        .user_agent("VI Launcher")
-        .build()?;
-    let mut response = client
+    let mut response = github_client(Duration::from_secs(3600))?
         .get(url)
         .send()
         .context("Could not reach GitHub")?
@@ -387,6 +444,36 @@ fn download(base: &Path, e: &Entry, hosted: &str) -> Result<PathBuf> {
     Ok(path)
 }
 
+/// Fetches the newest mod list from VI's repository. Returns what happened, for the player.
+pub fn refresh(base: &Path) -> Result<String> {
+    let mut response = github_client(Duration::from_secs(60))?
+        .get(library_url(CATALOG_FILE))
+        .send()
+        .context("Could not reach GitHub")?
+        .error_for_status()
+        .context("GitHub has no mod list")?;
+    let mut text = String::new();
+    (&mut response).take(MAX_CATALOG + 1).read_to_string(&mut text)?;
+    ensure!(text.len() as u64 <= MAX_CATALOG, "The mod list is too large");
+    let fetched = Catalog::parse(&text)?;
+    let current = catalog(base);
+    if fetched.revision <= current.revision {
+        return Ok(format!("The mod list is up to date ({} mods).", current.mods.len()));
+    }
+    let known: BTreeSet<_> = current.mods.iter().map(|e| e.id.clone()).collect();
+    let new: Vec<_> = fetched.mods.iter().filter(|e| !known.contains(&e.id)).map(|e| e.name.clone()).collect();
+    let dir = library_dir(base);
+    fs::create_dir_all(&dir)?;
+    let tmp = dir.join(format!("{CATALOG_FILE}.new"));
+    fs::write(&tmp, &text)?;
+    fs::rename(&tmp, dir.join(CATALOG_FILE))?;
+    Ok(if new.is_empty() {
+        format!("The mod list is updated ({} mods).", fetched.mods.len())
+    } else {
+        format!("New in the mod list: {}.", new.join(", "))
+    })
+}
+
 /// A relative path with only normal parts, `/`-separated.
 fn clean(rel: &str) -> Option<String> {
     let path = Path::new(rel);
@@ -402,14 +489,14 @@ fn clean(rel: &str) -> Option<String> {
 
 /// Where a ZIP entry goes, or `None` when the mod does not install it.
 fn target(e: &Entry, name: &str) -> Option<String> {
-    if e.skip.iter().any(|s| if s.ends_with('/') { name.starts_with(s) } else { name == *s }) {
+    if e.skip.iter().any(|s| if s.ends_with('/') { name.starts_with(s.as_str()) } else { name == s }) {
         return None;
     }
     e.files.iter().find_map(|(from, to)| {
         if from.ends_with('/') {
-            name.strip_prefix(from).filter(|rest| !rest.is_empty()).map(|rest| format!("{to}{rest}"))
+            name.strip_prefix(from.as_str()).filter(|rest| !rest.is_empty()).map(|rest| format!("{to}{rest}"))
         } else {
-            (name == *from).then(|| (*to).to_owned())
+            (name == from).then(|| to.clone())
         }
     })
 }
@@ -426,6 +513,7 @@ fn plan(e: &Entry, archive: &mut ZipArchive<File>, vise: bool) -> Result<Vec<(us
         let Some(to) = target(e, &name) else { continue };
         let Some(to) = (if vise && e.vicehook_mod { vise_target(&to) } else { Some(to) }) else { continue };
         let to = clean(&to).with_context(|| format!("{} holds an unsafe path: {name}", e.zip))?;
+        ensure!(!crate::vanilla::protected(&to), "{} would replace {to}", e.zip);
         total += file.size();
         ensure!(total <= MAX_TOTAL, "{} unpacks to more than VI allows", e.zip);
         out.push((index, to));
@@ -440,18 +528,21 @@ fn native(rel: &str) -> PathBuf {
 
 /// Installs a mod, or updates the copy VI installed. Returns what happened, for the player.
 pub fn install(base: &Path, config: &Config, id: &str, zip: Option<&Path>) -> Result<String> {
-    let e = entry(id)?;
+    let list = catalog(base);
+    let e = list.entry(id)?;
     let core = crate::mods::core_dir(config)?.to_path_buf();
-    let zip = match (zip, e.hosted) {
-        (Some(path), _) => {
+    let mut manifest = read_manifest(base);
+    if e.needs.contains(&Need::Clean) && plain_vicehook(&core) && !manifest.contains_key(&e.id) {
+        bail!("Remove all mods first: {} replaces Kerosene's own ViceHook. Then install your mods again.", e.name);
+    }
+    let zip = match zip {
+        Some(path) => {
             check_zip(e, path)?;
             path.to_path_buf()
         }
-        (None, Some(hosted)) => download(base, e, hosted)?,
-        (None, None) => bail!("Choose the {} ZIP you downloaded from its author.", e.name),
+        None => download(base, e)?,
     };
     ensure!(fs::metadata(&zip)?.len() <= MAX_ZIP, "{} is larger than VI allows", e.zip);
-    let mut manifest = read_manifest(base);
     if e.kind == Kind::Installer {
         return run_installer(base, &core, e, &zip, &mut manifest);
     }
@@ -476,10 +567,10 @@ fn install_files(
 ) -> Result<String> {
     let mut archive = ZipArchive::new(File::open(zip)?).with_context(|| format!("Opening {}", e.zip))?;
     let plan = plan(e, &mut archive, vise)?;
-    let backups = library_dir(base).join("backups").join(e.id);
-    let previous = manifest.remove(e.id).unwrap_or_default();
+    let backups = library_dir(base).join("backups").join(&e.id);
+    let previous = manifest.remove(&e.id).unwrap_or_default();
     let mut record = Installed {
-        version: e.version.into(),
+        version: e.version.clone(),
         backups: previous.backups.clone(),
         dirs: previous.dirs.clone(),
         ..Default::default()
@@ -522,7 +613,12 @@ fn install_files(
     for old in previous.files.iter().filter(|f| !record.files.contains(f) && !vise_owned(core, f)) {
         let _ = fs::remove_file(core.join(native(old)));
     }
-    let mut old_dirs: Vec<_> = previous.dirs.iter().filter(|d| !record.files.iter().any(|f| f.starts_with(&format!("{d}/")))).cloned().collect();
+    let mut old_dirs: Vec<_> = previous
+        .dirs
+        .iter()
+        .filter(|d| !record.files.iter().any(|f| f.starts_with(&format!("{d}/"))))
+        .cloned()
+        .collect();
     old_dirs.sort_by_key(|d| std::cmp::Reverse(d.len()));
     for dir in &old_dirs {
         if fs::remove_dir(core.join(native(dir))).is_ok() || !core.join(native(dir)).exists() {
@@ -531,7 +627,7 @@ fn install_files(
     }
     record.dirs.sort();
     record.dirs.dedup();
-    manifest.insert(e.id.into(), record);
+    manifest.insert(e.id.clone(), record);
     write_manifest(base, manifest)?;
     Ok(if vise {
         format!("{} {} is installed in VISE's plugins folder.", e.name, e.version)
@@ -591,8 +687,9 @@ fn run_installer(
     zip: &Path,
     manifest: &mut BTreeMap<String, Installed>,
 ) -> Result<String> {
-    let dir = base.join("mod-installers").join(format!("{}-{}", e.id, e.version));
-    if !dir.join("Install.bat").is_file() {
+    let dir = base.join("mod-installers").join(format!("{}-{}", e.id, e.version.replace(' ', "_")));
+    let script = clean(&e.install[0]).context("installer script")?;
+    if !dir.join(native(&script)).is_file() {
         let staging = dir.with_extension("new");
         let _ = fs::remove_dir_all(&staging);
         fs::create_dir_all(&staging)?;
@@ -616,53 +713,95 @@ fn run_installer(
         let _ = fs::remove_dir_all(&dir);
         fs::rename(&staging, &dir)?;
     }
-    start_script(&dir, "Install.bat", &core.join(exe_name(core)))?;
+    let outcome = run_script(&dir, &e.install, core, e.wait)?;
+    if outcome.is_some_and(|code| code != 0) {
+        bail!("{}'s installer stopped with code {}. Nothing was recorded; close the game and try again.", e.name, outcome.unwrap_or_default());
+    }
     manifest.insert(
-        e.id.into(),
-        Installed { version: e.version.into(), installer: Some(dir), ..Default::default() },
+        e.id.clone(),
+        Installed { version: e.version.clone(), installer: Some(dir), ..Default::default() },
     );
     write_manifest(base, manifest)?;
-    Ok(format!("{}'s installer is open. Answer its questions in that window.", e.name))
+    Ok(if e.wait {
+        format!("{} {} is installed.", e.name, e.version)
+    } else {
+        format!("{}'s installer is open. Answer its questions in that window.", e.name)
+    })
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 fn exe_name(core: &Path) -> &'static str {
     if core.join("VI.exe").is_file() { "VI.exe" } else { "vodka.exe" }
 }
 
+/// The installer's arguments with `{core}` and `{exe}` filled in.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn script_args(args: &[String], core: &Path) -> Vec<std::ffi::OsString> {
+    args[1..]
+        .iter()
+        .map(|a| match a.as_str() {
+            "{core}" => core.as_os_str().to_owned(),
+            "{exe}" => core.join(exe_name(core)).into_os_string(),
+            other => other.into(),
+        })
+        .collect()
+}
+
+/// Starts a mod's own script in a console window. With `wait`, returns its exit code.
 #[cfg(windows)]
-fn start_script(dir: &Path, script: &str, game: &Path) -> Result<()> {
+fn run_script(dir: &Path, args: &[String], core: &Path, wait: bool) -> Result<Option<i32>> {
     use std::os::windows::process::CommandExt;
     const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
-    let script = dir.join(script);
+    let script = dir.join(native(&clean(&args[0]).context("script path")?));
     ensure!(script.is_file(), "{} is missing", script.display());
-    std::process::Command::new(std::env::var_os("ComSpec").unwrap_or_else(|| "cmd.exe".into()))
+    let mut child = std::process::Command::new(std::env::var_os("ComSpec").unwrap_or_else(|| "cmd.exe".into()))
         .arg("/c")
         .arg(&script)
-        .arg(game)
-        .current_dir(dir)
+        .args(script_args(args, core))
+        .current_dir(script.parent().unwrap_or(dir))
         .creation_flags(CREATE_NEW_CONSOLE)
         .spawn()
         .with_context(|| format!("Starting {}", script.display()))?;
-    Ok(())
+    if !wait {
+        return Ok(None);
+    }
+    let started = std::time::Instant::now();
+    loop {
+        if let Some(status) = child.try_wait()? {
+            return Ok(Some(status.code().unwrap_or(-1)));
+        }
+        ensure!(started.elapsed() < Duration::from_secs(600), "{} did not finish in 10 minutes", script.display());
+        std::thread::sleep(Duration::from_millis(250));
+    }
 }
 
 #[cfg(not(windows))]
-fn start_script(dir: &Path, script: &str, _game: &Path) -> Result<()> {
-    bail!("Run {} yourself in Wine", dir.join(script).display())
+fn run_script(dir: &Path, args: &[String], _core: &Path, _wait: bool) -> Result<Option<i32>> {
+    bail!("Run {} yourself in Wine", dir.join(&args[0]).display())
 }
 
 /// Removes a mod VI installed and puts back what it replaced.
 pub fn remove(base: &Path, config: &Config, id: &str) -> Result<String> {
-    let e = entry(id)?;
+    let list = catalog(base);
     let core = crate::mods::core_dir(config)?.to_path_buf();
     let mut manifest = read_manifest(base);
-    let record = manifest.remove(e.id).with_context(|| format!("VI did not install {}", e.name))?;
+    let e = list.entry(id).ok();
+    let name = e.map_or(id, |e| e.name.as_str()).to_owned();
+    let record = manifest.remove(id).with_context(|| format!("VI did not install {name}"))?;
     if let Some(dir) = &record.installer {
-        start_script(dir, "Uninstall.bat", &core.join(exe_name(&core)))?;
+        let e = e.context("This mod is no longer in the mod list; run its uninstaller yourself")?;
+        let code = run_script(dir, &e.uninstall, &core, e.wait)?;
+        if code.is_some_and(|c| c != 0 && !(e.id == "vise" && c == 4)) {
+            bail!("{}'s uninstaller stopped with code {}. Close the game and try again.", e.name, code.unwrap_or_default());
+        }
         write_manifest(base, &manifest)?;
-        return Ok(format!("{}'s uninstaller is open. Answer its questions in that window.", e.name));
+        return Ok(if e.wait {
+            format!("{} is removed.", e.name)
+        } else {
+            format!("{}'s uninstaller is open. Answer its questions in that window.", e.name)
+        });
     }
-    let backups = library_dir(base).join("backups").join(e.id);
+    let backups = library_dir(base).join("backups").join(id);
     for rel in record.files.iter().filter(|f| !vise_owned(&core, f)) {
         let path = core.join(native(rel));
         if path.is_file() {
@@ -686,7 +825,7 @@ pub fn remove(base: &Path, config: &Config, id: &str) -> Result<String> {
     }
     let _ = fs::remove_dir_all(&backups);
     write_manifest(base, &manifest)?;
-    Ok(format!("{} is removed. Files it had replaced are back.", e.name))
+    Ok(format!("{name} is removed. Files it had replaced are back."))
 }
 
 #[cfg(test)]
@@ -695,22 +834,75 @@ mod tests {
     use zip::write::SimpleFileOptions;
 
     #[test]
+    fn built_in_catalog_is_valid() {
+        let c = built_in();
+        assert!(c.mods.len() >= 8);
+        assert!(c.entry("vi-emotes").unwrap().url.is_some());
+        assert_eq!(c.entry("vise").unwrap().kind, Kind::Installer);
+    }
+
+    #[test]
+    fn catalog_rejects_unsafe_entries() {
+        let good = built_in();
+        let with = |change: &dyn Fn(&mut Entry)| {
+            let mut c = good.clone();
+            change(&mut c.mods[0]);
+            Catalog::parse(&serde_json::to_string(&c).unwrap())
+        };
+        assert!(with(&|_| {}).is_ok());
+        assert!(with(&|e| e.url = Some("https://evil.example/x.zip".into())).is_err());
+        assert!(with(&|e| { e.hosted = None; e.url = Some("https://github.com/a/b/raw/x.zip".into()) }).is_err());
+        assert!(with(&|e| e.files.push(("a.dll".into(), "VI.exe".into()))).is_err());
+        assert!(with(&|e| e.files.push(("a.dll".into(), "../x.dll".into()))).is_err());
+        assert!(with(&|e| e.files.push(("a/".into(), "scripts/block-network.ps1".into()))).is_err());
+        assert!(with(&|e| e.sha256 = "ABC".into()).is_err());
+        assert!(with(&|e| e.id = "Bad Id".into()).is_err());
+        let mut c = good.clone();
+        let vise = c.mods.iter_mut().find(|e| e.id == "vise").unwrap();
+        vise.install.push("& del C:\\".into());
+        assert!(Catalog::parse(&serde_json::to_string(&c).unwrap()).is_err());
+        let mut c = good.clone();
+        c.mods.push(c.mods[0].clone());
+        assert!(Catalog::parse(&serde_json::to_string(&c).unwrap()).is_err());
+        assert!(Catalog::parse(r#"{"schema":"vi.mod-catalog.v1","revision":2,"mods":[],"extra":1}"#).is_err());
+    }
+
+    #[test]
+    fn a_newer_fetched_catalog_wins() {
+        let root = tempfile::tempdir().unwrap();
+        let base = root.path();
+        assert_eq!(catalog(base).revision, built_in().revision);
+        let mut newer = built_in();
+        newer.revision += 1;
+        newer.mods.retain(|e| e.id != "tamed");
+        fs::create_dir_all(library_dir(base)).unwrap();
+        fs::write(library_dir(base).join(CATALOG_FILE), serde_json::to_string(&newer).unwrap()).unwrap();
+        assert!(catalog(base).entry("tamed").is_err());
+        // An older or broken copy is ignored.
+        fs::write(library_dir(base).join(CATALOG_FILE), "{").unwrap();
+        assert!(catalog(base).entry("tamed").is_ok());
+    }
+
+    #[test]
     fn targets_follow_the_catalog_and_skip_updaters() {
-        let k = entry("kerosene").unwrap();
+        let c = built_in();
+        let k = c.entry("kerosene").unwrap();
         assert_eq!(target(k, "bin/xinput1_4.dll").as_deref(), Some("xinput1_4.dll"));
         assert_eq!(target(k, "mods/Kerosene/items.txt").as_deref(), Some("mods/Kerosene/items.txt"));
         assert_eq!(target(k, "mods/Kerosene/update.bat"), None);
         assert_eq!(target(k, "mods/Kerosene/updater/install.bat"), None);
         assert_eq!(target(k, "install.bat"), None);
         assert_eq!(target(k, "sdl3/SDL3.dll"), None);
-        let g = entry("gorevi-brutal-fistfights").unwrap();
+        let g = c.entry("gorevi-brutal-fistfights").unwrap();
         assert_eq!(
             target(g, "GoreVI+BrutalFistfights-FeedbackPatch/GoreVI.asi").as_deref(),
             Some("mods/GoreVI.asi")
         );
+        let emotes = c.entry("vi-emotes").unwrap();
+        assert_eq!(target(emotes, "scripts/lib/vi_emotes_list.luau").as_deref(), Some("scripts/lib/vi_emotes_list.luau"));
+        assert_eq!(target(emotes, "README.md"), None);
         assert_eq!(clean("mods/../x"), None);
         assert_eq!(clean("C:/x"), None);
-        assert!(CATALOG.iter().all(|e| e.sha256.len() == 64));
     }
 
     fn fake_zip(path: &Path) {
@@ -733,7 +925,8 @@ mod tests {
         let base = root.path().join("base");
         let zip = root.path().join("t.zip");
         fake_zip(&zip);
-        let e = entry("tamed").unwrap();
+        let c = built_in();
+        let e = c.entry("tamed").unwrap();
         let mut archive = ZipArchive::new(File::open(&zip).unwrap()).unwrap();
         let plan = plan(e, &mut archive, false).unwrap();
         assert_eq!(plan.iter().map(|(_, r)| r.as_str()).collect::<Vec<_>>(), ["mods/TAMED.asi", "mods/TAMED/icons/a.png"]);
@@ -751,6 +944,7 @@ mod tests {
         let mut manifest = read_manifest(&base);
         install_files(&base, &core, e, &zip, "", false, &mut manifest).unwrap();
         assert_eq!(read_manifest(&base)["tamed"].backups, ["mods/TAMED.asi"]);
+        assert_eq!(installed_files(&base), ["mods/TAMED.asi", "mods/TAMED/icons/a.png"]);
         remove(&base, &config, "tamed").unwrap();
         assert_eq!(fs::read(core.join("mods/TAMED.asi")).unwrap(), b"old asi");
         assert!(!core.join("mods/TAMED").exists());
@@ -769,7 +963,8 @@ mod tests {
         fs::write(core.join("VI.exe"), b"MZ").unwrap();
         let zip = root.path().join("t.zip");
         fake_zip(&zip);
-        let e = entry("tamed").unwrap();
+        let c = built_in();
+        let e = c.entry("tamed").unwrap();
         let mut manifest = read_manifest(&base);
         install_files(&base, &core, e, &zip, "", false, &mut manifest).unwrap();
         assert!(core.join("mods/TAMED.asi").is_file());
@@ -789,6 +984,34 @@ mod tests {
     }
 
     #[test]
+    fn vise_waits_for_a_clean_mods_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let core = root.path().join("core");
+        let base = root.path().join("base");
+        fs::create_dir_all(core.join("mods")).unwrap();
+        fs::write(core.join("VI.exe"), b"MZ").unwrap();
+        fs::write(core.join("mods/ViceHook.dll"), b"MZ").unwrap();
+        let mut config = Config::default();
+        config.paths.larp_exe = core.join("VI.exe");
+        let vise = list(&base, &config, None).into_iter().find(|m| m.id == "vise").unwrap();
+        assert_eq!(vise.missing, ["Remove all mods first"]);
+        assert!(install(&base, &config, "vise", None).unwrap_err().to_string().contains("Remove all mods first"));
+        let emotes = list(&base, &config, None).into_iter().find(|m| m.id == "vi-emotes").unwrap();
+        assert_eq!((emotes.source, emotes.missing.as_slice()), ("web", ["VISE"].as_slice()));
+    }
+
+    #[test]
+    fn installer_arguments_name_vis_folder() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("VI.exe"), b"MZ").unwrap();
+        let args: Vec<String> = ["x.cmd", "/install", "{core}", "{exe}"].map(String::from).to_vec();
+        assert_eq!(
+            script_args(&args, root.path()),
+            ["/install".into(), root.path().as_os_str().to_owned(), root.path().join("VI.exe").into_os_string()]
+        );
+    }
+
+    #[test]
     fn kerosene_update_check_is_turned_off() {
         let root = tempfile::tempdir().unwrap();
         let ini = root.path().join("Kerosene/settings.ini");
@@ -803,15 +1026,22 @@ mod tests {
     #[ignore = "needs the real mod ZIPs in MOD_ZIPS"]
     fn real_zips_match_the_catalog() {
         let dir = PathBuf::from(std::env::var("MOD_ZIPS").unwrap());
-        for e in CATALOG {
-            let zip = dir.join(e.zip);
-            check_zip(e, &zip).unwrap();
+        for e in built_in().mods {
+            let zip = dir.join(&e.zip);
+            if !zip.is_file() {
+                println!("{}: no ZIP here", e.id);
+                continue;
+            }
+            check_zip(&e, &zip).unwrap();
             if e.kind == Kind::Files {
                 let mut archive = ZipArchive::new(File::open(&zip).unwrap()).unwrap();
-                let plan = plan(e, &mut archive, false).unwrap();
+                let plan = plan(&e, &mut archive, false).unwrap();
                 let tops: std::collections::BTreeSet<_> =
                     plan.iter().map(|(_, r)| r.split('/').take(2).collect::<Vec<_>>().join("/")).collect();
                 println!("{}: {} files -> {:?}", e.id, plan.len(), tops);
+            } else {
+                let mut archive = ZipArchive::new(File::open(&zip).unwrap()).unwrap();
+                assert!(archive.by_name(&e.install[0]).is_ok(), "{}: no {}", e.id, e.install[0]);
             }
         }
     }

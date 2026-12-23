@@ -1,7 +1,7 @@
 {
   "name": "larp-launcher",
   "version": "0.8.1",
-  "viRevision": 3,
+  "viRevision": 4,
   "private": true,
   "type": "module",
   "scripts": {

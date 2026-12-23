@@ -55,6 +55,7 @@ const VISE_FILES: &[&str] = &[
     "scripts/vise_trainer.luau",
     "scripts/lib",
     "scripts/examples",
+    "scripts/.data",
     "tools/vise-manage.py",
     "tools/vise-manage.ps1",
     "tools/vise-manage.sh",
@@ -120,12 +121,13 @@ fn clean(rel: &str) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("/"))
 }
 
-/// Never moved, whatever a manifest lists: VI itself and its runtimes.
-fn protected(rel: &str) -> bool {
+/// Never moved or written by a mod, whatever a manifest lists: VI itself and its runtimes.
+pub(crate) fn protected(rel: &str) -> bool {
     let lower = rel.to_ascii_lowercase();
     lower.ends_with(".exe")
         || ["sdl3.dll", "mfgunlocker.dll", "scripts/block-network.ps1", "scripts/get-runtimes.ps1"].contains(&lower.as_str())
-        || lower.starts_with(BACKUPS.to_ascii_lowercase().as_str())
+        || lower.starts_with(&format!("{}/", BACKUPS.to_ascii_lowercase()))
+        || lower.starts_with("shader-replace/")
 }
 
 /// Finds a file or folder by name, ignoring case, as Windows does.
@@ -143,8 +145,8 @@ fn find_rel(core: &Path, rel: &str) -> Option<PathBuf> {
     Some(path)
 }
 
-/// Everything beside VI.exe that belongs to a mod.
-fn mod_items(core: &Path) -> Vec<PathBuf> {
+/// Everything beside VI.exe that belongs to a mod; `library` lists what the mod library installed.
+fn mod_items(core: &Path, library: &[String]) -> Vec<PathBuf> {
     let mut out = Vec::new();
     if let Ok(entries) = fs::read_dir(core.join("mods")) {
         out.extend(entries.flatten().map(|e| e.path()));
@@ -165,6 +167,7 @@ fn mod_items(core: &Path) -> Vec<PathBuf> {
     }
     let mut listed: Vec<String> = VISE_FILES.iter().map(|s| (*s).to_owned()).collect();
     listed.extend(vise_manifest_files(core));
+    listed.extend(library.iter().cloned());
     for rel in listed {
         if let Some(rel) = clean(&rel).filter(|r| !protected(r))
             && let Some(path) = find_rel(core, &rel)
@@ -214,10 +217,10 @@ fn display(core: &Path, path: &Path) -> String {
     path.strip_prefix(core).unwrap_or(path).to_string_lossy().replace('\\', "/")
 }
 
-pub fn status(config: &Config) -> Result<Status> {
+pub fn status(base: &Path, config: &Config) -> Result<Status> {
     let core = crate::mods::core_dir(config)?;
     Ok(Status {
-        found: mod_items(core).iter().map(|p| display(core, p)).collect(),
+        found: mod_items(core, &crate::mod_library::installed_files(base)).iter().map(|p| display(core, p)).collect(),
         backup: latest(core).and_then(|(dir, _)| dir.file_name().map(|n| n.to_string_lossy().into_owned())),
     })
 }
@@ -316,7 +319,7 @@ fn strip_game(core: &Path, dir: &Path, record: &mut Record) -> Result<()> {
 /// Moves every mod out of the game. Returns what happened, for the player.
 pub fn strip(base: &Path, config: &Config) -> Result<Outcome> {
     let core = crate::mods::core_dir(config)?.to_path_buf();
-    let items = mod_items(&core);
+    let items = mod_items(&core, &crate::mod_library::installed_files(base));
     let library_file = base.join("mod-library").join("installed.json");
     let library: Option<serde_json::Value> =
         fs::read(&library_file).ok().and_then(|b| serde_json::from_slice(&b).ok());
@@ -477,7 +480,7 @@ mod tests {
 
         let mut config = Config::default();
         config.paths.larp_exe = core.join("VI.exe");
-        let found = status(&config).unwrap().found;
+        let found = status(&base, &config).unwrap().found;
         assert!(found.contains(&"mods/Kerosene.asi".to_owned()) && found.contains(&"Loose.ASI".to_owned()), "{found:?}");
         assert!(!found.iter().any(|f| f.contains("SDL3") || f.contains("block-network") || f.ends_with(".exe")));
 
@@ -493,8 +496,8 @@ mod tests {
         assert_eq!(fs::read_to_string(game.join("pack/base/replaced.xml")).unwrap(), "original");
         assert_eq!(fs::read_to_string(game.join("pack/base/original.xml")).unwrap(), "game");
         assert_eq!(fs::read_to_string(base.join("mod-library/installed.json")).unwrap(), "{}");
-        assert!(status(&config).unwrap().found.is_empty());
-        assert!(status(&config).unwrap().backup.is_some());
+        assert!(status(&base, &config).unwrap().found.is_empty());
+        assert!(status(&base, &config).unwrap().backup.is_some());
         assert!(strip(&base, &config).is_err());
 
         restore(&base, &config).unwrap();
@@ -506,7 +509,7 @@ mod tests {
         assert!(fs::read_to_string(base.join("mod-library/installed.json")).unwrap().contains("kerosene"));
         assert!(base.join("mod-library/backups/kerosene/xinput1_4.dll").is_file());
         assert!(!core.join(BACKUPS).exists());
-        assert!(status(&config).unwrap().backup.is_none());
+        assert!(status(&base, &config).unwrap().backup.is_none());
     }
 
     #[test]

@@ -55,7 +55,7 @@ async function libraryAction(name: string, id: string): Promise<void> {
     } else if (mod.source === 'zip') {
       zip = mod.found
     }
-    setNotice(mod.source === 'github' && !zip ? t('Downloading {0} from GitHub…', mod.name) : t('Installing {0}…', mod.name))
+    setNotice(mod.source !== 'zip' && !zip ? t('Downloading {0} from GitHub…', mod.name) : t('Installing {0}…', mod.name))
     await changeMods(async () => setNotice(await invoke<string>('install_library_mod', { config: state.config, id, zip })))
   }
   await refreshLibrary()
@@ -79,6 +79,16 @@ async function vanillaAction(strip: boolean): Promise<void> {
     }
     setNotice(outcome.message)
   })
+  await refreshLibrary()
+}
+
+async function refreshCatalog(): Promise<void> {
+  setNotice(t('Checking GitHub for new mods…'))
+  try {
+    setNotice(await invoke<string>('refresh_mod_library'))
+  } catch (error) {
+    setNotice(error, true)
+  }
   await refreshLibrary()
 }
 
@@ -201,6 +211,9 @@ async function runModAction(name: string, triggerBtn?: HTMLButtonElement): Promi
     case 'vanilla-strip':
     case 'vanilla-restore':
       await vanillaAction(name === 'vanilla-strip')
+      break
+    case 'library-refresh':
+      await refreshCatalog()
       break
     case 'mods-clear':
     case 'mods-browse':

@@ -2036,4 +2036,8 @@ export default {
   "Removing all mods…": "Tüm modlar kaldırılıyor…",
   "Putting mods back…": "Modlar geri konuyor…",
   "Move to VISE": "VISE’a taşı",
+  "Check for new mods": "Yeni modları denetle",
+  "From its author's GitHub": "Yazarın GitHub’ından",
+  "Remove all mods first": "Önce tüm modları kaldır",
+  "Checking GitHub for new mods…": "GitHub’da yeni modlar aranıyor…",
 } satisfies Record<string, string>

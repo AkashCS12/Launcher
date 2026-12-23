@@ -2036,4 +2036,8 @@ export default {
   "Removing all mods…": "Rimozione di tutte le mod…",
   "Putting mods back…": "Ripristino delle mod…",
   "Move to VISE": "Sposta in VISE",
+  "Check for new mods": "Cerca nuove mod",
+  "From its author's GitHub": "Dal GitHub del suo autore",
+  "Remove all mods first": "Prima rimuovi tutte le mod",
+  "Checking GitHub for new mods…": "Ricerca di nuove mod su GitHub…",
 } satisfies Record<string, string>

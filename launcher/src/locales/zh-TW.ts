@@ -2270,4 +2270,8 @@ export default {
   "Removing all mods…": "正在移除所有模組…",
   "Putting mods back…": "正在放回模組…",
   "Move to VISE": "移到 VISE",
+  "Check for new mods": "檢查新模組",
+  "From its author's GitHub": "來自作者的 GitHub",
+  "Remove all mods first": "請先移除所有模組",
+  "Checking GitHub for new mods…": "正在 GitHub 上檢查新模組…",
 } satisfies Record<string, string>
