@@ -101,8 +101,21 @@ fn api<T: serde::de::DeserializeOwned>(client: &Client, path: &str) -> Result<T>
     serde_json::from_str(&body).context("GitHub sent an unexpected reply")
 }
 
+/// The VODKA version whose VI builds this one updates to; `None` follows the newest release.
+pub const TRACK: Option<&str> = None;
+
 fn latest(client: &Client) -> Result<Release> {
-    api(client, "releases/latest")
+    let Some(track) = TRACK else { return api(client, "releases/latest") };
+    let releases: Vec<Release> = api(client, "releases?per_page=50")?;
+    releases
+        .into_iter()
+        .find(|r| on_track(r, track))
+        .with_context(|| format!("No VI {track} build is published on GitHub yet."))
+}
+
+fn on_track(release: &Release, track: &str) -> bool {
+    let prefix = format!("VI-Launcher-v{track}-");
+    tag_commit(&release.tag_name).is_some() && release.assets.iter().any(|a| is_package(&a.name) && a.name.starts_with(&prefix))
 }
 
 fn tagged(client: &Client, tag: &str) -> Result<Release> {
