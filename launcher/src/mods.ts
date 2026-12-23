@@ -18,7 +18,7 @@ export interface ModList {
 
 export interface LibraryMod {
   id: string; name: string; version: string; author: string; license: string; summary: string
-  zip: string; size: number; source: 'github' | 'zip'; installer: boolean
+  zip: string; size: number; source: 'github' | 'web' | 'zip'; page: string | null; installer: boolean
   installed: string | null; relayout: boolean; found: string | null; missing: string[]
 }
 
@@ -51,11 +51,15 @@ export function renderLibrary(mods: LibraryMod[] | undefined, firewall: boolean 
     const current = mod.installed === mod.version
     const where = mod.source === 'github'
       ? t('From GitHub')
+      : mod.source === 'web' ? t('From its author\'s GitHub')
       : mod.found ? t('ZIP found in Downloads') : t('Needs the ZIP from its author: {0}', mod.zip)
     const status = mod.installed
       ? (mod.installer ? t('Installer opened') : current ? t('Installed') : t('Installed: {0}', mod.installed))
       : ''
-    const needs = mod.missing.length ? t('Needs {0}', mod.missing.join(', ')) : ''
+    const clean = mod.missing.includes('Remove all mods first')
+    const wanted = mod.missing.filter(m => m !== 'Remove all mods first')
+    const needs = [clean ? t('Remove all mods first') : '', wanted.length ? t('Needs {0}', wanted.join(', ')) : ''].filter(Boolean).join(' · ')
+    const blocked = clean || mod.missing.includes('VISE')
     const action = mod.installed && current && !mod.installer ? 'library-reinstall' : 'library-install'
     const label = mod.relayout ? t('Move to VISE') : mod.installed && !current ? t('Update') : mod.installed && !mod.installer ? t('Reinstall') : t('Install')
     return `<div class="library-row" data-library-id="${esc(mod.id)}">
@@ -67,7 +71,7 @@ export function renderLibrary(mods: LibraryMod[] | undefined, firewall: boolean 
       <div class="mod-buttons">
         ${mod.installed ? `<button type="button" class="btn ghost" data-action="library-remove" data-library="${esc(mod.id)}" ${busy ? 'disabled' : ''}>${esc(t('Remove'))}</button>` : ''}
         ${mod.source === 'zip' ? `<button type="button" class="btn ghost" data-action="library-pick" data-library="${esc(mod.id)}" ${busy ? 'disabled' : ''}>${esc(t('Choose ZIP'))}</button>` : ''}
-        <button type="button" class="btn" data-action="${action}" data-library="${esc(mod.id)}" ${busy || (mod.source === 'zip' && !mod.found) || mod.missing.includes('VISE') ? 'disabled' : ''}>${esc(label)}</button>
+        <button type="button" class="btn" data-action="${action}" data-library="${esc(mod.id)}" ${busy || (mod.source === 'zip' && !mod.found) || blocked ? 'disabled' : ''}>${esc(label)}</button>
       </div>
     </div>`
   }).join('')
@@ -79,7 +83,8 @@ export function renderLibrary(mods: LibraryMod[] | undefined, firewall: boolean 
       <button type="button" class="btn${firewall ? ' ghost' : ''}" data-action="${firewall ? 'firewall-off' : 'firewall-on'}" ${busy ? 'disabled' : ''}>${esc(firewall ? t('Allow online') : t('Block online'))}</button>
     </div>`
   return `<section class="mod-group library">
-    <h2>${esc(t('Mod library'))}</h2>
+    <div class="library-head"><h2>${esc(t('Mod library'))}</h2>
+      <button type="button" class="btn ghost" data-action="library-refresh" ${busy ? 'disabled' : ''}>${esc(t('Check for new mods'))}</button></div>
     <p class="mod-note">${esc(t('Checked by VI and pinned to one release each. Install puts the files beside VI.exe and backs up anything it replaces; Remove puts it back.'))}</p>
     ${renderVanilla(vanilla, busy)}
     ${rows}

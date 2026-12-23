@@ -1,0 +1,224 @@
+{
+ "schema": "vi.mod-catalog.v1",
+ "revision": 1,
+ "mods": [
+  {
+   "id": "kerosene",
+   "name": "Kerosene",
+   "version": "0.14.5-alpha",
+   "author": "ACDevkit",
+   "license": "MIT",
+   "summary": "Story-mode mod menu (F4) with ViceHook, the loader other mods here use.",
+   "zip": "Kerosene-0.14.5-alpha-larp.zip",
+   "size": 11870655,
+   "sha256": "499cdbd3e5a0d3d32eba5689a3531c4bdc996dbf641d42320f0de3c4d23463ea",
+   "hosted": "kerosene/Kerosene-0.14.5-alpha-larp.zip",
+   "kind": "files",
+   "files": [
+    [
+     "bin/xinput1_4.dll",
+     "xinput1_4.dll"
+    ],
+    [
+     "mods/ViceHook.dll",
+     "mods/ViceHook.dll"
+    ],
+    [
+     "mods/Kerosene.asi",
+     "mods/Kerosene.asi"
+    ],
+    [
+     "mods/Kerosene/",
+     "mods/Kerosene/"
+    ],
+    [
+     "licenses/",
+     "mods/Kerosene/licenses/"
+    ]
+   ],
+   "skip": [
+    "mods/Kerosene/update.bat",
+    "mods/Kerosene/update.sh",
+    "mods/Kerosene/updater/"
+   ],
+   "vicehook_mod": true
+  },
+  {
+   "id": "gorevi-brutal-fistfights",
+   "name": "GoreVI + Brutal Fistfights",
+   "version": "Feedback patch",
+   "author": "GoreVI authors",
+   "license": "Author's terms",
+   "summary": "Dismemberment and heavier fistfights, as Kerosene addons.",
+   "zip": "GoreVIBrutalFistfights-FeedbackPatch.zip",
+   "size": 60880,
+   "sha256": "e505e481bad7273d6dad46f4322429765937bc86e732f4f39aef02cc2c832eb8",
+   "kind": "files",
+   "files": [
+    [
+     "GoreVI+BrutalFistfights-FeedbackPatch/",
+     "mods/"
+    ]
+   ],
+   "needs": [
+    "vicehook"
+   ],
+   "vicehook_mod": true
+  },
+  {
+   "id": "tamed",
+   "name": "TAMED",
+   "version": "0.7.44 beta",
+   "author": "eyedeuh (Veil Studios)",
+   "license": "Author's terms: no re-uploads",
+   "summary": "Adopt and command pets and wild animals.",
+   "zip": "TAMED-0-7-44-beta.zip",
+   "size": 1853698,
+   "sha256": "aebdc1912b6c8b80ee585c5be1450e9451361b86d0c0e997eefb10ec5318b93c",
+   "kind": "files",
+   "files": [
+    [
+     "TAMED.asi",
+     "mods/TAMED.asi"
+    ],
+    [
+     "TAMED/",
+     "mods/TAMED/"
+    ]
+   ],
+   "vicehook_mod": true
+  },
+  {
+   "id": "homestead",
+   "name": "Homestead",
+   "version": "0.3.0",
+   "author": "seven",
+   "license": "Author's terms",
+   "summary": "Buy, furnish and live in homes and garages (H, or both sticks in).",
+   "zip": "Homestead-0-3-0.zip",
+   "size": 80059869,
+   "sha256": "08a3ebc6af29665ce96ddb589edecca7ee5920f26d59d7dc57b29962b96c76b1",
+   "kind": "files",
+   "files": [
+    [
+     "homestead.dll",
+     "mods/homestead.dll"
+    ],
+    [
+     "Homestead/",
+     "mods/Homestead/"
+    ]
+   ]
+  },
+  {
+   "id": "leonida-outfitters",
+   "name": "Leonida Outfitters",
+   "version": "2.0.0",
+   "author": "SirReborn",
+   "license": "Author's terms: no re-uploads",
+   "summary": "24,000 more clothes, a salon and a tattoo parlor. Its own installer builds them from your game.",
+   "zip": "leonida-outfitters-2-0-0.zip",
+   "size": 43239112,
+   "sha256": "84e1ee30fc900410393bd21ae1a1b230973c3c932714350d844a890b9f846e24",
+   "kind": "installer",
+   "install": [
+    "Install.bat",
+    "{exe}"
+   ],
+   "uninstall": [
+    "Uninstall.bat",
+    "{exe}"
+   ],
+   "needs": [
+    "vicehook"
+   ]
+  },
+  {
+   "id": "nativequit",
+   "name": "NativeQuit",
+   "version": "0.4.2",
+   "author": "0xAuro",
+   "license": "Author's terms",
+   "summary": "Quit Game in the pause menu, with Save and quit. A VISE plugin.",
+   "zip": "NativeQuit-v0-4-2.zip",
+   "size": 234642,
+   "sha256": "93f824bfd40ac62a85f7f5f90f7a7b3add2c4756d98fdb4c8cb1026369e07ab6",
+   "kind": "files",
+   "files": [
+    [
+     "NativeQuit.asi",
+     "NativeQuit.asi"
+    ],
+    [
+     "NativeQuit.ini",
+     "NativeQuit.ini"
+    ]
+   ],
+   "needs": [
+    "vise"
+   ],
+   "vise_plugin": true
+  },
+  {
+   "id": "vise",
+   "name": "VISE",
+   "version": "0.9.1",
+   "author": "letilav0",
+   "license": "MIT",
+   "summary": "Script extender that VI-Emotes and NativeQuit need. 0.9.1 is the version Leonida Outfitters is tested with. Its ViceHook is older than Kerosene's, so check Kerosene-based mods after installing it.",
+   "zip": "VISE-Runner-Bundle-0.9.1-windows-x64.zip",
+   "size": 15568918,
+   "sha256": "22237d6acde43eb4e04fc2fcad8d23ce2191569620d764fead37f52ffe84a0b9",
+   "url": "https://github.com/letilav0/VISE/releases/download/v0.9.1/VISE-Runner-Bundle-0.9.1-windows-x64.zip",
+   "page": "https://github.com/letilav0/VISE/releases/tag/v0.9.1",
+   "kind": "installer",
+   "install": [
+    "VISE-Runner-Bundle-0.9.1-windows-x64/Install-VISE.cmd",
+    "/install",
+    "{core}",
+    "-Menu",
+    "vise"
+   ],
+   "uninstall": [
+    "VISE-Runner-Bundle-0.9.1-windows-x64/Install-VISE.cmd",
+    "/uninstall",
+    "{core}"
+   ],
+   "wait": true,
+   "needs": [
+    "clean"
+   ]
+  },
+  {
+   "id": "vi-emotes",
+   "name": "VI Emotes",
+   "version": "1.0.0",
+   "author": "skicarver522",
+   "license": "MIT (code)",
+   "summary": "Emote wheel with 115 emotes and a Party Mode for nearby people. A VISE mod. 482 MB download.",
+   "zip": "VI-Emotes-v1.0.0.zip",
+   "size": 482566920,
+   "sha256": "273592b3d8757bc117f278779414fa636e4681e8f8157ce1412d636646689390",
+   "url": "https://github.com/skicarver522/VI-Emotes/releases/download/v1.0.0/VI-Emotes-v1.0.0.zip",
+   "page": "https://github.com/skicarver522/VI-Emotes/releases/tag/v1.0.0",
+   "kind": "files",
+   "files": [
+    [
+     "plugins/",
+     "plugins/"
+    ],
+    [
+     "scripts/",
+     "scripts/"
+    ],
+    [
+     "LICENSE",
+     "scripts/vi_emotes/LICENSE"
+    ]
+   ],
+   "needs": [
+    "vise"
+   ]
+  }
+ ]
+}

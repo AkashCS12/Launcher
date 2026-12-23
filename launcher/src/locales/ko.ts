@@ -2389,4 +2389,8 @@ export default {
   "Removing all mods…": "모든 모드를 제거하는 중…",
   "Putting mods back…": "모드를 되돌리는 중…",
   "Move to VISE": "VISE로 이동",
+  "Check for new mods": "새 모드 확인",
+  "From its author's GitHub": "제작자 GitHub에서",
+  "Remove all mods first": "먼저 모든 모드를 제거하세요",
+  "Checking GitHub for new mods…": "GitHub에서 새 모드를 확인하는 중…",
 } satisfies Record<string, string>

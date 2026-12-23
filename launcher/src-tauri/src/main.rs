@@ -919,8 +919,9 @@ async fn remove_library_mod(state: State<'_, Launcher>, config: Config, id: Stri
 }
 
 #[tauri::command]
-async fn vanilla_status(config: Config) -> Reply<vanilla::Status> {
-    async_runtime::spawn_blocking(move || reply(vanilla::status(&config)))
+async fn vanilla_status(state: State<'_, Launcher>, config: Config) -> Reply<vanilla::Status> {
+    let base = state.base.clone();
+    async_runtime::spawn_blocking(move || reply(vanilla::status(&base, &config)))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -937,6 +938,14 @@ async fn remove_all_mods(state: State<'_, Launcher>, config: Config) -> Reply<va
 async fn restore_all_mods(state: State<'_, Launcher>, config: Config) -> Reply<vanilla::Outcome> {
     let state = state.inner().clone();
     async_runtime::spawn_blocking(move || change_mod(&state, || vanilla::restore(&state.base, &config)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn refresh_mod_library(state: State<'_, Launcher>) -> Reply<String> {
+    let base = state.base.clone();
+    async_runtime::spawn_blocking(move || reply(mod_library::refresh(&base)))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -1180,6 +1189,7 @@ fn main() {
             list_mods,
             mod_library,
             vanilla_status,
+            refresh_mod_library,
             remove_all_mods,
             restore_all_mods,
             game_firewall,

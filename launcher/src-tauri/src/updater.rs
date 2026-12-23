@@ -25,7 +25,7 @@ pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// VI's own revision of this VODKA version; `viRevision` in launcher/package.json matches it.
 macro_rules! vi_revision {
     () => {
-        "4"
+        "5"
     };
 }
 pub const VI_REVISION: &str = vi_revision!();

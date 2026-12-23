@@ -2434,4 +2434,8 @@ export default {
   "Removing all mods…": "Удаление всех модов…",
   "Putting mods back…": "Возврат модов…",
   "Move to VISE": "Перенести в VISE",
+  "Check for new mods": "Проверить новые моды",
+  "From its author's GitHub": "С GitHub автора",
+  "Remove all mods first": "Сначала удалите все моды",
+  "Checking GitHub for new mods…": "Поиск новых модов на GitHub…",
 } satisfies Record<string, string>

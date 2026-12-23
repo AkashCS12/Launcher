@@ -740,6 +740,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'firewall-off':
     case 'vanilla-strip':
     case 'vanilla-restore':
+    case 'library-refresh':
       await runModAction(name, triggerBtn)
       break
     case 'dismiss-shader-result':

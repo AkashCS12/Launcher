@@ -2,6 +2,13 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.9.0-vi5 · Mod list updates without a new build (2026-12-23)
+- The mod library's list is now a catalog file. Mods → Check for new mods fetches the newest list from VI's GitHub, only when you click. New mods can then arrive without a new launcher build.
+- Every entry is checked before it is used. Each ZIP is pinned by size and SHA-256. Downloads come only from VI's GitHub or the author's own GitHub release. No entry may write .exe files, VI's scripts or the shader pack.
+- New in the list: VISE 0.9.1 (one-click install and remove, needs a clean mods folder first) and VI Emotes 1.0.0 (needs VISE, downloads from its author's GitHub release).
+- Remove all mods also moves every file the mod library installed, and VISE script data.
+- Same VI.exe as 0.9.0-vi4, byte for byte, so your shader cache is used as is.
+
 ## VI Launcher 0.9.0-vi4 · Remove all mods (2026-12-23)
 - Mods → Vanilla game → Remove all mods: one click takes the game back to vanilla. Everything a mod put in place moves into VI-mod-backups beside VI.exe, nothing is deleted. That covers the whole mods folder, mod loaders such as xinput1_4.dll, VISE and its plugins, and the clothes Leonida Outfitters added to the game folder, and any game file it had replaced comes back. VI.exe, runtimes, shaders, settings and saves stay where they are.
 - Put mods back moves the latest backup home again. If you added a newer copy of a file since, your copy stays and the old one stays in the backup.

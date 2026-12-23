@@ -38,6 +38,7 @@
 }
 
 .library h2 { margin: 0 0 4px; font-size: 15px; }
+.library-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .library-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r); background: var(--surface); }
 .library-row + .library-row { margin-top: 6px; }
 .library-info { flex: 1 1 260px; min-width: 0; }

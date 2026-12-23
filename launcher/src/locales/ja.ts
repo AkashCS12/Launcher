@@ -2322,4 +2322,8 @@ export default {
   "Removing all mods…": "すべての MOD を削除しています…",
   "Putting mods back…": "MOD を戻しています…",
   "Move to VISE": "VISE へ移動",
+  "Check for new mods": "新しい MOD を確認",
+  "From its author's GitHub": "作者の GitHub から",
+  "Remove all mods first": "先にすべての MOD を削除してください",
+  "Checking GitHub for new mods…": "GitHub で新しい MOD を確認しています…",
 } satisfies Record<string, string>
