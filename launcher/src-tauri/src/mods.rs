@@ -151,6 +151,11 @@ fn check_dir(dir: &Path) -> Result<bool> {
     Ok(true)
 }
 
+/// The folder of the selected VI core, checked as for mods.
+pub(crate) fn core_dir(config: &Config) -> Result<&Path> {
+    runner(config)
+}
+
 fn runner(config: &Config) -> Result<&Path> {
     let exe = &config.paths.larp_exe;
     let dir = exe.parent().context("Choose the VI core in Settings → Launcher → Folders first.")?;

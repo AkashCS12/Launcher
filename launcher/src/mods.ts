@@ -16,6 +16,58 @@ export interface ModList {
   vise: Vise | null
 }
 
+export interface LibraryMod {
+  id: string; name: string; version: string; author: string; license: string; summary: string
+  zip: string; size: number; source: 'github' | 'zip'; installer: boolean
+  installed: string | null; found: string | null; missing: string[]
+}
+
+function megabytes(bytes: number): string {
+  return bytes >= 1 << 20 ? `${(bytes / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+/** One-click mods VI checked, above the folder lists. */
+export function renderLibrary(mods: LibraryMod[] | undefined, firewall: boolean | null | undefined, busy: boolean): string {
+  if (!mods) return ''
+  const rows = mods.map(mod => {
+    const current = mod.installed === mod.version
+    const where = mod.source === 'github'
+      ? t('From GitHub')
+      : mod.found ? t('ZIP found in Downloads') : t('Needs the ZIP from its author: {0}', mod.zip)
+    const status = mod.installed
+      ? (mod.installer ? t('Installer opened') : current ? t('Installed') : t('Installed: {0}', mod.installed))
+      : ''
+    const needs = mod.missing.length ? t('Needs {0}', mod.missing.join(', ')) : ''
+    const action = mod.installed && current && !mod.installer ? 'library-reinstall' : 'library-install'
+    const label = mod.installed && !current ? t('Update') : mod.installed && !mod.installer ? t('Reinstall') : t('Install')
+    return `<div class="library-row" data-library-id="${esc(mod.id)}">
+      <div class="library-info">
+        <strong><bdi>${esc(mod.name)}</bdi> <span class="library-version"><bdi dir="ltr">${esc(mod.version)}</bdi></span></strong>
+        <p>${esc(t(mod.summary))}</p>
+        <small><bdi>${esc(mod.author)}</bdi> · <bdi>${esc(t(mod.license))}</bdi> · ${esc(megabytes(mod.size))} · ${esc(where)}${status ? ` · <b>${esc(status)}</b>` : ''}${needs ? ` · <span class="library-needs">${esc(needs)}</span>` : ''}</small>
+      </div>
+      <div class="mod-buttons">
+        ${mod.installed ? `<button type="button" class="btn ghost" data-action="library-remove" data-library="${esc(mod.id)}" ${busy ? 'disabled' : ''}>${esc(t('Remove'))}</button>` : ''}
+        ${mod.source === 'zip' ? `<button type="button" class="btn ghost" data-action="library-pick" data-library="${esc(mod.id)}" ${busy ? 'disabled' : ''}>${esc(t('Choose ZIP'))}</button>` : ''}
+        <button type="button" class="btn" data-action="${action}" data-library="${esc(mod.id)}" ${busy || (mod.source === 'zip' && !mod.found) || mod.missing.includes('VISE') ? 'disabled' : ''}>${esc(label)}</button>
+      </div>
+    </div>`
+  }).join('')
+  const wall = firewall == null ? '' : `<div class="mod-folder library-firewall">
+      <div><strong>${esc(t('Keep the game offline'))}</strong>
+        <p>${esc(firewall
+          ? t('Windows Firewall blocks VI.exe, so no mod inside the game can go online.')
+          : t('Some mods check for updates online. A Windows Firewall rule can block VI.exe and every mod inside it. Windows asks for permission once.'))}</p></div>
+      <button type="button" class="btn${firewall ? ' ghost' : ''}" data-action="${firewall ? 'firewall-off' : 'firewall-on'}" ${busy ? 'disabled' : ''}>${esc(firewall ? t('Allow online') : t('Block online'))}</button>
+    </div>`
+  return `<section class="mod-group library">
+    <h2>${esc(t('Mod library'))}</h2>
+    <p class="mod-note">${esc(t('Checked by VI and pinned to one release each. Install puts the files beside VI.exe and backs up anything it replaces; Remove puts it back.'))}</p>
+    ${rows}
+    ${wall}
+  </section>`
+}
+
 // Each row is bound to the exact file shown. A rescan or reordering never
 // retargets a click to another file at the same position.
 export type ModChange =
@@ -23,7 +75,7 @@ export type ModChange =
   | { kind: 'file'; path: string }
   | { kind: 'plugin' | 'script'; name: string }
 
-export function renderMods(list: ModList | undefined, extra: string, nativeOff: boolean, busy: boolean) {
+export function renderMods(list: ModList | undefined, extra: string, nativeOff: boolean, busy: boolean, library = '') {
   const refresh = `<button type="button" class="btn" id="mods-refresh" data-action="mods-refresh">${icons.refresh}${esc(t('Refresh'))}</button>`
   if (!list) return refresh
   const openButton = (kind: string, label: string, style = '') =>
@@ -78,6 +130,7 @@ export function renderMods(list: ModList | undefined, extra: string, nativeOff: 
     </div>
     <div class="page-cols"><div class="page-main mod-list">
     ${busy ? `<p class="callout" role="status">${esc(t('Stop the current operation before changing mods.'))}</p>` : ''}
+    ${library}
     ${list.warnings.length ? `<details class="mod-warning"><summary>${esc(t('Check your mod folders.'))}</summary>
       ${list.warnings.map(warning => `<bdi class="mod-path">${esc(warning)}</bdi>`).join('')}</details>` : ''}
     <section class="mod-group${disabled ? ' is-off' : ''}">

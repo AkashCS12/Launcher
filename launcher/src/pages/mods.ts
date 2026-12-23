@@ -1,7 +1,10 @@
 import { setNotice } from '../feedback'
-import { renderMods, type ModChange, type ModList } from '../mods'
+import { renderLibrary, renderMods, type LibraryMod, type ModChange, type ModList } from '../mods'
 import { saveConfig } from '../persistence'
 import { el, isBusyProcess } from '../render'
+import { t } from '../i18n'
+import { confirmAction } from '../confirm'
+import { esc } from '../ui'
 import { state } from '../state'
 import { type Page, views } from '../views'
 import { invoke } from '@tauri-apps/api/core'
@@ -11,7 +14,59 @@ function modsLocked(): boolean {
   return state.modsBusy || isBusyProcess() || state.stopping || state.runtimeBusy || state.updateInstalling
 }
 
+let library: LibraryMod[] | undefined
+let firewall: boolean | null | undefined
+
+async function refreshLibrary(): Promise<void> {
+  try {
+    library = await invoke<LibraryMod[]>('mod_library', { config: state.config })
+  } catch {
+    library = undefined
+  }
+  try {
+    firewall = await invoke<boolean>('game_firewall', { config: state.config })
+  } catch {
+    firewall = null
+  }
+  if (state.tab === 'Mods') views.renderPane()
+}
+
+async function libraryAction(name: string, id: string): Promise<void> {
+  const mod = library?.find(m => m.id === id)
+  if (!mod) return
+  if (name === 'library-remove') {
+    const body = `<p>${esc(mod.installer
+      ? t('VI opens the mod\'s own uninstaller, which puts back the game files it changed.')
+      : t('VI removes the files it installed and puts back the files they had replaced.'))}</p>`
+    if (!await confirmAction(t('Remove {0}?', mod.name), body, t('Remove'))) return
+    await changeMods(async () => setNotice(await invoke<string>('remove_library_mod', { config: state.config, id })))
+  } else {
+    let zip: string | null = null
+    if (name === 'library-pick') {
+      const picked = await open({ multiple: false, filters: [{ name: 'ZIP', extensions: ['zip'] }] })
+      if (typeof picked !== 'string') return
+      zip = picked
+    } else if (mod.source === 'zip') {
+      zip = mod.found
+    }
+    setNotice(mod.source === 'github' && !zip ? t('Downloading {0} from GitHub…', mod.name) : t('Installing {0}…', mod.name))
+    await changeMods(async () => setNotice(await invoke<string>('install_library_mod', { config: state.config, id, zip })))
+  }
+  await refreshLibrary()
+}
+
+async function setFirewall(block: boolean): Promise<void> {
+  try {
+    firewall = await invoke<boolean>('set_game_firewall', { config: state.config, block })
+    setNotice(firewall ? t('VI.exe is blocked from the internet.') : t('VI.exe may go online again.'))
+  } catch (error) {
+    setNotice(error, true)
+  }
+  if (state.tab === 'Mods') views.renderPane()
+}
+
 async function refreshMods(): Promise<void> {
+  void refreshLibrary()
   const id = ++state.modsRequest
   const root = state.config.paths.larpExe
   const extra = state.config.paths.modsDir
@@ -74,7 +129,8 @@ async function chooseModFolder(clear: boolean): Promise<void> {
 }
 
 function renderModsPage(): string {
-  return renderMods(state.mods, state.config.paths.modsDir, state.config.launch.disableNativeMods, modsLocked())
+  return renderMods(state.mods, state.config.paths.modsDir, state.config.launch.disableNativeMods, modsLocked(),
+    renderLibrary(library, firewall, modsLocked()))
 }
 
 function wireModKeys(): void {
@@ -104,6 +160,16 @@ async function runModAction(name: string, triggerBtn?: HTMLButtonElement): Promi
       break
     case 'mods-open':
       await invoke('open_mods_folder', { config: state.config, kind: triggerBtn?.dataset.folder })
+      break
+    case 'library-install':
+    case 'library-reinstall':
+    case 'library-pick':
+    case 'library-remove':
+      if (triggerBtn?.dataset.library) await libraryAction(name, triggerBtn.dataset.library)
+      break
+    case 'firewall-on':
+    case 'firewall-off':
+      await setFirewall(name === 'firewall-on')
       break
     case 'mods-clear':
     case 'mods-browse':

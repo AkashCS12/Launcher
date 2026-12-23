@@ -36,3 +36,13 @@
   .mod-head, .mod-folder { align-items: flex-start; gap: 8px; }
   .mod-row, .mod-folder { padding-inline: 6px; }
 }
+
+.library h2 { margin: 0 0 4px; font-size: 15px; }
+.library-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r); background: var(--surface); }
+.library-row + .library-row { margin-top: 6px; }
+.library-info { flex: 1 1 260px; min-width: 0; }
+.library-info p { margin: 2px 0; line-height: 1.45; }
+.library-info small { color: var(--fg-muted); overflow-wrap: anywhere; }
+.library-version { color: var(--fg-muted); font-weight: 500; }
+.library-needs { color: var(--warn, #e0a030); }
+.library-firewall { margin-top: 10px; }

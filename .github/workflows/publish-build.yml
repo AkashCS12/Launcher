@@ -65,7 +65,15 @@ jobs:
             gh release edit "$tag" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
             gh release upload "$tag" "$zip" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$tag" "$zip" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$sha" --latest \
+            # A build for an older VODKA version (such as the 0.8.1 line) never becomes Latest,
+            # so Check GitHub for updates on the newest line does not move players back.
+            engine=${version%%-*}
+            newest=$(gh release view --repo "$GITHUB_REPOSITORY" --json name -q .name 2>/dev/null | sed -n 's/^VI Launcher v\([0-9.]*\).*/\1/p')
+            latest=--latest
+            if [ -n "$newest" ] && [ "$(printf '%s\n%s\n' "$engine" "$newest" | sort -V | tail -1)" != "$engine" ]; then
+              latest=--latest=false
+            fi
+            gh release create "$tag" "$zip" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$sha" "$latest" \
               --title "VI Launcher v$version ($(date -u +%Y-%m-%d), ${sha:0:7})" \
               --notes-file notes.md
           fi

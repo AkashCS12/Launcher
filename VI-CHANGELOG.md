@@ -2,6 +2,13 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.9.0-vi3 · Mod library (2026-12-23)
+- Mods → Mod library: one-click Install, Update and Remove for mods VI checked, each pinned to one release by SHA-256. Kerosene 0.14.5 (MIT) downloads from VI's GitHub. GoreVI + Brutal Fistfights, TAMED, Homestead, Leonida Outfitters and NativeQuit install from the ZIP you downloaded from their author: VI finds it in Downloads, or you choose it. Their licences do not allow re-uploading them.
+- Install backs up every file it replaces and Remove puts it back. Kerosene's own online updater scripts are left out.
+- Leonida Outfitters builds its clothes from your game, so Install opens its own installer for VI.exe.
+- Mods → Keep the game offline: a Windows Firewall rule (one permission prompt) blocks VI.exe and every mod inside it from the internet. Kerosene and NativeQuit can check for updates online; this stops that.
+- Check GitHub for updates now stays on its own VODKA version, and builds for an older VODKA version never become the latest release.
+
 ## VI Launcher 0.9.0-vi2 · Official core, VODKA only (2026-12-23)
 - VI.exe is now the official VODKA 0.9.0 core, byte for byte (build e71f45ab581e-20261222045308, checked against its SHA-256 on every build). Official releases are built with profile-guided optimization, which VI's own source builds did not have, so the game runs faster on the same code. The first launch runs a one-time shader update for the new VI.exe.
 - LarpMoreBetter is removed: no engine switch, no shared saves, no VI LMB in updates. Your VODKA saves, settings and caches are untouched. The VI-LMB folder is no longer used, so you can delete it.

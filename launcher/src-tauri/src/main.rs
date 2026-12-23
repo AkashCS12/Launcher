@@ -10,6 +10,8 @@ mod diagnostics;
 mod first_run;
 mod hardware;
 mod instance;
+mod firewall;
+mod mod_library;
 mod mods;
 mod pcsetup;
 mod platform;
@@ -884,6 +886,52 @@ fn open_link(name: String) -> Reply<()> {
 }
 
 #[tauri::command]
+async fn mod_library(app: AppHandle, state: State<'_, Launcher>, config: Config) -> Reply<Vec<mod_library::LibraryMod>> {
+    let base = state.base.clone();
+    let downloads = app.path().download_dir().ok();
+    async_runtime::spawn_blocking(move || mod_library::list(&base, &config, downloads.as_deref()))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn install_library_mod(
+    state: State<'_, Launcher>,
+    config: Config,
+    id: String,
+    zip: Option<PathBuf>,
+) -> Reply<String> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        change_mod(&state, || mod_library::install(&state.base, &config, &id, zip.as_deref()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn remove_library_mod(state: State<'_, Launcher>, config: Config, id: String) -> Reply<String> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || change_mod(&state, || mod_library::remove(&state.base, &config, &id)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn game_firewall(config: Config) -> Reply<bool> {
+    async_runtime::spawn_blocking(move || reply(firewall::blocked(&config)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn set_game_firewall(config: Config, block: bool) -> Reply<bool> {
+    async_runtime::spawn_blocking(move || reply(firewall::set(&config, block)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 fn list_mods(config: Config) -> mods::ModList {
     mods::list(&config)
 }
@@ -1106,6 +1154,11 @@ fn main() {
             open_logs,
             open_cache,
             list_mods,
+            mod_library,
+            game_firewall,
+            set_game_firewall,
+            install_library_mod,
+            remove_library_mod,
             check_mods_dir,
             toggle_mod,
             open_mods_folder,
