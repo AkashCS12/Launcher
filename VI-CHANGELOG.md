@@ -2,6 +2,13 @@
 
 Each build adds its section at the top. The launcher shows the top section of the build you hover in Other versions, next to the engine changes from CHANGELOG.md.
 
+## VI Launcher 0.9.0-vi4 · Remove all mods (2026-12-23)
+- Mods → Vanilla game → Remove all mods: one click takes the game back to vanilla. Everything a mod put in place moves into VI-mod-backups beside VI.exe, nothing is deleted. That covers the whole mods folder, mod loaders such as xinput1_4.dll, VISE and its plugins, and the clothes Leonida Outfitters added to the game folder, and any game file it had replaced comes back. VI.exe, runtimes, shaders, settings and saves stay where they are.
+- Put mods back moves the latest backup home again. If you added a newer copy of a file since, your copy stays and the old one stays in the backup.
+- The mod library knows VISE. With VISE installed, Kerosene, GoreVI + Brutal Fistfights and TAMED go to VISE's plugins folder, the way VISE's own installer places them. Kerosene's loader DLLs are skipped there because VISE brings its own ViceHook. Mods installed before VISE show "Move to VISE". Install, Remove and Remove all never overwrite or delete VISE's xinput1_4.dll.
+- Installing Kerosene turns off its online update check in its settings.ini (update_check=0). Your other Kerosene settings are kept.
+- Same VI.exe as 0.9.0-vi3, byte for byte, so your shader cache is used as is.
+
 ## VI Launcher 0.9.0-vi3 · Mod library (2026-12-23)
 - Mods → Mod library: one-click Install, Update and Remove for mods VI checked, each pinned to one release by SHA-256. Kerosene 0.14.5 (MIT) downloads from VI's GitHub. GoreVI + Brutal Fistfights, TAMED, Homestead, Leonida Outfitters and NativeQuit install from the ZIP you downloaded from their author: VI finds it in Downloads, or you choose it. Their licences do not allow re-uploading them.
 - Install backs up every file it replaces and Remove puts it back. Kerosene's own online updater scripts are left out.

@@ -59,6 +59,9 @@ struct Entry {
     needs: &'static [Need],
     /// VISE plugins go to VISE's plugins folder instead of `mods`.
     vise_plugin: bool,
+    /// ViceHook mods: with VISE installed they go to its plugins folder, as VISE's own
+    /// installer moves them, and VISE's ViceHook replaces the one Kerosene brings.
+    vicehook_mod: bool,
 }
 
 const CATALOG: &[Entry] = &[
@@ -84,6 +87,7 @@ const CATALOG: &[Entry] = &[
         skip: &["mods/Kerosene/update.bat", "mods/Kerosene/update.sh", "mods/Kerosene/updater/"],
         needs: &[],
         vise_plugin: false,
+        vicehook_mod: true,
     },
     Entry {
         id: "gorevi-brutal-fistfights",
@@ -101,6 +105,7 @@ const CATALOG: &[Entry] = &[
         skip: &[],
         needs: &[Need::ViceHook],
         vise_plugin: false,
+        vicehook_mod: true,
     },
     Entry {
         id: "tamed",
@@ -118,6 +123,7 @@ const CATALOG: &[Entry] = &[
         skip: &[],
         needs: &[],
         vise_plugin: false,
+        vicehook_mod: true,
     },
     Entry {
         id: "homestead",
@@ -135,6 +141,7 @@ const CATALOG: &[Entry] = &[
         skip: &[],
         needs: &[],
         vise_plugin: false,
+        vicehook_mod: false,
     },
     Entry {
         id: "leonida-outfitters",
@@ -152,6 +159,7 @@ const CATALOG: &[Entry] = &[
         skip: &[],
         needs: &[Need::ViceHook],
         vise_plugin: false,
+        vicehook_mod: false,
     },
     Entry {
         id: "nativequit",
@@ -169,6 +177,7 @@ const CATALOG: &[Entry] = &[
         skip: &[],
         needs: &[Need::Vise],
         vise_plugin: true,
+        vicehook_mod: false,
     },
 ];
 
@@ -226,20 +235,38 @@ pub struct LibraryMod {
     source: &'static str,
     installer: bool,
     installed: Option<String>,
+    relayout: bool,
     /// A ZIP of this exact release found in Downloads.
     found: Option<PathBuf>,
     /// What is missing before it can work, as words for the player.
     missing: Vec<&'static str>,
 }
 
+fn has_vise(core: &Path) -> bool {
+    core.join("vise_core.dll").is_file()
+}
+
 fn has_vicehook(core: &Path, manifest: &BTreeMap<String, Installed>) -> bool {
-    manifest.contains_key("kerosene") || core.join("mods").join("ViceHook.dll").is_file()
+    manifest.contains_key("kerosene") || core.join("mods").join("ViceHook.dll").is_file() || has_vise(core)
+}
+
+/// Files beside VI.exe that belong to VISE once it is installed: never removed or replaced here.
+fn vise_owned(core: &Path, rel: &str) -> bool {
+    has_vise(core) && ["xinput1_4.dll", "ViceHook.dll", "ViceHook.ini"].iter().any(|n| rel.eq_ignore_ascii_case(n))
+}
+
+/// With VISE, a ViceHook mod goes to VISE's plugins folder without its own loader.
+fn vise_target(rel: &str) -> Option<String> {
+    if rel.eq_ignore_ascii_case("xinput1_4.dll") || rel.eq_ignore_ascii_case("mods/ViceHook.dll") {
+        return None;
+    }
+    rel.strip_prefix("mods/").map(str::to_owned)
 }
 
 pub fn list(base: &Path, config: &Config, downloads: Option<&Path>) -> Vec<LibraryMod> {
     let manifest = read_manifest(base);
     let core = crate::mods::core_dir(config).ok();
-    let vise = core.as_deref().is_some_and(|c| c.join("vise_core.dll").is_file());
+    let vise = core.as_deref().is_some_and(has_vise);
     let vicehook = core.as_deref().is_some_and(|c| has_vicehook(c, &manifest));
     let candidates = downloads.map(zips_in).unwrap_or_default();
     CATALOG
@@ -256,6 +283,10 @@ pub fn list(base: &Path, config: &Config, downloads: Option<&Path>) -> Vec<Libra
             source: if e.hosted.is_some() { "github" } else { "zip" },
             installer: e.kind == Kind::Installer,
             installed: manifest.get(e.id).map(|i| i.version.clone()),
+            // Installed the plain way before VISE came: Reinstall moves it into VISE's plugins.
+            relayout: vise
+                && e.vicehook_mod
+                && manifest.get(e.id).is_some_and(|i| i.files.iter().any(|f| f.starts_with("mods/"))),
             found: if e.hosted.is_some() { None } else { find_zip(e, &candidates) },
             missing: e
                 .needs
@@ -383,7 +414,7 @@ fn target(e: &Entry, name: &str) -> Option<String> {
     })
 }
 
-fn plan(e: &Entry, archive: &mut ZipArchive<File>) -> Result<Vec<(usize, String)>> {
+fn plan(e: &Entry, archive: &mut ZipArchive<File>, vise: bool) -> Result<Vec<(usize, String)>> {
     let mut out = Vec::new();
     let mut total = 0u64;
     for index in 0..archive.len() {
@@ -393,6 +424,7 @@ fn plan(e: &Entry, archive: &mut ZipArchive<File>) -> Result<Vec<(usize, String)
         }
         let name = file.name().replace('\\', "/");
         let Some(to) = target(e, &name) else { continue };
+        let Some(to) = (if vise && e.vicehook_mod { vise_target(&to) } else { Some(to) }) else { continue };
         let to = clean(&to).with_context(|| format!("{} holds an unsafe path: {name}", e.zip))?;
         total += file.size();
         ensure!(total <= MAX_TOTAL, "{} unpacks to more than VI allows", e.zip);
@@ -423,13 +455,14 @@ pub fn install(base: &Path, config: &Config, id: &str, zip: Option<&Path>) -> Re
     if e.kind == Kind::Installer {
         return run_installer(base, &core, e, &zip, &mut manifest);
     }
-    let prefix = if e.vise_plugin {
+    let vise = e.vicehook_mod && has_vise(&core);
+    let prefix = if e.vise_plugin || vise {
         let plugins = crate::mods::open_target(config, "plugins").context("Install VISE beside VI.exe first")?;
         relative_to(&core, &plugins).context("VISE's plugins folder must be inside VI's folder")?
     } else {
         String::new()
     };
-    install_files(base, &core, e, &zip, &prefix, &mut manifest)
+    install_files(base, &core, e, &zip, &prefix, vise, &mut manifest)
 }
 
 fn install_files(
@@ -438,10 +471,11 @@ fn install_files(
     e: &Entry,
     zip: &Path,
     prefix: &str,
+    vise: bool,
     manifest: &mut BTreeMap<String, Installed>,
 ) -> Result<String> {
     let mut archive = ZipArchive::new(File::open(zip)?).with_context(|| format!("Opening {}", e.zip))?;
-    let plan = plan(e, &mut archive)?;
+    let plan = plan(e, &mut archive, vise)?;
     let backups = library_dir(base).join("backups").join(e.id);
     let previous = manifest.remove(e.id).unwrap_or_default();
     let mut record = Installed {
@@ -477,15 +511,56 @@ fn install_files(
         fs::rename(&tmp, &dest).with_context(|| format!("Replacing {}", dest.display()))?;
         record.files.push(rel);
     }
-    // Files of the previous version that this one no longer has.
-    for old in previous.files.iter().filter(|f| !record.files.contains(f)) {
+    if e.id == "kerosene" {
+        let settings = format!("{}Kerosene/settings.ini", if prefix.is_empty() { "mods/".into() } else { format!("{prefix}/") });
+        let new = quiet_kerosene(&core.join(native(&settings)))?;
+        if (new || previous.files.contains(&settings)) && !record.files.contains(&settings) {
+            record.files.push(settings);
+        }
+    }
+    // Files of the previous version (or layout) that this one no longer has.
+    for old in previous.files.iter().filter(|f| !record.files.contains(f) && !vise_owned(core, f)) {
         let _ = fs::remove_file(core.join(native(old)));
+    }
+    let mut old_dirs: Vec<_> = previous.dirs.iter().filter(|d| !record.files.iter().any(|f| f.starts_with(&format!("{d}/")))).cloned().collect();
+    old_dirs.sort_by_key(|d| std::cmp::Reverse(d.len()));
+    for dir in &old_dirs {
+        if fs::remove_dir(core.join(native(dir))).is_ok() || !core.join(native(dir)).exists() {
+            record.dirs.retain(|d| d != dir);
+        }
     }
     record.dirs.sort();
     record.dirs.dedup();
     manifest.insert(e.id.into(), record);
     write_manifest(base, manifest)?;
-    Ok(format!("{} {} is installed.", e.name, e.version))
+    Ok(if vise {
+        format!("{} {} is installed in VISE's plugins folder.", e.name, e.version)
+    } else {
+        format!("{} {} is installed.", e.name, e.version)
+    })
+}
+
+/// Turns off Kerosene's online update check, keeping its other settings. Returns true when
+/// the file is new, so Remove deletes it again.
+fn quiet_kerosene(path: &Path) -> Result<bool> {
+    let existing = fs::read_to_string(path).ok();
+    let mut lines: Vec<String> = existing.as_deref().unwrap_or("").lines().map(str::to_owned).collect();
+    let mut found = false;
+    for line in &mut lines {
+        let key = line.split('=').next().unwrap_or("").trim();
+        if key.eq_ignore_ascii_case("update_check") {
+            *line = "update_check=0".into();
+            found = true;
+        }
+    }
+    if !found {
+        lines.push("update_check=0".into());
+    }
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(path, lines.join("\r\n") + "\r\n").with_context(|| format!("Writing {}", path.display()))?;
+    Ok(existing.is_none())
 }
 
 fn relative_to(root: &Path, path: &Path) -> Option<String> {
@@ -588,13 +663,13 @@ pub fn remove(base: &Path, config: &Config, id: &str) -> Result<String> {
         return Ok(format!("{}'s uninstaller is open. Answer its questions in that window.", e.name));
     }
     let backups = library_dir(base).join("backups").join(e.id);
-    for rel in &record.files {
+    for rel in record.files.iter().filter(|f| !vise_owned(&core, f)) {
         let path = core.join(native(rel));
         if path.is_file() {
             fs::remove_file(&path).with_context(|| format!("Removing {}", path.display()))?;
         }
     }
-    for rel in &record.backups {
+    for rel in record.backups.iter().filter(|f| !vise_owned(&core, f)) {
         let saved = backups.join(native(rel));
         if saved.is_file() {
             let path = core.join(native(rel));
@@ -660,7 +735,7 @@ mod tests {
         fake_zip(&zip);
         let e = entry("tamed").unwrap();
         let mut archive = ZipArchive::new(File::open(&zip).unwrap()).unwrap();
-        let plan = plan(e, &mut archive).unwrap();
+        let plan = plan(e, &mut archive, false).unwrap();
         assert_eq!(plan.iter().map(|(_, r)| r.as_str()).collect::<Vec<_>>(), ["mods/TAMED.asi", "mods/TAMED/icons/a.png"]);
         // The hash check refuses a ZIP that is not the audited release.
         let mut config = Config::default();
@@ -668,18 +743,60 @@ mod tests {
         assert!(install(&base, &config, "tamed", Some(&zip)).is_err());
 
         let mut manifest = read_manifest(&base);
-        install_files(&base, &core, e, &zip, "", &mut manifest).unwrap();
+        install_files(&base, &core, e, &zip, "", false, &mut manifest).unwrap();
         assert_eq!(fs::read(core.join("mods/TAMED.asi")).unwrap(), b"new asi");
         assert!(core.join("mods/TAMED/icons/a.png").is_file());
         assert!(!core.join("readme.txt").exists());
         // Installing again keeps the first backup of the player's own file.
         let mut manifest = read_manifest(&base);
-        install_files(&base, &core, e, &zip, "", &mut manifest).unwrap();
+        install_files(&base, &core, e, &zip, "", false, &mut manifest).unwrap();
         assert_eq!(read_manifest(&base)["tamed"].backups, ["mods/TAMED.asi"]);
         remove(&base, &config, "tamed").unwrap();
         assert_eq!(fs::read(core.join("mods/TAMED.asi")).unwrap(), b"old asi");
         assert!(!core.join("mods/TAMED").exists());
         assert!(read_manifest(&base).is_empty());
+    }
+
+    #[test]
+    fn with_vise_vicehook_mods_move_to_plugins() {
+        assert_eq!(vise_target("xinput1_4.dll"), None);
+        assert_eq!(vise_target("mods/ViceHook.dll"), None);
+        assert_eq!(vise_target("mods/Kerosene/a.txt").as_deref(), Some("Kerosene/a.txt"));
+        let root = tempfile::tempdir().unwrap();
+        let core = root.path().join("core");
+        let base = root.path().join("base");
+        fs::create_dir_all(core.join("mods")).unwrap();
+        fs::write(core.join("VI.exe"), b"MZ").unwrap();
+        let zip = root.path().join("t.zip");
+        fake_zip(&zip);
+        let e = entry("tamed").unwrap();
+        let mut manifest = read_manifest(&base);
+        install_files(&base, &core, e, &zip, "", false, &mut manifest).unwrap();
+        assert!(core.join("mods/TAMED.asi").is_file());
+        // VISE arrives: Reinstall moves the mod into its plugins folder and clears the old copy.
+        fs::write(core.join("vise_core.dll"), b"MZ").unwrap();
+        fs::write(core.join("xinput1_4.dll"), b"vise proxy").unwrap();
+        let mut manifest = read_manifest(&base);
+        install_files(&base, &core, e, &zip, "plugins", true, &mut manifest).unwrap();
+        assert!(core.join("plugins/TAMED.asi").is_file() && core.join("plugins/TAMED/icons/a.png").is_file());
+        assert!(!core.join("mods/TAMED.asi").exists() && !core.join("mods/TAMED").exists());
+        assert!(vise_owned(&core, "xinput1_4.dll") && !vise_owned(&core, "mods/ViceHook.dll"));
+        let mut config = Config::default();
+        config.paths.larp_exe = core.join("VI.exe");
+        remove(&base, &config, "tamed").unwrap();
+        assert!(!core.join("plugins/TAMED.asi").exists());
+        assert_eq!(fs::read(core.join("xinput1_4.dll")).unwrap(), b"vise proxy");
+    }
+
+    #[test]
+    fn kerosene_update_check_is_turned_off() {
+        let root = tempfile::tempdir().unwrap();
+        let ini = root.path().join("Kerosene/settings.ini");
+        assert!(quiet_kerosene(&ini).unwrap());
+        assert_eq!(fs::read_to_string(&ini).unwrap(), "update_check=0\r\n");
+        fs::write(&ini, "menu_key=auto\nUpdate_Check = 1\n").unwrap();
+        assert!(!quiet_kerosene(&ini).unwrap());
+        assert_eq!(fs::read_to_string(&ini).unwrap(), "menu_key=auto\r\nupdate_check=0\r\n");
     }
 
     #[test]
@@ -691,7 +808,7 @@ mod tests {
             check_zip(e, &zip).unwrap();
             if e.kind == Kind::Files {
                 let mut archive = ZipArchive::new(File::open(&zip).unwrap()).unwrap();
-                let plan = plan(e, &mut archive).unwrap();
+                let plan = plan(e, &mut archive, false).unwrap();
                 let tops: std::collections::BTreeSet<_> =
                     plan.iter().map(|(_, r)| r.split('/').take(2).collect::<Vec<_>>().join("/")).collect();
                 println!("{}: {} files -> {:?}", e.id, plan.len(), tops);

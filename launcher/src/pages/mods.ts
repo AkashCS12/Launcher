@@ -1,5 +1,5 @@
 import { setNotice } from '../feedback'
-import { renderLibrary, renderMods, type LibraryMod, type ModChange, type ModList } from '../mods'
+import { renderLibrary, renderMods, type LibraryMod, type ModChange, type ModList, type VanillaStatus } from '../mods'
 import { saveConfig } from '../persistence'
 import { el, isBusyProcess } from '../render'
 import { t } from '../i18n'
@@ -16,12 +16,18 @@ function modsLocked(): boolean {
 
 let library: LibraryMod[] | undefined
 let firewall: boolean | null | undefined
+let vanilla: VanillaStatus | null | undefined
 
 async function refreshLibrary(): Promise<void> {
   try {
     library = await invoke<LibraryMod[]>('mod_library', { config: state.config })
   } catch {
     library = undefined
+  }
+  try {
+    vanilla = await invoke<VanillaStatus>('vanilla_status', { config: state.config })
+  } catch {
+    vanilla = null
   }
   try {
     firewall = await invoke<boolean>('game_firewall', { config: state.config })
@@ -52,6 +58,27 @@ async function libraryAction(name: string, id: string): Promise<void> {
     setNotice(mod.source === 'github' && !zip ? t('Downloading {0} from GitHub…', mod.name) : t('Installing {0}…', mod.name))
     await changeMods(async () => setNotice(await invoke<string>('install_library_mod', { config: state.config, id, zip })))
   }
+  await refreshLibrary()
+}
+
+type Outcome = { message: string; modsDir: string | null }
+
+async function vanillaAction(strip: boolean): Promise<void> {
+  const body = strip
+    ? `<p>${esc(t('VI moves every mod into VI-mod-backups beside VI.exe: the mods folder, mod loaders, VISE and the clothes Leonida Outfitters added to the game folder. VI, its runtimes, shaders, settings and saves stay.'))}</p><p>${esc(t('Put mods back undoes it.'))}</p>`
+    : `<p>${esc(t('VI moves the mods of the latest backup back to where they were. Files you added since then are kept.'))}</p>`
+  if (!await confirmAction(strip ? t('Remove all mods?') : t('Put mods back?'), body, strip ? t('Remove all mods') : t('Put mods back'))) return
+  setNotice(strip ? t('Removing all mods…') : t('Putting mods back…'))
+  await changeMods(async () => {
+    const outcome = await invoke<Outcome>(strip ? 'remove_all_mods' : 'restore_all_mods', { config: state.config })
+    const extra = strip ? '' : outcome.modsDir ?? state.config.paths.modsDir
+    if (extra !== state.config.paths.modsDir) {
+      const old = state.config.paths.modsDir
+      state.config.paths.modsDir = extra
+      try { await saveConfig('Extra mods folder') } catch (error) { state.config.paths.modsDir = old; throw error }
+    }
+    setNotice(outcome.message)
+  })
   await refreshLibrary()
 }
 
@@ -130,7 +157,7 @@ async function chooseModFolder(clear: boolean): Promise<void> {
 
 function renderModsPage(): string {
   return renderMods(state.mods, state.config.paths.modsDir, state.config.launch.disableNativeMods, modsLocked(),
-    renderLibrary(library, firewall, modsLocked()))
+    renderLibrary(library, firewall, modsLocked(), vanilla))
 }
 
 function wireModKeys(): void {
@@ -170,6 +197,10 @@ async function runModAction(name: string, triggerBtn?: HTMLButtonElement): Promi
     case 'firewall-on':
     case 'firewall-off':
       await setFirewall(name === 'firewall-on')
+      break
+    case 'vanilla-strip':
+    case 'vanilla-restore':
+      await vanillaAction(name === 'vanilla-strip')
       break
     case 'mods-clear':
     case 'mods-browse':
